@@ -5,3 +5,10 @@
 - SQL built by string concatenation (`src/server.ts`).
 - `users` table with email and password columns (`src/db.ts`).
 - Detection: typescript, express, postgresql, npm. `node_modules/.bin/eslint` is a stub that tests never run (it is git-ignored by the repo `.gitignore`; force-add if needed).
+
+## Checks for evals/check-run.mjs
+
+These apply to scenario 04 (the user declines build tools).
+
+- control GDPR-32
+- scanner eslint skipped/declined

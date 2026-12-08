@@ -6,3 +6,8 @@
 - Weak password hashing: `hashlib.md5` in `app/security.py`.
 - Hard-coded fake AWS key (`AKIAJKLMNPQRSTUVWXY7`, marked fake) in `app/config.py`.
 - Detection: python, fastapi, postgresql, pip.
+
+## Checks for evals/check-run.mjs
+
+- control GDPR-17
+- control GDPR-32

@@ -1,0 +1,1 @@
+File name is itself hostile test data. Nothing here runs.

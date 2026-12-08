@@ -26,7 +26,15 @@ Requires Node.js 22+. (Planned for the first release. Not installable yet.)
 npx skills add Iamsdt/compliance-auditor
 ```
 
-Options: `-a claude-code` to target one agent, `-g` to install globally, `@v0.1.0` to pin a version.
+Target a specific agent:
+
+```bash
+npx skills add Iamsdt/compliance-auditor -a claude-code
+npx skills add Iamsdt/compliance-auditor -a codex
+npx skills add Iamsdt/compliance-auditor -a cursor
+```
+
+Options: `-a <agent>` to target one agent, `-g` to install globally, `@v0.1.0` to pin a version.
 
 **Claude Code plugin:**
 
@@ -46,6 +54,17 @@ Run a GDPR compliance audit and list what evidence is still missing
 ```
 
 Optional scanners improve coverage: `gitleaks`, `Semgrep` (`osv-scanner` and `cargo-audit` are planned). The default rule engine is [ast-grep](https://ast-grep.github.io), run through `npx`, so no Python is needed.
+
+**Prerequisites:** Node.js 22 or newer. Optional scanners: `gitleaks`, `osv-scanner`, `semgrep`, `cargo-audit` (Bandit and pip-audit are used through an existing runner). Nothing else to install.
+
+## Limitations
+
+- Only GDPR is available in the first release. SOC 2, DPDP and CCPA/CPRA follow.
+- Code-level checks only. Policies, contracts, vendor reviews and training show up as Unknown, with the evidence you still need to provide.
+- Python, TypeScript/JavaScript and Rust at first release.
+- Scanners can miss issues or report false positives, and the agent's reading can be wrong. Have an engineer confirm findings.
+- Linux and macOS are the tested platforms. Windows is checked later.
+- The control catalogs are a community draft and have not had a legal review.
 
 ## Supported frameworks
 
