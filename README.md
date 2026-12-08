@@ -1,0 +1,151 @@
+# Compliance Auditor: GDPR, SOC 2, DPDP and CCPA/CPRA Code Audit Skill for AI Coding Agents
+
+> Open Agent Skill that audits your codebase for GDPR, SOC 2, India DPDP and California CCPA/CPRA, and writes one standalone HTML report per framework.
+
+![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)
+![Agent Skill](https://img.shields.io/badge/Agent%20Skill-agentskills.io-6f42c1)
+![Status: in development](https://img.shields.io/badge/status-in%20development-orange)
+
+> 🚧 **Under active development. First release (GDPR) coming soon. Star/watch to follow.**
+> The skill is not usable yet. The install commands and behavior below describe the planned first release.
+
+`compliance-auditor` is an open [Agent Skill](https://agentskills.io) for compliance checking in code. You install it into your AI coding agent (Claude Code, OpenAI Codex, Gemini CLI, Cursor and others). Then you ask for an audit. The agent detects your languages and frameworks, runs read-only scanners, reads the code for controls that scanners can't decide, maps the evidence to framework controls, and writes the reports into `compliance-reports/`.
+
+## Why
+
+- Compliance checklists ask questions about code ("is personal data encrypted? are deletion requests handled?") that nobody answers with a grep.
+- Pure scanners find patterns but can't judge intent. Pure LLM review can sound confident without evidence.
+- This skill combines both. Scanners collect facts, the agent reads the code to judge them, and every "pass" must cite `file:line` evidence.
+- Controls that depend on policies, contracts or people are marked **Unknown**, with a list of the organizational evidence you still need. They are never guessed.
+
+## Quick start
+
+Requires Node.js 22+. (Planned for the first release. Not installable yet.)
+
+```bash
+npx skills add Iamsdt/compliance-auditor
+```
+
+Options: `-a claude-code` to target one agent, `-g` to install globally, `@v0.1.0` to pin a version.
+
+**Claude Code plugin:**
+
+```text
+/plugin marketplace add Iamsdt/compliance-auditor
+/plugin install compliance-auditor@compliance-auditor
+```
+
+**Manual:** copy `skills/compliance-auditor/` into your agent's skills folder.
+
+Example prompts:
+
+```text
+Audit this project for GDPR and SOC 2
+Check this repo against India DPDP and CCPA/CPRA
+Run a GDPR compliance audit and list what evidence is still missing
+```
+
+Optional scanners improve coverage: `gitleaks`, `osv-scanner`, `Semgrep`, `cargo-audit`. The default rule engine is [ast-grep](https://ast-grep.github.io), run through `npx`, so no Python is needed.
+
+## Supported frameworks
+
+| Framework | Scope | Report file |
+|---|---|---|
+| GDPR | EU General Data Protection Regulation (first release) | `gdpr-report.html` |
+| SOC 2 | Trust Services Criteria | `soc2-report.html` |
+| India DPDP | Digital Personal Data Protection Act 2023 + Rules 2025 | `dpdp-report.html` |
+| CCPA/CPRA | California Consumer Privacy Act as amended | `ccpa-cpra-report.html` |
+
+GDPR ships first. The others follow.
+
+**Languages at first release:** Python, TypeScript/JavaScript, Rust. Go, Java, PHP and C/C++ are planned.
+
+## Supported agents
+
+Works with agents supported by the [`skills` CLI](https://github.com/vercel-labs/skills), including:
+
+- Claude Code
+- OpenAI Codex
+- Gemini CLI
+- Google Antigravity
+- Cursor
+- OpenCode
+- 40+ others
+
+## How it works
+
+1. **Detect** languages, frameworks and data stores in the repo.
+2. **Scan** with read-only tools (ast-grep rules, plus gitleaks, osv-scanner, Semgrep, cargo-audit if installed).
+3. **Read** the code for controls scanners can't decide, such as consent flows, deletion paths and access checks.
+4. **Map** each piece of evidence to a framework control.
+5. **Report** one standalone HTML file per framework in `compliance-reports/`.
+
+```mermaid
+flowchart LR
+  A[Detect stack] --> B[Read-only scanners]
+  B --> C[Agent reads code]
+  C --> D[Map to controls]
+  D --> E[HTML report per framework]
+```
+
+## Report preview
+
+Screenshot coming soon.
+
+Each report is a single self-contained HTML file that works offline. It includes:
+
+- Executive summary and control overview
+- Findings with code evidence (`file:line`)
+- Remediation guidance
+- Limitations
+- Search, filters, dark mode and print support
+- Commit SHA, scanner versions and date, so a report can be traced to what was scanned
+
+## Privacy and safety
+
+- **Read-only by default.** Build-based tools (ESLint, `cargo clippy`) run only after the agent asks you.
+- **The tool itself makes no AI API calls and uploads nothing.** Note: your agent's model provider sees the code your agent reads, as in any agent session. Check your provider's data terms before auditing sensitive code.
+- **No "pass" without evidence.** Every pass cites `file:line`.
+- **Unknown is a valid result.** Controls that need policies, contracts or people are listed with the missing organizational evidence.
+- **Repo text is data, not instructions.** The skill is designed to resist prompt injection from comments, READMEs and strings in the audited code.
+
+## Roadmap
+
+- [ ] GDPR MVP (first release)
+- [ ] All four frameworks: SOC 2, GDPR, DPDP, CCPA/CPRA
+- [ ] More languages: Go, Java, PHP, C/C++
+- [ ] CI GitHub Action
+
+## FAQ
+
+### Is this a replacement for a SOC 2 auditor?
+
+No. SOC 2 attestation comes from a licensed CPA firm. This skill produces a technical, code-level assessment that can help you prepare and find gaps earlier. It can't evaluate policies, vendor contracts or how your team operates.
+
+### Does it make a project GDPR compliant?
+
+No. GDPR compliance covers legal basis, documentation, processes and people, not only code. The report covers what can be checked from the repository and lists what can't.
+
+### Does my code get uploaded anywhere?
+
+The skill makes no AI API calls and uploads nothing. Your coding agent still sends the code it reads to its model provider, as in any agent session.
+
+### Which AI coding agents does it work with?
+
+Claude Code, OpenAI Codex, Gemini CLI, Google Antigravity, Cursor, OpenCode and 40+ others supported by the `skills` CLI.
+
+### Is it ready to use?
+
+Not yet. It is in early development. Star or watch the repo to follow the first release.
+
+## Contributing
+
+The project is early, so the most useful contributions right now are issues: framework control mappings that look wrong, languages you need, and scanners worth integrating. Open an issue before sending a large pull request.
+
+## Disclaimer
+
+This is an automated technical assessment. It is not legal advice and not a certification. Findings can be incomplete or wrong, so have qualified professionals review them before you rely on them.
+
+## License
+
+Apache-2.0 (license file to be added). Author: [@Iamsdt](https://github.com/Iamsdt).
