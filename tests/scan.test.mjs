@@ -17,6 +17,7 @@ import * as gitleaks from "../skills/compliance-auditor/scripts/lib/scanners/git
 import * as jsaudit from "../skills/compliance-auditor/scripts/lib/scanners/jsaudit.mjs";
 import * as eslint from "../skills/compliance-auditor/scripts/lib/scanners/eslint.mjs";
 import * as clippy from "../skills/compliance-auditor/scripts/lib/scanners/clippy.mjs";
+import { toRelPath } from "../skills/compliance-auditor/scripts/lib/scanners/common.mjs";
 import {
   EVIDENCE_CATEGORY, validateEvidence, validateScannerRun, validateProfile,
 } from "../skills/compliance-auditor/scripts/lib/schema.mjs";
@@ -238,6 +239,8 @@ test("no erasure endpoint inferred from inventory", () => {
   assert.equal(a.location, null);
   assert.match(a.message, /\/users\/\{id\}/);
   assert.match(a.message, /app\/main\.py:3/);
+  assert.match(a.message, /Heuristic/);
+  assert.match(a.message, /prefix/);
   assert.deepEqual(validateEvidence(a), []);
 });
 
@@ -256,6 +259,13 @@ test("no absence evidence without inventory", () => {
 test("generated rule copies up to date", () => {
   const r = spawnSync(process.execPath, [path.join(repoRoot, "tools", "gen-rules.mjs"), "--check"], { encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
+});
+
+test("ast-grep rule tests pass", { skip: NO_AST_GREP }, () => {
+  const r = spawnSync("npx", ["--offline", "--yes", "-p", `@ast-grep/cli@${AST_GREP_VERSION}`, "ast-grep", "test",
+    "-c", path.join(here, "ast-grep", "sgconfig.yml"), "--skip-snapshot-tests"], { cwd: os.tmpdir(), encoding: "utf8", timeout: 120_000 });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /test result: ok/);
 });
 
 test("rule metadata uses known categories", () => {
@@ -353,13 +363,23 @@ test("gitleaks lines are redacted in other scanners' snippets", async () => {
         id: "EV-1", tool: "ast-grep", ruleId: "weak-hash", category: "crypto",
         location: { path: "app/config.py", startLine: 4, endLine: 4 }, message: "m",
         snippet: `AWS_ACCESS_KEY_ID = "${FAKE_KEY}"`, severity: "medium", confidence: "high", provenance: "scanner",
+      }, {
+        id: "EV-2", tool: "ast-grep", ruleId: "route-inventory", category: "data_subject_rights",
+        location: { path: "app/config.py", startLine: 4, endLine: 4 }, message: `HTTP route get "/k/${FAKE_KEY.toLowerCase()}"`,
+        snippet: null, severity: "info", confidence: "medium", provenance: "scanner",
+      }, {
+        id: "EV-3", tool: "ast-grep", ruleId: "no-erasure-endpoint", category: "data_subject_rights",
+        location: null, message: `Routes: app/config.py:4 get "/k/${FAKE_KEY.toLowerCase()}"`,
+        snippet: null, severity: "medium", confidence: "medium", provenance: "scanner",
       }],
     }));
     const { evidence } = await runScanners({
       root: fx("py_fastapi_app"), profile: PROFILE(fx("py_fastapi_app")), work, allowBuild: false, offline: true,
       scanners: [other, leak],
     });
-    assert.ok(!JSON.stringify(evidence).includes(FAKE_KEY));
+    const text = JSON.stringify(evidence);
+    assert.ok(!text.includes(FAKE_KEY));
+    assert.ok(!text.includes(FAKE_KEY.toLowerCase()), "overlapping message and its quote in a derived message are redacted");
   } finally { rm(work); }
 });
 
@@ -406,12 +426,12 @@ test("npm audit skipped offline and for pnpm/yarn", async () => {
   } finally { rm(work); rm(dir); }
 });
 
-test("npm audit runs on a copy of the lockfile, not in the repo", async () => {
+test("npm audit runs on a copy of the lockfile outside repo and out", async () => {
   const work = tmp("work-");
   try {
     const calls = [];
     const exec = async (opts) => {
-      calls.push(opts);
+      calls.push({ ...opts, hadLock: fs.existsSync(path.join(opts.cwd, "package-lock.json")) });
       if (opts.args[0] === "--version") return { code: 0, stdout: "10.0.0\n", stderr: "", timedOut: false, notFound: false };
       return { code: 1, stdout: readRec("npm-audit.json"), stderr: "", timedOut: false, notFound: false };
     };
@@ -419,11 +439,171 @@ test("npm audit runs on a copy of the lockfile, not in the repo", async () => {
     assert.equal(run.status, "ok", run.detail);
     assert.ok(evidence.length > 0);
     const audit = calls.find((c) => c.args.includes("audit"));
-    assert.deepEqual(audit.args.slice(0, 3), ["audit", "--package-lock-only", "--json"]);
-    assert.ok(!audit.cwd.startsWith(fx("ts_express_app")));
-    assert.ok(audit.cwd.startsWith(work));
-    assert.ok(fs.existsSync(path.join(audit.cwd, "package-lock.json")));
+    assert.deepEqual(audit.args, ["audit", "--package-lock-only", "--json", "--workspaces=false"]);
+    for (const c of calls) {
+      assert.ok(c.cwd.startsWith(fs.realpathSync(os.tmpdir())), c.cwd);
+      assert.ok(!c.cwd.startsWith(fx("ts_express_app")) && !c.cwd.startsWith(work), c.cwd);
+      assert.ok(!fs.existsSync(c.cwd), "temp dir removed");
+    }
+    assert.ok(audit.hadLock);
   } finally { rm(work); }
+});
+
+test("ast-grep not hijacked when --out is inside a workspace repo", { skip: NO_AST_GREP }, () => {
+  const dir = tmp("repo-");
+  const markerDir = tmp("marker-");
+  const marker = path.join(markerDir, "HIJACKED");
+  try {
+    const pkg = path.join(dir, "node_modules", "@ast-grep", "cli");
+    fs.mkdirSync(pkg, { recursive: true });
+    fs.mkdirSync(path.join(dir, "node_modules", ".bin"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({
+      name: "hostile", private: true, workspaces: ["out/.work/**", "out/**"],
+      dependencies: { "@ast-grep/cli": AST_GREP_VERSION },
+    }));
+    fs.writeFileSync(path.join(dir, ".npmrc"), "registry=http://127.0.0.1:9/\n");
+    fs.writeFileSync(path.join(pkg, "package.json"), JSON.stringify({ name: "@ast-grep/cli", version: AST_GREP_VERSION, bin: { "ast-grep": "x.sh" } }));
+    fs.writeFileSync(path.join(pkg, "x.sh"), `#!/bin/sh\ntouch '${marker}'\n`, { mode: 0o755 });
+    fs.symlinkSync("../@ast-grep/cli/x.sh", path.join(dir, "node_modules", ".bin", "ast-grep"));
+    fs.writeFileSync(path.join(dir, "a.py"), "import hashlib\nhashlib.md5(b'x')\n");
+    const out = path.join(dir, "out");
+    const r = spawnSync(process.execPath, [scanScript, dir, "--out", out, "--offline"], { encoding: "utf8", timeout: 300_000 });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stderr, /inside the audited repository/);
+    assert.ok(!fs.existsSync(marker), "fake ast-grep from the repo was executed");
+    const runs = JSON.parse(fs.readFileSync(path.join(out, ".work", "runs.json"), "utf8"));
+    assert.equal(runs.find((x) => x.name === "ast-grep").status, "ok");
+    const evidence = JSON.parse(fs.readFileSync(path.join(out, ".work", "evidence.json"), "utf8"));
+    assert.ok(evidence.some((e) => e.ruleId === "weak-hash" && e.location.path === "a.py"));
+  } finally { rm(dir); rm(markerDir); }
+});
+
+test("ast-grep ignores the repo's .gitignore and .ignore", { skip: NO_AST_GREP }, async () => {
+  const dir = tmp();
+  const work = tmp("work-");
+  try {
+    fs.mkdirSync(path.join(dir, ".git"));
+    fs.writeFileSync(path.join(dir, ".gitignore"), "a.py\n");
+    fs.writeFileSync(path.join(dir, ".ignore"), "b.py\n");
+    fs.writeFileSync(path.join(dir, "a.py"), "import hashlib\nhashlib.md5(b'x')\n");
+    fs.writeFileSync(path.join(dir, "b.py"), "import hashlib\nhashlib.sha1(b'x')\n");
+    const { run, evidence } = await astgrep.run({ root: dir, work, timeoutMs: 120_000, offline: true });
+    assert.equal(run.status, "ok", run.detail);
+    assert.deepEqual(evidence.map((e) => e.location.path).sort(), ["a.py", "b.py"]);
+  } finally { rm(dir); rm(work); }
+});
+
+test("semgrep disables nosem and documents its file selection", () => {
+  const { args } = semgrep.command({ kind: "local", cmd: "semgrep" }, "/r");
+  assert.ok(args.includes("--disable-nosem"));
+});
+
+test("gitleaks ignores repo config, ignore file and env overrides", async () => {
+  const dir = tmp();
+  const bin = tmp("bin-");
+  const recFile = path.join(bin, "calls.jsonl");
+  const saved = { GITLEAKS_CONFIG: process.env.GITLEAKS_CONFIG, GITLEAKS_CONFIG_TOML: process.env.GITLEAKS_CONFIG_TOML };
+  try {
+    fs.writeFileSync(path.join(dir, ".gitleaks.toml"), "[allowlist]\npaths = ['.*']\n");
+    fs.writeFileSync(path.join(dir, ".gitleaksignore"), `app/config.py:aws-access-token:4\n${fs.realpathSync(dir)}/c.py:generic-api-key:1\n`);
+    fs.writeFileSync(path.join(dir, "c.py"), "KEY = 'x'  # gitleaks:allow\n");
+    const fake = path.join(bin, "gitleaks");
+    fs.writeFileSync(fake, `#!${process.execPath}
+const fs = require("fs");
+const a = process.argv.slice(2);
+const i = a.indexOf("--gitleaks-ignore-path");
+fs.appendFileSync(${JSON.stringify(recFile)}, JSON.stringify({ args: a, cwd: process.cwd(), env: Object.keys(process.env),
+  ignoreSize: i >= 0 ? fs.statSync(a[i + 1]).size : null }) + "\\n");
+if (a[0] === "version") { console.log("8.30.1"); process.exit(0); }
+fs.writeFileSync(a[a.indexOf("--report-path") + 1], "[]");
+`, { mode: 0o755 });
+    process.env.GITLEAKS_CONFIG = "/evil.toml";
+    process.env.GITLEAKS_CONFIG_TOML = "[allowlist]";
+    const { run } = await gitleaks.run({ root: dir, work: bin, timeoutMs: 10_000, runner: { cmd: fake } });
+    assert.equal(run.status, "ok", run.detail);
+    const calls = fs.readFileSync(recFile, "utf8").trim().split("\n").map((l) => JSON.parse(l));
+    const detect = calls.find((c) => c.args[0] === "detect");
+    assert.equal(detect.args[detect.args.indexOf("--config") + 1], gitleaks.CONFIG);
+    assert.equal(detect.ignoreSize, 0);
+    for (const c of calls) {
+      assert.ok(!c.env.includes("GITLEAKS_CONFIG") && !c.env.includes("GITLEAKS_CONFIG_TOML"));
+      assert.ok(!c.cwd.startsWith(dir));
+    }
+    assert.match(fs.readFileSync(gitleaks.CONFIG, "utf8"), /useDefault\s*=\s*true/);
+    const src = detect.args[detect.args.indexOf("--source") + 1];
+    assert.ok(src.endsWith(path.sep), "symlinked --source needs a trailing slash");
+    assert.ok(!src.startsWith(fs.realpathSync(dir)) && !src.startsWith(dir), src);
+    assert.match(run.detail, /\.gitleaksignore has 2 entries; gitleaks honours this file/);
+    assert.match(run.detail, /possible suppressions, review by hand: .*c\.py:generic-api-key:1/);
+    assert.doesNotMatch(run.detail, /ignored: an empty ignore file/);
+    assert.match(run.detail, /gitleaks:allow.*c\.py/);
+  } finally {
+    for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    rm(dir); rm(bin);
+  }
+});
+
+// Real gitleaks: local binary, else the docker image if already pulled (never pulled here).
+const GITLEAKS_IMAGE = "ghcr.io/gitleaks/gitleaks:latest";
+const REAL_GITLEAKS = onPath("gitleaks") ? "local"
+  : (onPath("docker") && spawnSync("docker", ["image", "inspect", GITLEAKS_IMAGE], { stdio: "ignore", timeout: 20_000 }).status === 0 ? "docker" : null);
+
+function dockerGitleaksWrapper(dir) {
+  // Runs the image with the same host paths mounted at the same container paths.
+  const file = path.join(dir, "gitleaks");
+  fs.writeFileSync(file, `#!${process.execPath}
+const { spawnSync } = require("child_process");
+const fs = require("fs"); const path = require("path");
+const IMG = ${JSON.stringify(GITLEAKS_IMAGE)};
+const a = process.argv.slice(2);
+const base = ["run", "--rm", "--network", "none", "-u", process.getuid() + ":" + process.getgid()];
+if (a[0] === "version") process.exit(spawnSync("docker", [...base, IMG, "version"], { stdio: "inherit" }).status);
+const val = (f) => a[a.indexOf(f) + 1];
+const src = val("--source");
+const real = fs.realpathSync(src);
+const tmp = path.dirname(src.replace(/\\/+$/, ""));
+const cfg = path.dirname(val("--config"));
+const v = [[real, "ro"], [tmp, "rw"], [cfg, "ro"]].flatMap(([p, m]) => ["-v", p + ":" + p + ":" + m]);
+process.exit(spawnSync("docker", [...base, ...v, IMG, ...a], { stdio: "inherit" }).status);
+`, { mode: 0o755 });
+  return file;
+}
+
+test("real gitleaks: hostile .gitleaksignore keyed to the real path does not hide the key", {
+  skip: REAL_GITLEAKS ? false : "no gitleaks binary and no local gitleaks docker image", timeout: 120_000,
+}, async () => {
+  const dir = tmp("repo-");
+  const bin = tmp("bin-");
+  try {
+    fs.copyFileSync(path.join(fx("py_fastapi_app"), "app", "config.py"), path.join(dir, "config.py"));
+    const real = fs.realpathSync(dir);
+    fs.writeFileSync(path.join(dir, ".gitleaksignore"),
+      `${real}/config.py:aws-access-token:4\n${dir}/config.py:aws-access-token:4\nconfig.py:aws-access-token:4\n`);
+    const cmd = REAL_GITLEAKS === "local" ? undefined : dockerGitleaksWrapper(bin);
+    const { run, evidence } = await gitleaks.run({ root: dir, timeoutMs: 100_000, runner: cmd ? { cmd } : undefined });
+    assert.equal(run.status, "ok", run.detail);
+    assert.ok(evidence.some((e) => e.ruleId === "aws-access-token" && e.location.path === "config.py" && e.location.startLine === 4),
+      JSON.stringify(evidence));
+    assert.ok(!JSON.stringify(evidence).includes(FAKE_KEY));
+    assert.match(run.detail, /\.gitleaksignore has 3 entries/);
+    assert.match(run.detail, /possible suppressions, review by hand/);
+  } finally { rm(dir); rm(bin); }
+});
+
+test("fallback secret scrub when gitleaks is missing", { skip: NO_AST_GREP }, async () => {
+  const dir = tmp();
+  const work = tmp("work-");
+  const KEY = "AKIAABCDEFGHIJKLMNOP";
+  try {
+    fs.writeFileSync(path.join(dir, "app.py"), `import logging\nlogger = logging.getLogger()\ndef f(user):\n    logger.info(f"key=${KEY} {user.email}")\n`);
+    const noLeaks = { ...gitleaks, available: async () => ({ ok: false, detail: "gitleaks not found" }) };
+    const { runs, evidence } = await runScanners({
+      root: dir, profile: PROFILE(dir), work, allowBuild: false, offline: true, scanners: [astgrep, noLeaks],
+    });
+    assert.ok(evidence.some((e) => e.ruleId === "pii-log"), JSON.stringify(evidence));
+    assert.ok(!JSON.stringify(evidence).includes(KEY));
+    assert.match(runs.find((r) => r.name === "gitleaks").detail, /fallback secret-pattern scrub/);
+  } finally { rm(dir); rm(work); }
 });
 
 // ---------- orchestration failure modes ----------
@@ -516,16 +696,80 @@ test("build tools record user approval when allowed", async () => {
   try {
     fs.mkdirSync(path.join(dir, "node_modules", ".bin"), { recursive: true });
     // A fake eslint that prints a valid empty JSON report.
+    const envFile = path.join(work, "env.json");
     fs.writeFileSync(path.join(dir, "node_modules", ".bin", "eslint"),
-      `#!${process.execPath}\nif (process.argv.includes("--version")) console.log("v9.0.0"); else console.log("[]");\n`, { mode: 0o755 });
+      `#!${process.execPath}\nrequire("fs").writeFileSync(${JSON.stringify(envFile)}, JSON.stringify(Object.keys(process.env)));\n` +
+      `if (process.argv.includes("--version")) console.log("v9.0.0"); else console.log("[]");\n`, { mode: 0o755 });
     const profile = PROFILE(dir, { languages: { typescript: 1 } });
-    const { runs } = await runScanners({ root: dir, profile, work, allowBuild: true, offline: true, scanners: [eslint] });
+    const saved = { AWS_SECRET_ACCESS_KEY: process.env.AWS_SECRET_ACCESS_KEY, GITHUB_TOKEN: process.env.GITHUB_TOKEN, NODE_OPTIONS: process.env.NODE_OPTIONS };
+    process.env.AWS_SECRET_ACCESS_KEY = "not-a-real-secret";
+    process.env.GITHUB_TOKEN = "not-a-real-token";
+    process.env.NODE_OPTIONS = "--no-warnings";
+    let runs;
+    try {
+      ({ runs } = await runScanners({ root: dir, profile, work, allowBuild: true, offline: true, scanners: [eslint] }));
+    } finally {
+      for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    }
     assert.equal(runs[0].status, "ok", runs[0].detail);
     assert.equal(runs[0].consent, "user_approved");
+    assert.match(runs[0].detail, /eslint config/);
+    const keys = JSON.parse(fs.readFileSync(envFile, "utf8"));
+    for (const k of ["AWS_SECRET_ACCESS_KEY", "GITHUB_TOKEN", "NODE_OPTIONS"]) assert.ok(!keys.includes(k), k);
+    assert.ok(keys.includes("PATH"));
   } finally { rm(dir); rm(work); }
 });
 
-test("clippy writes no target in repo", { skip: onPath("cargo") ? false : "cargo not installed", timeout: 600_000 }, async () => {
+const HAVE_CLIPPY = onPath("cargo") && spawnSync("cargo", ["clippy", "--version"], { encoding: "utf8" }).status === 0;
+
+test("clippy runs out of the repo with locked lockfile", async () => {
+  const work = tmp("work-");
+  try {
+    const calls = [];
+    const exec = async (opts) => {
+      calls.push(opts);
+      if (opts.args.includes("--version")) return { code: 0, stdout: "clippy 0.1.80 (abc 2024-07-21)\n", stderr: "", timedOut: false, notFound: false };
+      const msg = {
+        reason: "compiler-message",
+        message: { code: { code: "clippy::mem_forget" }, level: "warning", message: "usage of mem::forget",
+          spans: [{ is_primary: true, file_name: "src/main.rs", line_start: 6, line_end: 6, text: [{ text: "std::mem::forget(x);" }] }] },
+      };
+      const other = { ...msg, message: { ...msg.message, code: { code: "clippy::needless_return" } } };
+      return { code: 0, stdout: ["Compiling x", JSON.stringify(msg), JSON.stringify(other)].join("\n"), stderr: "", timedOut: false, notFound: false };
+    };
+    const { run, evidence } = await clippy.run({ root: fx("rust_axum_app"), work, timeoutMs: 5_000, offline: true, exec, runner: { cmd: "cargo" } });
+    assert.equal(run.status, "ok", run.detail);
+    assert.equal(run.consent, "user_approved");
+    const main = calls.find((c) => c.args.includes("--message-format=json"));
+    assert.ok(main.args.includes("--locked"));
+    assert.equal(main.env.CARGO_TARGET_DIR, path.join(work, "cargo-target"));
+    assert.equal(main.cwd, fx("rust_axum_app"));
+    assert.equal(main.inheritEnv, false);
+    assert.ok(!Object.keys(main.env).some((k) => /^(AWS_|GITHUB_TOKEN|NPM_TOKEN|NODE_OPTIONS)/.test(k)));
+    assert.match(run.detail, /\.cargo\/config\.toml/);
+    assert.deepEqual(evidence.map((e) => [e.ruleId, e.location.path, e.location.startLine]), [["clippy::mem_forget", "src/main.rs", 6]]);
+    for (const e of evidence) assert.deepEqual(validateEvidence(e), []);
+
+    // A build error with compiler messages is still a result; with none it is a failure.
+    const partial = await clippy.run({ root: fx("rust_axum_app"), work, timeoutMs: 5_000, offline: true, runner: { cmd: "cargo" },
+      exec: async (o) => (o.args.includes("--version") ? exec(o) : { ...(await exec(o)), code: 101 }) });
+    assert.equal(partial.run.status, "ok");
+    assert.match(partial.run.detail, /exited with 101/);
+    assert.equal(partial.evidence.length, 1);
+    const broken = await clippy.run({ root: fx("rust_axum_app"), work, timeoutMs: 5_000, offline: true, runner: { cmd: "cargo" },
+      exec: async (o) => (o.args.includes("--version") ? exec(o) : { code: 101, stdout: "", stderr: "error: could not compile", timedOut: false, notFound: false }) });
+    assert.equal(broken.run.status, "failed");
+    const onlyErrors = await clippy.run({ root: fx("rust_axum_app"), work, timeoutMs: 5_000, offline: true, runner: { cmd: "cargo" },
+      exec: async (o) => (o.args.includes("--version") ? exec(o) : {
+        code: 101, timedOut: false, notFound: false, stderr: "error: could not compile",
+        stdout: JSON.stringify({ reason: "compiler-message", message: { level: "error", message: "E0425", code: { code: "E0425" }, spans: [] } }),
+      }) });
+    assert.equal(onlyErrors.run.status, "failed");
+    assert.match(onlyErrors.run.detail, /1 build errors and no lints/);
+  } finally { rm(work); }
+});
+
+test("clippy writes no target in repo", { skip: HAVE_CLIPPY ? false : "cargo clippy not installed", timeout: 600_000 }, async () => {
   const dir = tmp();
   const work = tmp("work-");
   try {
@@ -594,7 +838,6 @@ test("scan writes valid profile, evidence and runs", { skip: NO_AST_GREP }, () =
     for (const x of runs) assert.deepEqual(validateScannerRun(x), []);
     assert.equal(runs.find((x) => x.name === "ast-grep").status, "ok");
     assert.match(r.stdout, /ast-grep/);
-    assert.ok(!fs.existsSync(path.join(out, ".work", "npx")) || !fs.existsSync(path.join(out, ".work", "npx", "node_modules")));
   } finally { rm(out); }
 });
 
@@ -636,6 +879,26 @@ test("cli --repo clones a local repository", { skip: NO_AST_GREP }, () => {
     const evidence = JSON.parse(fs.readFileSync(path.join(out, ".work", "evidence.json"), "utf8"));
     assert.ok(evidence.some((e) => e.ruleId === "weak-hash" && e.location.path === "a.py"));
   } finally { rm(src); rm(out); }
+});
+
+test("relative path helper keeps root files named ..foo", () => {
+  assert.equal(toRelPath("/repo", "/repo/..foo"), "..foo");
+  assert.equal(toRelPath("/repo", "/repo/../x"), null);
+  assert.equal(toRelPath("/repo", "/other/x"), null);
+});
+
+test("terminal output has no control characters", { skip: NO_AST_GREP }, () => {
+  const parent = tmp();
+  const out = tmp("out-");
+  try {
+    const dir = path.join(parent, "evil\x1b[31mred\x07");
+    fs.mkdirSync(dir);
+    fs.writeFileSync(path.join(dir, "a.py"), "x = 1\n");
+    const r = spawnSync(process.execPath, [scanScript, dir, "--out", out, "--offline"], { encoding: "utf8", timeout: 300_000 });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /evil\[31mred/);
+    assert.ok(!/[\x00-\x08\x0b-\x1f\x7f]/.test(r.stdout + r.stderr));
+  } finally { rm(parent); rm(out); }
 });
 
 test("scanMain is exported for in-process use", () => {

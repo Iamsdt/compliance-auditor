@@ -1,0 +1,6 @@
+# gitleaks config used by compliance-auditor: gitleaks' built-in rules, nothing else.
+# Passed with --config so a .gitleaks.toml in the audited repo cannot add allowlists.
+title = "compliance-auditor"
+
+[extend]
+useDefault = true

@@ -5,13 +5,17 @@ import { spawn } from "node:child_process";
 const MAX_BUFFER = 256 * 1024 * 1024;
 const isPosix = process.platform !== "win32";
 
-export function runTool({ cmd, args = [], cwd, env, timeoutMs = 600_000, maxBuffer = MAX_BUFFER }) {
+// env: extra variables. inheritEnv=false passes only `env` (for tools that run repo code).
+// unsetEnv: names removed from the inherited environment.
+export function runTool({ cmd, args = [], cwd, env, timeoutMs = 600_000, maxBuffer = MAX_BUFFER, inheritEnv = true, unsetEnv = [] }) {
   return new Promise((resolve) => {
+    const childEnv = inheritEnv ? { ...process.env, ...(env ?? {}) } : { ...(env ?? {}) };
+    for (const k of unsetEnv) delete childEnv[k];
     let child;
     try {
       child = spawn(cmd, args, {
         cwd,
-        env: env ? { ...process.env, ...env } : process.env,
+        env: childEnv,
         stdio: ["ignore", "pipe", "pipe"],
         shell: false,
         detached: isPosix, // own process group, so we can kill the tree

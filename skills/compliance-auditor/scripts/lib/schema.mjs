@@ -46,7 +46,10 @@ const posixRelPath = (v, p, e) => {
   if (typeof v !== "string" || v === "") return e.push(`${p} must be a non-empty string`);
   if (v.includes("\\")) e.push(`${p} must use POSIX separators`);
   if (v.startsWith("/") || /^[A-Za-z]:/.test(v)) e.push(`${p} must be repo-relative, not absolute`);
-  if (v.split("/").includes("..")) e.push(`${p} must not contain ".."`);
+  const segs = v.split("/");
+  if (segs.includes("..")) e.push(`${p} must not contain ".."`);
+  if (segs.includes(".")) e.push(`${p} must not contain "." segments`);
+  if (!v.startsWith("/") && segs.includes("")) e.push(`${p} must not contain empty segments (// or a trailing /)`);
 };
 
 const locationShape = shape({ path: posixRelPath, startLine: int, endLine: int });

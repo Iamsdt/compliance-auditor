@@ -88,6 +88,15 @@ test("location rejects parent traversal", () => {
   assert.ok(validateLocation({ ...loc, path: "a\\b" }).length > 0);
 });
 
+test("location rejects dot and empty segments", () => {
+  for (const p of ["./src/a.js", "src/./a.js", ".", "src//a.js", "src/", "src/a.js/"]) {
+    assert.ok(validateLocation({ ...loc, path: p }).length > 0, p);
+  }
+  assert.deepEqual(validateLocation({ ...loc, path: "src/.hidden/a.js" }), []);
+  assert.deepEqual(validateLocation({ ...loc, path: ".env.example" }), []);
+  assert.equal(validateLocation({ ...loc, path: "/etc/passwd" }).length, 1, "absolute path reported once");
+});
+
 test("end line >= start line >= 1", () => {
   assert.ok(validateLocation({ ...loc, startLine: 5, endLine: 4 }).length > 0);
   assert.ok(validateLocation({ ...loc, startLine: 0, endLine: 1 }).length > 0);

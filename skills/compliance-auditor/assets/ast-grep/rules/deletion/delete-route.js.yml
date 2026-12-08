@@ -6,7 +6,7 @@ message: DELETE route on a user/account resource (evidence of erasure capability
 rule:
   pattern: $R.delete($P, $$$H)
 constraints:
-  R: {regex: '(?i)^(router|app|server|api|routes?|fastify)$'}
+  R: {regex: '(?i)^(\w*(router|app|server|api|routes?)|fastify)$'}
   P: {regex: '(?i)(user|account|member|customer|profile|/me\b)'}
 metadata:
   check: delete-route

@@ -1,0 +1,488 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { loadCatalog } from "../skills/compliance-auditor/scripts/lib/catalog.mjs";
+import { STATUS, CONFIDENCE, validateFinding } from "../skills/compliance-auditor/scripts/lib/schema.mjs";
+import {
+  validateJudgments, JUDGMENT_KEYS, JUDGMENT_REQUIRED, JUDGMENTS_FILE_REQUIRED, MAX_RATIONALE,
+} from "../skills/compliance-auditor/scripts/lib/judgments.mjs";
+import { assess } from "../skills/compliance-auditor/scripts/assess.mjs";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const SKILL = path.join(HERE, "..", "skills", "compliance-auditor");
+const ASSESS = path.join(SKILL, "scripts", "assess.mjs");
+const SCHEMA = path.join(SKILL, "references", "judgments.schema.json");
+
+const catalog = loadCatalog("gdpr");
+
+function tmpRepo() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "ca-assess-"));
+  fs.mkdirSync(path.join(root, "app"));
+  fs.writeFileSync(path.join(root, "app", "security.py"),
+    ["import hashlib", "", "def hash_password(p):", "    return hashlib.md5(p.encode()).hexdigest()", ""].join("\n"));
+  fs.writeFileSync(path.join(root, "app", "users.py"),
+    Array.from({ length: 20 }, (_, i) => `line ${i + 1}`).join("\n") + "\n");
+  return root;
+}
+
+const md5 = {
+  id: "EV-md5aaaaaa", tool: "ast-grep", ruleId: "weak-hash", category: "crypto",
+  location: { path: "app/security.py", startLine: 4, endLine: 4 },
+  message: "MD5 used to hash a password", snippet: "    return hashlib.md5(p.encode()).hexdigest()",
+  severity: "high", confidence: "high", provenance: "scanner",
+};
+const noErasure = {
+  id: "EV-noerase00", tool: "ast-grep", ruleId: "no-erasure-endpoint", category: "data_subject_rights",
+  location: null,
+  message: "No DELETE route for a user/account resource among 2 HTTP routes found, while PII fields exist. Routes: app/users.py:3 GET /users; app/users.py:7 POST /users",
+  snippet: null, severity: "medium", confidence: "medium", provenance: "scanner",
+};
+const okRun = (name) => ({ name, version: "1", status: "ok", detail: "", evidenceCount: 0, consent: "not_needed" });
+const RUNS = ["ast-grep", "gitleaks", "jsaudit", "eslint"].map(okRun);
+
+function judgment(over = {}) {
+  return {
+    controlId: "GDPR-25", status: "pass", locations: [{ path: "app/users.py", startLine: 2, endLine: 3 }],
+    evidenceIds: [], rationale: "Response models omit sensitive fields.", confidence: "medium",
+    missingOrgEvidence: [], ...over,
+  };
+}
+const file = (judgments, over = {}) => ({ framework: "gdpr", assessor: "test-agent", judgments, ...over });
+
+const byControl = (findings, id) => findings.filter((f) => f.controlId === id);
+const RANK = { fail: 4, partial: 3, unknown: 2, pass: 1, not_applicable: 0 };
+const controlStatus = (findings, id) =>
+  byControl(findings, id).map((f) => f.status).reduce((w, s) => (w === null || RANK[s] > RANK[w] ? s : w), null);
+
+function run(root, judgments, { evidence = [md5], runs = RUNS } = {}) {
+  return assess({ catalog, scan: { evidence, runs }, judgments, root });
+}
+
+// ---- validation ----
+
+test("rejects nonexistent path", () => {
+  const root = tmpRepo();
+  const errs = validateJudgments(file([judgment({ locations: [{ path: "app/nope.py", startLine: 1, endLine: 1 }] })]), catalog, root, []);
+  assert.ok(errs.some((e) => /judgments\[0\]\.locations\[0\]/.test(e) && /app\/nope\.py/.test(e) && /does not exist/.test(e)), errs.join("\n"));
+});
+
+test("rejects absolute and parent paths", () => {
+  const root = tmpRepo();
+  const errs = validateJudgments(file([judgment({ locations: [
+    { path: "/etc/passwd", startLine: 1, endLine: 1 },
+    { path: "../../etc/passwd", startLine: 1, endLine: 1 },
+  ] })]), catalog, root, []);
+  assert.ok(errs.some((e) => /locations\[0\]/.test(e) && /absolute/.test(e)), errs.join("\n"));
+  assert.ok(errs.some((e) => /locations\[1\]/.test(e) && /\.\./.test(e)), errs.join("\n"));
+});
+
+test("rejects line beyond eof", () => {
+  const root = tmpRepo();
+  const errs = validateJudgments(file([judgment({ locations: [{ path: "app/users.py", startLine: 19, endLine: 9999 }] })]), catalog, root, []);
+  assert.ok(errs.some((e) => /locations\[0\]/.test(e) && /9999/.test(e) && /20 lines/.test(e)), errs.join("\n"));
+  const ok = validateJudgments(file([judgment({ locations: [{ path: "app/users.py", startLine: 20, endLine: 20 }] })]), catalog, root, []);
+  assert.deepEqual(ok, []);
+});
+
+test("rejects symlink escaping root", () => {
+  const root = tmpRepo();
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), "ca-outside-"));
+  fs.writeFileSync(path.join(outside, "secret.txt"), "a\nb\nc\n");
+  fs.symlinkSync(path.join(outside, "secret.txt"), path.join(root, "link.txt"));
+  fs.symlinkSync(outside, path.join(root, "linkdir"));
+  const errs = validateJudgments(file([judgment({ locations: [
+    { path: "link.txt", startLine: 1, endLine: 1 },
+    { path: "linkdir/secret.txt", startLine: 1, endLine: 1 },
+  ] })]), catalog, root, []);
+  assert.ok(errs.some((e) => /locations\[0\]/.test(e) && /outside the repository/.test(e)), errs.join("\n"));
+  assert.ok(errs.some((e) => /locations\[1\]/.test(e) && /outside the repository/.test(e)), errs.join("\n"));
+});
+
+test("rejects unknown control and lists valid ids", () => {
+  const root = tmpRepo();
+  const errs = validateJudgments(file([judgment({ controlId: "GDPR-99" })]), catalog, root, []);
+  const e = errs.find((x) => /GDPR-99/.test(x));
+  assert.ok(e, errs.join("\n"));
+  for (const c of catalog.controls) assert.ok(e.includes(c.id), `lists ${c.id}: ${e}`);
+});
+
+test("rejects unknown evidence id", () => {
+  const root = tmpRepo();
+  const errs = validateJudgments(file([judgment({ evidenceIds: [md5.id, "EV-made-up"] })]), catalog, root, [md5]);
+  assert.equal(errs.length, 1, errs.join("\n"));
+  assert.match(errs[0], /evidenceIds\[1\].*EV-made-up/);
+});
+
+test("rejects unknown keys, bad enums, duplicates and framework mismatch", () => {
+  const root = tmpRepo();
+  const errs = validateJudgments(file([
+    judgment({ status: "compliant", confidence: "certain", extra: 1 }),
+    judgment(),
+  ], { framework: "soc2", note: "x" }), catalog, root, []);
+  const has = (re) => assert.ok(errs.some((e) => re.test(e)), `${re}\n${errs.join("\n")}`);
+  has(/\$\.note is an unknown key/);
+  has(/\$\.framework.*soc2.*gdpr/);
+  has(/judgments\[0\]\.extra is an unknown key/);
+  has(/judgments\[0\]\.status must be one of pass \| fail/);
+  has(/judgments\[0\]\.confidence must be one of high/);
+  has(/judgments\[1\]\.controlId "GDPR-25" is duplicated/);
+});
+
+test("rejects oversized rationale", () => {
+  const root = tmpRepo();
+  const errs = validateJudgments(file([judgment({ rationale: "x".repeat(MAX_RATIONALE + 1) })]), catalog, root, []);
+  assert.ok(errs.some((e) => /rationale/.test(e) && new RegExp(String(MAX_RATIONALE)).test(e)), errs.join("\n"));
+});
+
+// ---- rules engine ----
+
+test("pass without evidence becomes unknown", () => {
+  const root = tmpRepo();
+  const f = run(root, file([judgment({ locations: [], evidenceIds: [] })]));
+  const [g] = byControl(f, "GDPR-25");
+  assert.equal(g.status, "unknown");
+  assert.match(g.explanation, /no cited file/i);
+});
+
+test("org evidence control capped at partial", () => {
+  const root = tmpRepo();
+  const f = run(root, file([judgment({ controlId: "GDPR-30" })]));
+  assert.equal(controlStatus(f, "GDPR-30"), "partial");
+  assert.ok(byControl(f, "GDPR-30")[0].missingOrgEvidence.length > 0);
+});
+
+test("scanner fail not overridden by agent pass", () => {
+  const root = tmpRepo();
+  const f = run(root, file([judgment({ controlId: "GDPR-32", evidenceIds: [md5.id] })]));
+  const fails = byControl(f, "GDPR-32").filter((x) => x.status === "fail");
+  assert.equal(fails.length, 1);
+  assert.deepEqual(fails[0].evidenceIds, [md5.id]);
+  assert.deepEqual(fails[0].evidence, [md5.location]);
+  assert.equal(fails[0].provenance, "scanner");
+  assert.equal(controlStatus(f, "GDPR-32"), "fail");
+});
+
+test("scanner rule aggregates evidence of one check into one finding", () => {
+  const root = tmpRepo();
+  const md5b = { ...md5, id: "EV-md5bbbbbb", location: { path: "app/users.py", startLine: 5, endLine: 5 } };
+  const f = run(root, null, { evidence: [md5, md5b] });
+  const hits = byControl(f, "GDPR-32").filter((x) => x.provenance === "scanner");
+  assert.equal(hits.length, 1);
+  assert.deepEqual(hits[0].evidenceIds, [md5.id, md5b.id]);
+  assert.ok(hits[0].title.length > 0);
+});
+
+test("unassessed control is unknown", () => {
+  const root = tmpRepo();
+  const f = run(root, null, { evidence: [] });
+  for (const c of catalog.controls) {
+    const list = byControl(f, c.id);
+    assert.equal(list.length, 1, c.id);
+    assert.equal(list[0].status, "unknown");
+    assert.match(list[0].recommendation, /needs review/i);
+  }
+});
+
+test("skipped scanner makes dependent control unknown", () => {
+  const root = tmpRepo();
+  const runs = [okRun("ast-grep"), okRun("gitleaks"), okRun("jsaudit"),
+    { name: "eslint", version: null, status: "skipped", detail: "needs consent", evidenceCount: 0, consent: "declined" }];
+  // Judgment with no cited evidence: the skipped scanner leaves the control unknown.
+  const weak = run(root, file([judgment({ controlId: "GDPR-32", status: "partial", locations: [] })]), { evidence: [], runs });
+  assert.equal(controlStatus(weak, "GDPR-32"), "unknown");
+  assert.match(byControl(weak, "GDPR-32")[0].explanation, /eslint/);
+  // With cited file:line evidence the agent's judgment stands.
+  const cited = run(root, file([judgment({ controlId: "GDPR-32", status: "partial" })]), { evidence: [], runs });
+  assert.equal(controlStatus(cited, "GDPR-32"), "partial");
+  // A scanner skipped as not applicable is not a gap.
+  const na = runs.map((r) => (r.name === "eslint" ? { ...r, consent: "not_needed", detail: "not applicable to this project" } : r));
+  const fine = run(root, file([judgment({ controlId: "GDPR-32", status: "partial", locations: [] })]), { evidence: [], runs: na });
+  assert.equal(controlStatus(fine, "GDPR-32"), "partial");
+});
+
+test("gdpr-17 fails on no-erasure evidence", () => {
+  const root = tmpRepo();
+  const f = run(root, null, { evidence: [noErasure] });
+  const list = byControl(f, "GDPR-17");
+  assert.equal(list.length, 1);
+  assert.equal(list[0].status, "fail");
+  assert.equal(list[0].confidence, "medium");
+  assert.match(list[0].explanation, /GET \/users/);
+  assert.match(list[0].explanation, /POST \/users/);
+});
+
+test("gdpr-17 unknown without route inventory", () => {
+  const root = tmpRepo();
+  const f = run(root, null, { evidence: [] });
+  assert.equal(controlStatus(f, "GDPR-17"), "unknown");
+  // An unsupported agent pass does not turn it into pass either.
+  const g = run(root, file([judgment({ controlId: "GDPR-17", locations: [] })]), { evidence: [] });
+  assert.equal(controlStatus(g, "GDPR-17"), "unknown");
+});
+
+test("overridable rule replaced only by a judgment citing file:line", () => {
+  const root = tmpRepo();
+  const cited = run(root, file([judgment({ controlId: "GDPR-17", locations: [{ path: "app/users.py", startLine: 10, endLine: 12 }] })]), { evidence: [noErasure] });
+  assert.deepEqual(byControl(cited, "GDPR-17").map((x) => x.status), ["pass"]);
+  const uncited = run(root, file([judgment({ controlId: "GDPR-17", locations: [] })]), { evidence: [noErasure] });
+  assert.equal(controlStatus(uncited, "GDPR-17"), "fail");
+});
+
+test("every finding is valid and has a title", () => {
+  const root = tmpRepo();
+  const f = run(root, file([judgment(), judgment({ controlId: "GDPR-32", title: "Passwords hashed with MD5 elsewhere" })]), { evidence: [md5, noErasure] });
+  for (const x of f) {
+    assert.deepEqual(validateFinding(x), [], JSON.stringify(x));
+    assert.ok(x.title.length > 0);
+    assert.equal(x.framework, "gdpr");
+  }
+  assert.equal(new Set(f.map((x) => x.id)).size, f.length, "ids unique");
+  assert.ok(f.some((x) => x.title === "Passwords hashed with MD5 elsewhere"));
+});
+
+test("assess refuses invalid judgments", () => {
+  const root = tmpRepo();
+  assert.throws(() => run(root, file([judgment({ controlId: "nope" })])), /nope/);
+});
+
+test("schema file matches validator", () => {
+  const s = JSON.parse(fs.readFileSync(SCHEMA, "utf8"));
+  assert.equal(s.$schema, "https://json-schema.org/draft/2020-12/schema");
+  assert.deepEqual([...s.required].sort(), [...JUDGMENTS_FILE_REQUIRED].sort());
+  assert.equal(s.additionalProperties, false);
+  const j = s.$defs.judgment;
+  assert.deepEqual([...j.required].sort(), [...JUDGMENT_REQUIRED].sort());
+  assert.deepEqual(Object.keys(j.properties).sort(), [...JUDGMENT_KEYS].sort());
+  assert.equal(j.additionalProperties, false);
+  assert.deepEqual(j.properties.status.enum, [...STATUS]);
+  assert.deepEqual(j.properties.confidence.enum, [...CONFIDENCE]);
+  assert.equal(j.properties.rationale.maxLength, MAX_RATIONALE);
+  const loc = s.$defs.location;
+  assert.deepEqual([...loc.required].sort(), ["endLine", "path", "startLine"]);
+  assert.equal(loc.additionalProperties, false);
+});
+
+// ---- CLI ----
+
+function cli(args) {
+  return spawnSync(process.execPath, [ASSESS, ...args], { encoding: "utf8" });
+}
+function workDir({ evidence = [md5], runs = RUNS, root, out = fs.mkdtempSync(path.join(os.tmpdir(), "ca-assess-out-")) } = {}) {
+  fs.mkdirSync(path.join(out, ".work"), { recursive: true });
+  fs.writeFileSync(path.join(out, ".work", "profile.json"), JSON.stringify({
+    root, languages: { python: 2 }, frameworks: [], packageManagers: [], datastores: [], gitSha: null, gitDirty: false,
+  }));
+  fs.writeFileSync(path.join(out, ".work", "evidence.json"), JSON.stringify(evidence));
+  fs.writeFileSync(path.join(out, ".work", "runs.json"), JSON.stringify(runs));
+  return out;
+}
+
+test("cli writes findings and prints every validation error", () => {
+  const root = tmpRepo();
+  const out = workDir({ root });
+  const r = cli(["--framework", "gdpr", "--root", root, "--out", out]);
+  assert.equal(r.status, 0, r.stderr);
+  const f = JSON.parse(fs.readFileSync(path.join(out, ".work", "findings.gdpr.json"), "utf8"));
+  assert.ok(f.some((x) => x.controlId === "GDPR-32" && x.status === "fail"));
+
+  const jf = path.join(out, "judgments.json");
+  fs.writeFileSync(jf, JSON.stringify(file([
+    judgment({ controlId: "GDPR-99" }),
+    judgment({ controlId: "GDPR-7", locations: [{ path: "../../etc/passwd", startLine: 1, endLine: 1 }] }),
+  ])));
+  const bad = cli(["--framework", "gdpr", "--root", root, "--out", out, "--judgments", jf]);
+  assert.equal(bad.status, 2);
+  assert.match(bad.stderr, /GDPR-99/);
+  assert.match(bad.stderr, /\.\.\/\.\.\/etc\/passwd|must not contain/);
+});
+
+test("cli usage errors exit 2", () => {
+  const root = tmpRepo();
+  const out = workDir({ root });
+  const r = cli(["--framework", "nope", "--root", root, "--out", out]);
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /gdpr/);
+  const big = path.join(out, "big.json");
+  fs.writeFileSync(big, " ".repeat(2 * 1024 * 1024 + 1));
+  const r2 = cli(["--framework", "gdpr", "--root", root, "--out", out, "--judgments", big]);
+  assert.equal(r2.status, 2);
+  assert.match(r2.stderr, /2 MB|too large/);
+  const r3 = cli(["--framework", "gdpr", "--root", root, "--out", fs.mkdtempSync(path.join(os.tmpdir(), "ca-empty-"))]);
+  assert.equal(r3.status, 2);
+  assert.match(r3.stderr, /scan\.mjs/);
+});
+
+test("rejects judgments for scanner-only controls", () => {
+  const root = tmpRepo();
+  const cat = structuredClone(catalog);
+  cat.controls.find((c) => c.id === "GDPR-32").assessment = "scanner";
+  const errs = validateJudgments(file([judgment({ controlId: "GDPR-32" })]), cat, root, []);
+  assert.equal(errs.length, 1, errs.join("\n"));
+  assert.match(errs[0], /GDPR-32.*scanner rules only.*valid ids: .*GDPR-17/);
+  assert.ok(!/valid ids: .*GDPR-32/.test(errs[0]));
+});
+
+// ---- fix round 1 ----
+
+test("rejects citations of vendored, minified and oversized files", () => {
+  const root = tmpRepo();
+  fs.mkdirSync(path.join(root, "node_modules", "lib"), { recursive: true });
+  fs.writeFileSync(path.join(root, "node_modules", "lib", "index.js"), "a\nb\n");
+  fs.writeFileSync(path.join(root, "app", "bundle.min.js"), "a\n");
+  fs.writeFileSync(path.join(root, "app", "big.py"), "x\n".repeat(600 * 1024));
+  fs.symlinkSync(path.join(root, "node_modules", "lib"), path.join(root, "app", "vendored"));
+  const at = (p) => ({ path: p, startLine: 1, endLine: 1 });
+  const errs = validateJudgments(file([judgment({ locations: [
+    at("node_modules/lib/index.js"), at("app/bundle.min.js"), at("app/big.py"), at("app/vendored/index.js"),
+  ] })]), catalog, root, []);
+  const has = (i, re) => assert.ok(errs.some((e) => e.includes(`locations[${i}]`) && re.test(e)), `${i} ${re}\n${errs.join("\n")}`);
+  has(0, /excluded vendored\/generated/);
+  has(1, /excluded vendored\/generated|minified/);
+  has(2, /larger than 1048576 bytes/);
+  has(3, /excluded vendored\/generated/);
+});
+
+test("rejects citations of the tool's own output and the judgments file", () => {
+  const root = tmpRepo();
+  const out = path.join(root, "compliance-reports");
+  fs.mkdirSync(path.join(out, ".work"), { recursive: true });
+  fs.writeFileSync(path.join(out, ".work", "evidence.json"), "[\n]\n");
+  const jfPath = path.join(root, "judgments.json");
+  fs.writeFileSync(jfPath, "{\n}\n");
+  const at = (p) => ({ path: p, startLine: 1, endLine: 1 });
+  const jf = file([judgment({ locations: [at("compliance-reports/.work/evidence.json"), at("judgments.json")] })]);
+  const errs = validateJudgments(jf, catalog, root, [], { outDir: out, judgmentsFile: jfPath });
+  assert.ok(errs.some((e) => /locations\[0\]/.test(e) && /--out directory/.test(e)), errs.join("\n"));
+  assert.ok(errs.some((e) => /locations\[1\]/.test(e) && /judgments file itself/.test(e)), errs.join("\n"));
+  // assess() applies the same rule.
+  assert.throws(() => assess({ catalog, scan: { evidence: [], runs: RUNS }, judgments: jf, root, outDir: out, judgmentsFile: jfPath }), /--out directory/);
+});
+
+test("cli rejects citing its own output inside the audited repo", () => {
+  const root = tmpRepo();
+  const out = workDir({ root, out: path.join(root, "compliance-reports") });
+  const jf = path.join(root, "j.json");
+  fs.writeFileSync(jf, JSON.stringify(file([judgment({ locations: [{ path: "compliance-reports/.work/evidence.json", startLine: 1, endLine: 1 }] })])));
+  const r = cli(["--framework", "gdpr", "--out", out, "--judgments", jf]);
+  assert.equal(r.status, 2, r.stderr);
+  assert.match(r.stderr, /--out directory/);
+});
+
+test("cli root defaults to the scanned root and must match it", () => {
+  const root = tmpRepo();
+  const out = workDir({ root });
+  const r = cli(["--framework", "gdpr", "--out", out]);
+  assert.equal(r.status, 0, r.stderr);
+  const other = tmpRepo();
+  const bad = cli(["--framework", "gdpr", "--root", other, "--out", out]);
+  assert.equal(bad.status, 2);
+  assert.ok(bad.stderr.includes(other) && bad.stderr.includes(root), bad.stderr);
+});
+
+test("not_applicable cannot replace an overridable fail and needs evidence", () => {
+  const root = tmpRepo();
+  const loc = [{ path: "app/users.py", startLine: 1, endLine: 2 }];
+  const na = run(root, file([judgment({ controlId: "GDPR-17", status: "not_applicable", locations: loc })]), { evidence: [noErasure] });
+  assert.equal(controlStatus(na, "GDPR-17"), "fail");
+  const unk = run(root, file([judgment({ controlId: "GDPR-17", status: "unknown", locations: loc })]), { evidence: [noErasure] });
+  assert.equal(controlStatus(unk, "GDPR-17"), "fail");
+  const partial = run(root, file([judgment({ controlId: "GDPR-17", status: "partial", locations: loc })]), { evidence: [noErasure] });
+  assert.deepEqual(byControl(partial, "GDPR-17").map((x) => x.status), ["partial"]);
+  const uncited = run(root, file([judgment({ status: "not_applicable", locations: [] })]), { evidence: [] });
+  assert.equal(byControl(uncited, "GDPR-25")[0].status, "unknown");
+  const cited = run(root, file([judgment({ status: "not_applicable" })]), { evidence: [] });
+  assert.equal(byControl(cited, "GDPR-25")[0].status, "not_applicable");
+});
+
+test("location errors echo the failing field's value", () => {
+  const root = tmpRepo();
+  const errs = validateJudgments(file([judgment({ locations: [
+    { path: "app/users.py", startLine: "seven", endLine: 1 },
+    { path: "./app/users.py", startLine: 1, endLine: 1 },
+  ] })]), catalog, root, []);
+  const start = errs.find((e) => /locations\[0\]\.startLine/.test(e));
+  assert.ok(start && /"seven"/.test(start) && !/app\/users\.py/.test(start), errs.join("\n"));
+  assert.ok(errs.some((e) => /locations\[1\]\.path/.test(e) && /"\.\/app\/users\.py"/.test(e)), errs.join("\n"));
+});
+
+// ---- fix round 2 ----
+
+test("--repo layout: root inside --out still accepts citations", () => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), "ca-assess-repo-"));
+  const root = path.join(out, ".work", "repo");
+  fs.mkdirSync(path.join(root, "app"), { recursive: true });
+  fs.writeFileSync(path.join(root, "app", "x.py"), "def delete_user(id):\n    db.delete(id)\n");
+  workDir({ root, out, evidence: [] });
+  const jfPath = path.join(out, ".work", "judgments.gdpr.json");
+  const ok = file([judgment({ locations: [{ path: "app/x.py", startLine: 1, endLine: 2 }] })]);
+  assert.deepEqual(validateJudgments(ok, catalog, root, [], { outDir: out, judgmentsFile: jfPath }), []);
+  fs.writeFileSync(jfPath, JSON.stringify(ok));
+  const r = cli(["--framework", "gdpr", "--out", out, "--judgments", jfPath]);
+  assert.equal(r.status, 0, r.stderr);
+  const f = JSON.parse(fs.readFileSync(path.join(out, ".work", "findings.gdpr.json"), "utf8"));
+  assert.equal(f.find((x) => x.controlId === "GDPR-25").status, "pass");
+  // The judgments file is still never citable, even when it sits inside the root.
+  const inRoot = path.join(root, "judgments.json");
+  fs.writeFileSync(inRoot, "{\n}\n");
+  const bad = file([judgment({ locations: [{ path: "judgments.json", startLine: 1, endLine: 1 }] })]);
+  const errs = validateJudgments(bad, catalog, root, [], { outDir: out, judgmentsFile: inRoot });
+  assert.ok(errs.some((e) => /judgments file itself/.test(e)), errs.join("\n"));
+  // Nor can the agent reach OUT/.work outputs from the clone.
+  const esc = file([judgment({ locations: [{ path: "../evidence.json", startLine: 1, endLine: 1 }] })]);
+  assert.ok(validateJudgments(esc, catalog, root, [], { outDir: out, judgmentsFile: jfPath }).length > 0);
+});
+
+// ---- fix round 3 ----
+
+function outputs(out) {
+  fs.mkdirSync(path.join(out, ".work"), { recursive: true });
+  fs.writeFileSync(path.join(out, ".work", "evidence.json"), "[\n]\n");
+  fs.writeFileSync(path.join(out, "gdpr-report.html"), "<html>\n</html>\n");
+  fs.writeFileSync(path.join(out, "ccpa-cpra-report.html"), "<html>\n</html>\n");
+}
+const at1 = (p) => ({ path: p, startLine: 1, endLine: 1 });
+const citeErrors = (root, out, jfPath, paths) =>
+  validateJudgments(file([judgment({ locations: paths.map(at1) })]), catalog, root, [], { outDir: out, judgmentsFile: jfPath });
+
+test("out equal to root: tool outputs rejected, source accepted", () => {
+  const root = tmpRepo();
+  outputs(root);
+  const jfPath = path.join(root, ".work", "judgments.gdpr.json");
+  const errs = citeErrors(root, root, jfPath, [".work/evidence.json", "gdpr-report.html", "ccpa-cpra-report.html", "app/users.py"]);
+  assert.ok(errs.some((e) => /locations\[0\]/.test(e) && /\.work folder/.test(e)), errs.join("\n"));
+  assert.ok(errs.some((e) => /locations\[1\]/.test(e) && /report in the --out/.test(e)), errs.join("\n"));
+  assert.ok(errs.some((e) => /locations\[2\]/.test(e) && /report in the --out/.test(e)), errs.join("\n"));
+  assert.ok(!errs.some((e) => /locations\[3\]/.test(e)), errs.join("\n"));
+});
+
+test("out inside root: tool outputs rejected, source accepted", () => {
+  const root = tmpRepo();
+  const out = path.join(root, "compliance-reports");
+  outputs(out);
+  const errs = citeErrors(root, out, null,
+    ["compliance-reports/.work/evidence.json", "compliance-reports/gdpr-report.html", "app/users.py"]);
+  assert.ok(errs.some((e) => /locations\[0\]/.test(e) && /\.work folder/.test(e)), errs.join("\n"));
+  assert.ok(errs.some((e) => /locations\[1\]/.test(e) && /report in the --out/.test(e)), errs.join("\n"));
+  assert.ok(!errs.some((e) => /locations\[2\]/.test(e)), errs.join("\n"));
+});
+
+test("--repo layout: clone files accepted, outputs and judgments file rejected", () => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), "ca-assess-repo3-"));
+  outputs(out);
+  const root = path.join(out, ".work", "repo");
+  fs.mkdirSync(path.join(root, "app"), { recursive: true });
+  fs.writeFileSync(path.join(root, "app", "x.py"), "a\nb\n");
+  // A file named like a report inside the clone is source, not output.
+  fs.writeFileSync(path.join(root, "gdpr-report.html"), "<p>\n");
+  const jfPath = path.join(root, "judgments.json");
+  fs.writeFileSync(jfPath, "{\n}\n");
+  const errs = citeErrors(root, out, jfPath, ["app/x.py", "gdpr-report.html", "../evidence.json", "judgments.json"]);
+  assert.ok(!errs.some((e) => /locations\[0\]/.test(e)), errs.join("\n"));
+  assert.ok(!errs.some((e) => /locations\[1\]/.test(e)), errs.join("\n"));
+  assert.ok(errs.some((e) => /locations\[2\]/.test(e)), errs.join("\n"));
+  assert.ok(errs.some((e) => /locations\[3\]/.test(e) && /judgments file itself/.test(e)), errs.join("\n"));
+});

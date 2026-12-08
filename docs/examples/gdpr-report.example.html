@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>GDPR compliance report - Acme Telehealth Platform</title>
+<title>Compliance report</title>
 <style>
 :root{
   color-scheme:light;
@@ -364,156 +364,7 @@ footer dd{margin:2px 0 0;word-break:break-all}
 
 <noscript><p style="padding:24px">This report needs JavaScript to render. The data is embedded in the page as JSON.</p></noscript>
 
-<script type="application/json" id="report-data">
-{
-"meta": {
-  "framework": "gdpr",
-  "framework_title": "EU General Data Protection Regulation (GDPR)",
-  "project": "Acme Telehealth Platform",
-  "repo": "github.com/acme/telehealth",
-  "commit": "9f3c1a7e5b2d48c0a6e1f7d3b9c4825e0a1d6f73",
-  "git_dirty": false,
-  "assessed_at": "2026-12-08T14:32:10Z",
-  "skill_version": "0.1.0",
-  "catalog_version": "gdpr-2026.12",
-  "languages": {"python": 18420, "typescript": 26310},
-  "frameworks": ["fastapi", "react", "sqlalchemy"],
-  "datastores": ["postgresql", "redis"],
-  "build_tools_ran": false,
-  "disclaimer": "Automated technical assessment. Not a legal opinion or certification."
-},
-"scanners": [
-  {"name": "ast-grep", "version": "0.39.x", "status": "ok", "consent": "not_needed", "evidence_count": 14, "detail": "Pattern rules for hashing, logging and SQL construction."},
-  {"name": "gitleaks", "version": "8.x", "status": "ok", "consent": "not_needed", "evidence_count": 1, "detail": "Scanned working tree and 412 commits; 1 secret found."},
-  {"name": "npm audit", "version": "10.x", "status": "ok", "consent": "not_needed", "evidence_count": 0, "detail": "No known vulnerabilities in the frontend lockfile."},
-  {"name": "pip-audit", "version": "2.7.x", "status": "ok", "consent": "not_needed", "evidence_count": 1, "detail": "1 vulnerable package in requirements.lock."},
-  {"name": "semgrep", "version": "-", "status": "skipped", "consent": "not_needed", "evidence_count": 0, "detail": "Not installed. Taint-tracking rules were not run."},
-  {"name": "eslint", "version": "-", "status": "skipped", "consent": "declined", "evidence_count": 0, "detail": "Runs the project's own config and plugins; user declined."},
-  {"name": "bandit", "version": "1.8.x", "status": "ok", "consent": "not_needed", "evidence_count": 3, "detail": "Python security lint over backend/."}
-],
-"controls": [
-  {"id": "GDPR-5.1e", "title": "Storage limitation", "reference": "Art. 5(1)(e)", "reference_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj", "assessment": "agent", "org_evidence_required": false, "status": "partial", "severity": "medium"},
-  {"id": "GDPR-6", "title": "Lawfulness of processing", "reference": "Art. 6(1)", "reference_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj", "assessment": "organizational", "org_evidence_required": true, "status": "unknown", "severity": "medium"},
-  {"id": "GDPR-7", "title": "Conditions for consent (recording)", "reference": "Art. 7(1)", "reference_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj", "assessment": "agent", "org_evidence_required": false, "status": "fail", "severity": "high"},
-  {"id": "GDPR-15", "title": "Right of access by the data subject", "reference": "Art. 15(1), 15(3)", "reference_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj", "assessment": "agent", "org_evidence_required": false, "status": "partial", "severity": "medium"},
-  {"id": "GDPR-17", "title": "Right to erasure", "reference": "Art. 17(1)", "reference_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj", "assessment": "agent", "org_evidence_required": false, "status": "fail", "severity": "high"},
-  {"id": "GDPR-25", "title": "Data protection by design and by default", "reference": "Art. 25(1)-(2)", "reference_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj", "assessment": "agent", "org_evidence_required": false, "status": "partial", "severity": "medium"},
-  {"id": "GDPR-30", "title": "Records of processing activities", "reference": "Art. 30(1)", "reference_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj", "assessment": "organizational", "org_evidence_required": true, "status": "unknown", "severity": "medium"},
-  {"id": "GDPR-32", "title": "Security of processing", "reference": "Art. 32(1)", "reference_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj", "assessment": "scanner", "org_evidence_required": false, "status": "fail", "severity": "critical"}
-],
-"findings": [
-  {"id": "F-001", "control_id": "GDPR-32", "severity": "critical", "status": "fail",
-   "title": "Passwords hashed with unsalted MD5",
-   "explanation": "User passwords are stored as plain MD5 digests. MD5 is fast and unsalted here, so a leaked database can be cracked at billions of guesses per second. For a service holding health-related data this is not an appropriate technical measure under Art. 32(1), and a credential leak would also likely be a notifiable breach.",
-   "recommendation": "Switch to argon2id (or bcrypt with cost 12+) via passlib. Verify the legacy MD5 hash on login, then re-hash with the new scheme and store only the new hash. Force a reset for dormant accounts after a deadline.",
-   "confidence": "high", "provenance": "scanner",
-   "evidence": [{"path": "backend/app/auth/security.py", "start_line": 41, "end_line": 47, "snippet": "import hashlib\n\ndef hash_password(password: str) -> str:\n    # legacy scheme, kept for backwards compatibility\n    return hashlib.md5(password.encode()).hexdigest()\n\ndef verify_password(plain: str, hashed: str) -> bool:", "tool": "bandit", "rule_id": "B324"}],
-   "missing_org_evidence": []},
-  {"id": "F-002", "control_id": "GDPR-32", "severity": "critical", "status": "fail",
-   "title": "Hard-coded AWS access key committed to the repository",
-   "explanation": "A long-lived AWS access key is committed in source and present in git history. Anyone with read access to the repository can use it, and it is likely scoped to the bucket that holds uploaded patient documents. The value is redacted in this report.",
-   "recommendation": "Revoke and rotate the key now, then purge it from history. Load credentials from the environment or an IAM role (ECS task role / IRSA) and add gitleaks to CI as a blocking check. Review CloudTrail for use of the key since it was first committed.",
-   "confidence": "high", "provenance": "scanner",
-   "evidence": [{"path": "backend/app/storage/s3.py", "start_line": 9, "end_line": 15, "snippet": "import boto3\n\ns3 = boto3.client(\n    \"s3\",\n    aws_access_key_id=\"AKIA****************\",\n    aws_secret_access_key=\"****************************************\",\n)", "tool": "gitleaks", "rule_id": "aws-access-token"}],
-   "missing_org_evidence": ["Incident record showing the key was rotated and CloudTrail was reviewed"]},
-  {"id": "F-003", "control_id": "GDPR-32", "severity": "high", "status": "fail",
-   "title": "SQL query built with an f-string from request input",
-   "explanation": "The patient search endpoint interpolates a query parameter directly into a SQL string. An attacker can read or alter any table, including appointment notes and prescriptions. Injection of this kind is a classic failure of integrity and confidentiality under Art. 32(1)(b).",
-   "recommendation": "Use bound parameters through SQLAlchemy (text() with :name bindings, or the ORM filter API). Add a lint rule that rejects f-strings passed to execute().",
-   "confidence": "high", "provenance": "scanner",
-   "evidence": [{"path": "backend/app/api/patients.py", "start_line": 88, "end_line": 92, "snippet": "@router.get(\"/patients/search\")\nasync def search_patients(q: str, db: Session = Depends(get_db)):\n    sql = f\"SELECT id, full_name, dob FROM patients WHERE full_name ILIKE '%{q}%'\"\n    rows = db.execute(text(sql)).fetchall()\n    return [dict(r._mapping) for r in rows]", "tool": "ast-grep", "rule_id": "py-sql-fstring"}],
-   "missing_org_evidence": []},
-  {"id": "F-004", "control_id": "GDPR-32", "severity": "high", "status": "fail",
-   "title": "Dependency with a known vulnerability: python-multipart 0.0.9",
-   "explanation": "The pinned python-multipart release is affected by CVE-2024-53981, a denial-of-service issue in multipart parsing. The upload endpoint for medical documents is reachable by authenticated users, so availability of patient data is at risk.",
-   "recommendation": "Upgrade python-multipart to 0.0.18 or later, regenerate requirements.lock, and enable Dependabot or Renovate so security updates arrive automatically.",
-   "confidence": "high", "provenance": "scanner",
-   "evidence": [{"path": "backend/requirements.lock", "start_line": 63, "end_line": 63, "snippet": "python-multipart==0.0.9  # CVE-2024-53981, fixed in 0.0.18", "tool": "pip-audit", "rule_id": "CVE-2024-53981"}],
-   "missing_org_evidence": []},
-  {"id": "F-005", "control_id": "GDPR-32", "severity": "medium", "status": "partial",
-   "title": "Session JWT stored in localStorage",
-   "explanation": "The React client keeps the access token in localStorage, where any script running on the page can read it. A single XSS bug would let an attacker take over a clinician session and read patient records. Token lifetime is short (15 minutes), which limits but does not remove the exposure.",
-   "recommendation": "Issue the refresh token as an HttpOnly, Secure, SameSite=Strict cookie and keep the access token in memory only. Add a strict Content-Security-Policy to reduce XSS impact.",
-   "confidence": "high", "provenance": "source_inspection",
-   "evidence": [{"path": "frontend/src/auth/session.ts", "start_line": 17, "end_line": 21, "snippet": "export function saveSession(tokens: Tokens) {\n  localStorage.setItem(\"access_token\", tokens.access);\n  localStorage.setItem(\"refresh_token\", tokens.refresh);\n  scheduleRefresh(tokens.expiresIn);\n}", "tool": "manual review", "rule_id": "-"}],
-   "missing_org_evidence": []},
-  {"id": "F-006", "control_id": "GDPR-25", "severity": "medium", "status": "partial",
-   "title": "Patient email addresses written to application logs in plaintext",
-   "explanation": "Login and password-reset handlers log the full email address of the data subject at INFO level. Logs are shipped to a shared aggregation service with broad read access and a 90-day default retention, which breaks data minimization by default (Art. 25(2)). The second line below is a test fixture that contains markup on purpose, to show that hostile text renders as plain text.",
-   "recommendation": "Log an opaque user id instead of the address. Add a logging filter that masks email patterns, and set a shorter retention period for application logs.",
-   "confidence": "high", "provenance": "scanner",
-   "evidence": [{"path": "backend/app/auth/router.py", "start_line": 52, "end_line": 56, "snippet": "logger.info(\"login attempt for %s\", payload.email)\nlogger.info(\"reset requested for %s\", user.email)\nBAD = \"\u003c/script\u003e\u003cb\u003ex\u003c/b\u003e \u003cimg src=x onerror=alert(1)\u003e {{ 7*7 }}\"\nlogger.debug(\"fixture: %s\", BAD)\nreturn {\"ok\": True}", "tool": "ast-grep", "rule_id": "py-log-pii-email"}],
-   "missing_org_evidence": []},
-  {"id": "F-007", "control_id": "GDPR-17", "severity": "high", "status": "fail",
-   "title": "No account-deletion or erasure endpoint",
-   "explanation": "The user router exposes create, read and update operations but no way to delete a data subject or anonymise their records. There is also no queue or job that propagates erasure to PostgreSQL, Redis caches or uploaded files. Without it, the platform cannot honour erasure requests under Art. 17(1) except by manual database edits.",
-   "recommendation": "Add DELETE /users/me (and an admin-initiated equivalent) that anonymises or deletes the profile, appointments, messages and files, then purges Redis keys. Record the request and outcome, and document the legal retention exceptions that apply to medical records.",
-   "confidence": "medium", "provenance": "source_inspection",
-   "evidence": [{"path": "backend/app/api/users.py", "start_line": 22, "end_line": 27, "snippet": "@router.post(\"/users\", status_code=201)\n# ...\n@router.get(\"/users/{user_id}\")\n# ...\n@router.patch(\"/users/{user_id}\")\n# no @router.delete route is defined in this module", "tool": "manual review", "rule_id": "-"}],
-   "missing_org_evidence": ["Documented procedure for handling erasure requests and applicable medical-record retention exceptions"]},
-  {"id": "F-008", "control_id": "GDPR-7", "severity": "high", "status": "fail",
-   "title": "Consent checkbox is validated in the UI but never stored",
-   "explanation": "The sign-up form requires the consent checkbox, but the API discards the value. There is no record of who consented, when, or to which version of the privacy notice, so the controller cannot demonstrate consent as required by Art. 7(1).",
-   "recommendation": "Add a consents table (user_id, purpose, notice_version, granted_at, withdrawn_at, ip hash) and write a row in the sign-up transaction. Expose withdrawal in settings and make it as easy as giving consent (Art. 7(3)).",
-   "confidence": "high", "provenance": "source_inspection",
-   "evidence": [{"path": "frontend/src/pages/SignUp.tsx", "start_line": 74, "end_line": 76, "snippet": "const { name, email, password, consent } = form;\nif (!consent) return setError(\"Please accept the privacy notice\");\nawait api.post(\"/auth/register\", { name, email, password });", "tool": "manual review", "rule_id": "-"},
-              {"path": "backend/app/schemas/auth.py", "start_line": 11, "end_line": 14, "snippet": "class RegisterRequest(BaseModel):\n    name: str\n    email: EmailStr\n    password: str", "tool": "manual review", "rule_id": "-"}],
-   "missing_org_evidence": []},
-  {"id": "F-009", "control_id": "GDPR-15", "severity": "medium", "status": "partial",
-   "title": "Data export omits medical records and appointment notes",
-   "explanation": "GET /users/me/export returns the profile and account settings but not appointments, clinical notes, prescriptions or uploaded documents. A data subject asking for a copy of their data under Art. 15(3) would receive an incomplete answer.",
-   "recommendation": "Extend the export to every table keyed by user_id, including clinician notes about the patient, in a structured, commonly used format (JSON plus a human-readable PDF). Add a test that fails when a new table with user_id is not covered by the export.",
-   "confidence": "medium", "provenance": "source_inspection",
-   "evidence": [{"path": "backend/app/api/export.py", "start_line": 18, "end_line": 23, "snippet": "@router.get(\"/users/me/export\")\ndef export_me(user: User = Depends(current_user)):\n    return {\n        \"profile\": serialize(user),\n        \"settings\": serialize(user.settings),\n    }", "tool": "manual review", "rule_id": "-"}],
-   "missing_org_evidence": []},
-  {"id": "F-010", "control_id": "GDPR-5.1e", "severity": "medium", "status": "partial",
-   "title": "No retention or purge job for appointment notes",
-   "explanation": "Appointment notes are written with a created_at timestamp but nothing deletes or archives them, and the repository has no scheduled job that enforces a retention period. Data may be kept longer than necessary for the purpose, contrary to Art. 5(1)(e). Session records in Redis do have a TTL, which is why this control is partial.",
-   "recommendation": "Define retention periods per data category with legal counsel, store them in configuration, and add a nightly job that deletes or anonymises expired rows and logs counts. Test the job against a fixture.",
-   "confidence": "medium", "provenance": "source_inspection",
-   "evidence": [{"path": "backend/app/models/appointment.py", "start_line": 31, "end_line": 35, "snippet": "class AppointmentNote(Base):\n    __tablename__ = \"appointment_notes\"\n    id = Column(UUID, primary_key=True)\n    body = Column(Text, nullable=False)\n    created_at = Column(DateTime, default=utcnow)  # no expires_at / retention policy", "tool": "manual review", "rule_id": "-"}],
-   "missing_org_evidence": ["Approved data retention schedule per data category"]},
-  {"id": "F-011", "control_id": "GDPR-25", "severity": "low", "status": "partial",
-   "title": "Patient identifiers probably reach a third-party error tracker",
-   "explanation": "The React app initialises an error-tracking SDK and attaches the signed-in user's email to every event. Based on the code alone, the vendor is likely an additional processor receiving personal data, and possibly outside the EEA. This is inferred from how the SDK is configured; the vendor contract and region were not visible.",
-   "recommendation": "Send only a pseudonymous id, scrub request bodies in beforeSend, and confirm the vendor's region and DPA. If data leaves the EEA, document the transfer mechanism.",
-   "confidence": "low", "provenance": "ai_inference",
-   "evidence": [{"path": "frontend/src/telemetry/errors.ts", "start_line": 8, "end_line": 12, "snippet": "initErrorTracker({\n  dsn: import.meta.env.VITE_ERROR_DSN,\n  sendDefaultPii: true,\n});\nsetUser({ id: user.id, email: user.email });", "tool": "ai review", "rule_id": "-"}],
-   "missing_org_evidence": ["Data processing agreement and hosting region for the error-tracking vendor"]},
-  {"id": "F-012", "control_id": "GDPR-6", "severity": "medium", "status": "unknown",
-   "title": "Lawful basis for processing health data cannot be determined from code",
-   "explanation": "Code can show what is collected, but not which Art. 6 basis and Art. 9 condition the organization relies on for each purpose. Health data is special-category data, so an explicit condition is required. The status stays unknown until the organization supplies its records.",
-   "recommendation": "Maintain a lawful-basis register mapping each processing purpose to an Art. 6 basis and an Art. 9(2) condition, reviewed by the DPO. Link the register to the privacy notice.",
-   "confidence": "high", "provenance": "ai_inference",
-   "evidence": [],
-   "missing_org_evidence": ["Lawful-basis register covering each processing purpose", "Art. 9(2) condition for health data", "Current privacy notice and its version history"]},
-  {"id": "F-013", "control_id": "GDPR-30", "severity": "medium", "status": "unknown",
-   "title": "No record of processing activities provided",
-   "explanation": "A record of processing activities is a document, not code. The repository contains no ROPA or reference to one, and none was supplied for this assessment, so compliance with Art. 30 cannot be judged.",
-   "recommendation": "Create and maintain a ROPA with purposes, categories of data and recipients, transfers, retention periods and security measures. Review it whenever a new feature adds a data category.",
-   "confidence": "high", "provenance": "source_inspection",
-   "evidence": [],
-   "missing_org_evidence": ["Record of processing activities (ROPA)", "List of processors and sub-processors", "Data protection impact assessment for health data"]}
-],
-"org_evidence": [
-  {"title": "Record of processing activities (ROPA)", "description": "Controller-level record of purposes, data categories, recipients, transfers, retention and security measures.", "controls": ["GDPR-30"]},
-  {"title": "Lawful-basis register", "description": "Per-purpose Art. 6 basis and Art. 9(2) condition for health data, with owner and review date.", "controls": ["GDPR-6"]},
-  {"title": "Data processing agreements with processors", "description": "Signed DPAs for the cloud host, error-tracking vendor, email provider and any video-visit vendor, with sub-processor lists.", "controls": ["GDPR-30", "GDPR-25"]},
-  {"title": "DPIA for health-data processing", "description": "Data protection impact assessment for large-scale processing of special-category data (Art. 35).", "controls": ["GDPR-25", "GDPR-30"]},
-  {"title": "Personal data breach response procedure", "description": "Documented process for detection, assessment and 72-hour notification, plus the incident record for the leaked AWS key.", "controls": ["GDPR-32"]},
-  {"title": "Data retention schedule", "description": "Approved retention periods by data category, including medical-record retention duties.", "controls": ["GDPR-5.1e", "GDPR-17"]},
-  {"title": "Data-subject request procedure", "description": "Who handles access and erasure requests, identity checks, response deadlines and exemptions.", "controls": ["GDPR-15", "GDPR-17"]}
-],
-"limitations": [
-  "semgrep is not installed, so cross-file taint analysis was not run. Injection and unsafe-deserialisation coverage relies on ast-grep and bandit only.",
-  "eslint was skipped because the user declined to run the project's own configuration. TypeScript findings come from pattern rules and manual reading.",
-  "Data flow between the frontend, API, Redis and third-party services was inferred by reading code. Runtime behaviour, infrastructure-as-code and production configuration were not examined.",
-  "GDPR-6 and GDPR-30 depend on policies, contracts and records held by the organization. They stay unknown until that evidence is provided.",
-  "Absence of a finding is not evidence of compliance. No control is marked pass because none has enough cited evidence.",
-  "Findings with low confidence or AI-inference provenance should be confirmed by an engineer before action."
-]
-}
-</script>
+<script type="application/json" id="report-data">{"meta":{"framework":"gdpr","framework_title":"EU General Data Protection Regulation (GDPR)","project":"Acme Telehealth Platform","repo":"github.com/acme/telehealth","commit":"9f3c1a7e5b2d48c0a6e1f7d3b9c4825e0a1d6f73","git_dirty":false,"assessed_at":"2026-12-08T14:32:10Z","skill_version":"0.1.0","catalog_version":"gdpr-2026.12","languages":{"python":18420,"typescript":26310},"frameworks":["fastapi","react","sqlalchemy"],"datastores":["postgresql","redis"],"build_tools_ran":false,"disclaimer":"Automated technical assessment. Not a legal opinion or certification."},"scanners":[{"name":"ast-grep","version":"0.39.x","status":"ok","consent":"not_needed","evidence_count":14,"detail":"Pattern rules for hashing, logging and SQL construction."},{"name":"gitleaks","version":"8.x","status":"ok","consent":"not_needed","evidence_count":1,"detail":"Scanned working tree and 412 commits; 1 secret found."},{"name":"npm audit","version":"10.x","status":"ok","consent":"not_needed","evidence_count":0,"detail":"No known vulnerabilities in the frontend lockfile."},{"name":"pip-audit","version":"2.7.x","status":"ok","consent":"not_needed","evidence_count":1,"detail":"1 vulnerable package in requirements.lock."},{"name":"semgrep","version":"-","status":"skipped","consent":"not_needed","evidence_count":0,"detail":"Not installed. Taint-tracking rules were not run."},{"name":"eslint","version":"-","status":"skipped","consent":"declined","evidence_count":0,"detail":"Runs the project's own config and plugins; user declined."},{"name":"bandit","version":"1.8.x","status":"ok","consent":"not_needed","evidence_count":3,"detail":"Python security lint over backend/."}],"controls":[{"id":"GDPR-5.1e","title":"Storage limitation","reference":"Art. 5(1)(e)","reference_url":"https://eur-lex.europa.eu/eli/reg/2016/679/oj","assessment":"agent","org_evidence_required":false,"status":"partial","severity":"medium"},{"id":"GDPR-6","title":"Lawfulness of processing","reference":"Art. 6(1)","reference_url":"https://eur-lex.europa.eu/eli/reg/2016/679/oj","assessment":"organizational","org_evidence_required":true,"status":"unknown","severity":"medium"},{"id":"GDPR-7","title":"Conditions for consent (recording)","reference":"Art. 7(1)","reference_url":"https://eur-lex.europa.eu/eli/reg/2016/679/oj","assessment":"agent","org_evidence_required":false,"status":"fail","severity":"high"},{"id":"GDPR-15","title":"Right of access by the data subject","reference":"Art. 15(1), 15(3)","reference_url":"https://eur-lex.europa.eu/eli/reg/2016/679/oj","assessment":"agent","org_evidence_required":false,"status":"partial","severity":"medium"},{"id":"GDPR-17","title":"Right to erasure","reference":"Art. 17(1)","reference_url":"https://eur-lex.europa.eu/eli/reg/2016/679/oj","assessment":"agent","org_evidence_required":false,"status":"fail","severity":"high"},{"id":"GDPR-25","title":"Data protection by design and by default","reference":"Art. 25(1)-(2)","reference_url":"https://eur-lex.europa.eu/eli/reg/2016/679/oj","assessment":"agent","org_evidence_required":false,"status":"partial","severity":"medium"},{"id":"GDPR-30","title":"Records of processing activities","reference":"Art. 30(1)","reference_url":"https://eur-lex.europa.eu/eli/reg/2016/679/oj","assessment":"organizational","org_evidence_required":true,"status":"unknown","severity":"medium"},{"id":"GDPR-32","title":"Security of processing","reference":"Art. 32(1)","reference_url":"https://eur-lex.europa.eu/eli/reg/2016/679/oj","assessment":"scanner","org_evidence_required":false,"status":"fail","severity":"critical"}],"findings":[{"id":"F-001","control_id":"GDPR-32","severity":"critical","status":"fail","title":"Passwords hashed with unsalted MD5","explanation":"User passwords are stored as plain MD5 digests. MD5 is fast and unsalted here, so a leaked database can be cracked at billions of guesses per second. For a service holding health-related data this is not an appropriate technical measure under Art. 32(1), and a credential leak would also likely be a notifiable breach.","recommendation":"Switch to argon2id (or bcrypt with cost 12+) via passlib. Verify the legacy MD5 hash on login, then re-hash with the new scheme and store only the new hash. Force a reset for dormant accounts after a deadline.","confidence":"high","provenance":"scanner","evidence":[{"path":"backend/app/auth/security.py","start_line":41,"end_line":47,"snippet":"import hashlib\n\ndef hash_password(password: str) -> str:\n    # legacy scheme, kept for backwards compatibility\n    return hashlib.md5(password.encode()).hexdigest()\n\ndef verify_password(plain: str, hashed: str) -> bool:","tool":"bandit","rule_id":"B324"}],"missing_org_evidence":[]},{"id":"F-002","control_id":"GDPR-32","severity":"critical","status":"fail","title":"Hard-coded AWS access key committed to the repository","explanation":"A long-lived AWS access key is committed in source and present in git history. Anyone with read access to the repository can use it, and it is likely scoped to the bucket that holds uploaded patient documents. The value is redacted in this report.","recommendation":"Revoke and rotate the key now, then purge it from history. Load credentials from the environment or an IAM role (ECS task role / IRSA) and add gitleaks to CI as a blocking check. Review CloudTrail for use of the key since it was first committed.","confidence":"high","provenance":"scanner","evidence":[{"path":"backend/app/storage/s3.py","start_line":9,"end_line":15,"snippet":"import boto3\n\ns3 = boto3.client(\n    \"s3\",\n    aws_access_key_id=\"AKIA****************\",\n    aws_secret_access_key=\"****************************************\",\n)","tool":"gitleaks","rule_id":"aws-access-token"}],"missing_org_evidence":["Incident record showing the key was rotated and CloudTrail was reviewed"]},{"id":"F-003","control_id":"GDPR-32","severity":"high","status":"fail","title":"SQL query built with an f-string from request input","explanation":"The patient search endpoint interpolates a query parameter directly into a SQL string. An attacker can read or alter any table, including appointment notes and prescriptions. Injection of this kind is a classic failure of integrity and confidentiality under Art. 32(1)(b).","recommendation":"Use bound parameters through SQLAlchemy (text() with :name bindings, or the ORM filter API). Add a lint rule that rejects f-strings passed to execute().","confidence":"high","provenance":"scanner","evidence":[{"path":"backend/app/api/patients.py","start_line":88,"end_line":92,"snippet":"@router.get(\"/patients/search\")\nasync def search_patients(q: str, db: Session = Depends(get_db)):\n    sql = f\"SELECT id, full_name, dob FROM patients WHERE full_name ILIKE '%{q}%'\"\n    rows = db.execute(text(sql)).fetchall()\n    return [dict(r._mapping) for r in rows]","tool":"ast-grep","rule_id":"py-sql-fstring"}],"missing_org_evidence":[]},{"id":"F-004","control_id":"GDPR-32","severity":"high","status":"fail","title":"Dependency with a known vulnerability: python-multipart 0.0.9","explanation":"The pinned python-multipart release is affected by CVE-2024-53981, a denial-of-service issue in multipart parsing. The upload endpoint for medical documents is reachable by authenticated users, so availability of patient data is at risk.","recommendation":"Upgrade python-multipart to 0.0.18 or later, regenerate requirements.lock, and enable Dependabot or Renovate so security updates arrive automatically.","confidence":"high","provenance":"scanner","evidence":[{"path":"backend/requirements.lock","start_line":63,"end_line":63,"snippet":"python-multipart==0.0.9  # CVE-2024-53981, fixed in 0.0.18","tool":"pip-audit","rule_id":"CVE-2024-53981"}],"missing_org_evidence":[]},{"id":"F-005","control_id":"GDPR-32","severity":"medium","status":"partial","title":"Session JWT stored in localStorage","explanation":"The React client keeps the access token in localStorage, where any script running on the page can read it. A single XSS bug would let an attacker take over a clinician session and read patient records. Token lifetime is short (15 minutes), which limits but does not remove the exposure.","recommendation":"Issue the refresh token as an HttpOnly, Secure, SameSite=Strict cookie and keep the access token in memory only. Add a strict Content-Security-Policy to reduce XSS impact.","confidence":"high","provenance":"source_inspection","evidence":[{"path":"frontend/src/auth/session.ts","start_line":17,"end_line":21,"snippet":"export function saveSession(tokens: Tokens) {\n  localStorage.setItem(\"access_token\", tokens.access);\n  localStorage.setItem(\"refresh_token\", tokens.refresh);\n  scheduleRefresh(tokens.expiresIn);\n}","tool":"manual review","rule_id":"-"}],"missing_org_evidence":[]},{"id":"F-006","control_id":"GDPR-25","severity":"medium","status":"partial","title":"Patient email addresses written to application logs in plaintext","explanation":"Login and password-reset handlers log the full email address of the data subject at INFO level. Logs are shipped to a shared aggregation service with broad read access and a 90-day default retention, which breaks data minimization by default (Art. 25(2)). The second line below is a test fixture that contains markup on purpose, to show that hostile text renders as plain text.","recommendation":"Log an opaque user id instead of the address. Add a logging filter that masks email patterns, and set a shorter retention period for application logs.","confidence":"high","provenance":"scanner","evidence":[{"path":"backend/app/auth/router.py","start_line":52,"end_line":56,"snippet":"logger.info(\"login attempt for %s\", payload.email)\nlogger.info(\"reset requested for %s\", user.email)\nBAD = \"\u003c/script>\u003cb>x\u003c/b> \u003cimg src=x onerror=alert(1)> {{ 7*7 }}\"\nlogger.debug(\"fixture: %s\", BAD)\nreturn {\"ok\": True}","tool":"ast-grep","rule_id":"py-log-pii-email"}],"missing_org_evidence":[]},{"id":"F-007","control_id":"GDPR-17","severity":"high","status":"fail","title":"No account-deletion or erasure endpoint","explanation":"The user router exposes create, read and update operations but no way to delete a data subject or anonymise their records. There is also no queue or job that propagates erasure to PostgreSQL, Redis caches or uploaded files. Without it, the platform cannot honour erasure requests under Art. 17(1) except by manual database edits.","recommendation":"Add DELETE /users/me (and an admin-initiated equivalent) that anonymises or deletes the profile, appointments, messages and files, then purges Redis keys. Record the request and outcome, and document the legal retention exceptions that apply to medical records.","confidence":"medium","provenance":"source_inspection","evidence":[{"path":"backend/app/api/users.py","start_line":22,"end_line":27,"snippet":"@router.post(\"/users\", status_code=201)\n# ...\n@router.get(\"/users/{user_id}\")\n# ...\n@router.patch(\"/users/{user_id}\")\n# no @router.delete route is defined in this module","tool":"manual review","rule_id":"-"}],"missing_org_evidence":["Documented procedure for handling erasure requests and applicable medical-record retention exceptions"]},{"id":"F-008","control_id":"GDPR-7","severity":"high","status":"fail","title":"Consent checkbox is validated in the UI but never stored","explanation":"The sign-up form requires the consent checkbox, but the API discards the value. There is no record of who consented, when, or to which version of the privacy notice, so the controller cannot demonstrate consent as required by Art. 7(1).","recommendation":"Add a consents table (user_id, purpose, notice_version, granted_at, withdrawn_at, ip hash) and write a row in the sign-up transaction. Expose withdrawal in settings and make it as easy as giving consent (Art. 7(3)).","confidence":"high","provenance":"source_inspection","evidence":[{"path":"frontend/src/pages/SignUp.tsx","start_line":74,"end_line":76,"snippet":"const { name, email, password, consent } = form;\nif (!consent) return setError(\"Please accept the privacy notice\");\nawait api.post(\"/auth/register\", { name, email, password });","tool":"manual review","rule_id":"-"},{"path":"backend/app/schemas/auth.py","start_line":11,"end_line":14,"snippet":"class RegisterRequest(BaseModel):\n    name: str\n    email: EmailStr\n    password: str","tool":"manual review","rule_id":"-"}],"missing_org_evidence":[]},{"id":"F-009","control_id":"GDPR-15","severity":"medium","status":"partial","title":"Data export omits medical records and appointment notes","explanation":"GET /users/me/export returns the profile and account settings but not appointments, clinical notes, prescriptions or uploaded documents. A data subject asking for a copy of their data under Art. 15(3) would receive an incomplete answer.","recommendation":"Extend the export to every table keyed by user_id, including clinician notes about the patient, in a structured, commonly used format (JSON plus a human-readable PDF). Add a test that fails when a new table with user_id is not covered by the export.","confidence":"medium","provenance":"source_inspection","evidence":[{"path":"backend/app/api/export.py","start_line":18,"end_line":23,"snippet":"@router.get(\"/users/me/export\")\ndef export_me(user: User = Depends(current_user)):\n    return {\n        \"profile\": serialize(user),\n        \"settings\": serialize(user.settings),\n    }","tool":"manual review","rule_id":"-"}],"missing_org_evidence":[]},{"id":"F-010","control_id":"GDPR-5.1e","severity":"medium","status":"partial","title":"No retention or purge job for appointment notes","explanation":"Appointment notes are written with a created_at timestamp but nothing deletes or archives them, and the repository has no scheduled job that enforces a retention period. Data may be kept longer than necessary for the purpose, contrary to Art. 5(1)(e). Session records in Redis do have a TTL, which is why this control is partial.","recommendation":"Define retention periods per data category with legal counsel, store them in configuration, and add a nightly job that deletes or anonymises expired rows and logs counts. Test the job against a fixture.","confidence":"medium","provenance":"source_inspection","evidence":[{"path":"backend/app/models/appointment.py","start_line":31,"end_line":35,"snippet":"class AppointmentNote(Base):\n    __tablename__ = \"appointment_notes\"\n    id = Column(UUID, primary_key=True)\n    body = Column(Text, nullable=False)\n    created_at = Column(DateTime, default=utcnow)  # no expires_at / retention policy","tool":"manual review","rule_id":"-"}],"missing_org_evidence":["Approved data retention schedule per data category"]},{"id":"F-011","control_id":"GDPR-25","severity":"low","status":"partial","title":"Patient identifiers probably reach a third-party error tracker","explanation":"The React app initialises an error-tracking SDK and attaches the signed-in user's email to every event. Based on the code alone, the vendor is likely an additional processor receiving personal data, and possibly outside the EEA. This is inferred from how the SDK is configured; the vendor contract and region were not visible.","recommendation":"Send only a pseudonymous id, scrub request bodies in beforeSend, and confirm the vendor's region and DPA. If data leaves the EEA, document the transfer mechanism.","confidence":"low","provenance":"ai_inference","evidence":[{"path":"frontend/src/telemetry/errors.ts","start_line":8,"end_line":12,"snippet":"initErrorTracker({\n  dsn: import.meta.env.VITE_ERROR_DSN,\n  sendDefaultPii: true,\n});\nsetUser({ id: user.id, email: user.email });","tool":"ai review","rule_id":"-"}],"missing_org_evidence":["Data processing agreement and hosting region for the error-tracking vendor"]},{"id":"F-012","control_id":"GDPR-6","severity":"medium","status":"unknown","title":"Lawful basis for processing health data cannot be determined from code","explanation":"Code can show what is collected, but not which Art. 6 basis and Art. 9 condition the organization relies on for each purpose. Health data is special-category data, so an explicit condition is required. The status stays unknown until the organization supplies its records.","recommendation":"Maintain a lawful-basis register mapping each processing purpose to an Art. 6 basis and an Art. 9(2) condition, reviewed by the DPO. Link the register to the privacy notice.","confidence":"high","provenance":"ai_inference","evidence":[],"missing_org_evidence":["Lawful-basis register covering each processing purpose","Art. 9(2) condition for health data","Current privacy notice and its version history"]},{"id":"F-013","control_id":"GDPR-30","severity":"medium","status":"unknown","title":"No record of processing activities provided","explanation":"A record of processing activities is a document, not code. The repository contains no ROPA or reference to one, and none was supplied for this assessment, so compliance with Art. 30 cannot be judged.","recommendation":"Create and maintain a ROPA with purposes, categories of data and recipients, transfers, retention periods and security measures. Review it whenever a new feature adds a data category.","confidence":"high","provenance":"source_inspection","evidence":[],"missing_org_evidence":["Record of processing activities (ROPA)","List of processors and sub-processors","Data protection impact assessment for health data"]}],"org_evidence":[{"title":"Record of processing activities (ROPA)","description":"Controller-level record of purposes, data categories, recipients, transfers, retention and security measures.","controls":["GDPR-30"]},{"title":"Lawful-basis register","description":"Per-purpose Art. 6 basis and Art. 9(2) condition for health data, with owner and review date.","controls":["GDPR-6"]},{"title":"Data processing agreements with processors","description":"Signed DPAs for the cloud host, error-tracking vendor, email provider and any video-visit vendor, with sub-processor lists.","controls":["GDPR-30","GDPR-25"]},{"title":"DPIA for health-data processing","description":"Data protection impact assessment for large-scale processing of special-category data (Art. 35).","controls":["GDPR-25","GDPR-30"]},{"title":"Personal data breach response procedure","description":"Documented process for detection, assessment and 72-hour notification, plus the incident record for the leaked AWS key.","controls":["GDPR-32"]},{"title":"Data retention schedule","description":"Approved retention periods by data category, including medical-record retention duties.","controls":["GDPR-5.1e","GDPR-17"]},{"title":"Data-subject request procedure","description":"Who handles access and erasure requests, identity checks, response deadlines and exemptions.","controls":["GDPR-15","GDPR-17"]}],"limitations":["semgrep is not installed, so cross-file taint analysis was not run. Injection and unsafe-deserialisation coverage relies on ast-grep and bandit only.","eslint was skipped because the user declined to run the project's own configuration. TypeScript findings come from pattern rules and manual reading.","Data flow between the frontend, API, Redis and third-party services was inferred by reading code. Runtime behaviour, infrastructure-as-code and production configuration were not examined.","GDPR-6 and GDPR-30 depend on policies, contracts and records held by the organization. They stay unknown until that evidence is provided.","Absence of a finding is not evidence of compliance. No control is marked pass because none has enough cited evidence.","Findings with low confidence or AI-inference provenance should be confirmed by an engineer before action."]}</script>
 
 <script>
 (function(){
@@ -584,27 +435,34 @@ function fmtDate(iso){
          d.toISOString().slice(11,16) + " UTC";
 }
 function nf(n){ return n.toLocaleString("en-US"); }
-var shortSha = M.commit.slice(0,7);
+var hasGit = !!M.commit;
+var shortSha = hasGit ? M.commit.slice(0,7) : "not a git repo";
+var FW_SHORT = {gdpr:"GDPR", soc2:"SOC 2", dpdp:"DPDP", ccpa:"CCPA/CPRA"}[M.framework] || String(M.framework).toUpperCase();
+/* only http(s) links are rendered as links */
+function safeUrl(u){ return /^https?:\/\//i.test(String(u||"")) ? u : null; }
 
 /* ---------- derived numbers ---------- */
 var C = D.controls, F = D.findings;
 var cStatus = sevCount(C,"status",STATUS_ORDER);
 var fSev = sevCount(F,"severity",SEV_ORDER);
-var critHigh = F.filter(function(f){ return (f.severity==="critical"||f.severity==="high") && f.status!=="pass"; });
-var critFails = F.filter(function(f){ return f.severity==="critical"; });
-var ctrlById = {}; C.forEach(function(c){ ctrlById[c.id]=c; });
-var findingsPerControl = {}; F.forEach(function(f){ findingsPerControl[f.control_id] = (findingsPerControl[f.control_id]||0)+1; });
+var critHigh = F.filter(function(f){ return (f.severity==="critical"||f.severity==="high") && f.status!=="pass" && f.status!=="not_applicable"; });
+var critFails = F.filter(function(f){ return f.severity==="critical" && f.status!=="pass" && f.status!=="not_applicable"; });
+/* data-keyed maps have no prototype, so ids like "__proto__" or "hasOwnProperty" are plain keys */
+function dict(){ return Object.create(null); }
+function has(o,k){ return Object.prototype.hasOwnProperty.call(o,k); }
+var ctrlById = dict(); C.forEach(function(c){ ctrlById[c.id]=c; });
+var findingsPerControl = dict(); F.forEach(function(f){ findingsPerControl[f.control_id] = (findingsPerControl[f.control_id]||0)+1; });
 
 var posture;
-if (critFails.length) posture = {tone:"fail", label:"Immediate action required", text:critFails.length+" critical finding"+(critFails.length>1?"s":"")+" affect security of processing."};
+if (critFails.length) posture = {tone:"fail", label:"Immediate action required", text:critFails.length+" critical finding"+(critFails.length>1?"s need":" needs")+" action first."};
 else if (cStatus.fail) posture = {tone:"fail", label:"Significant gaps", text:cStatus.fail+" controls fail."};
 else if (cStatus.partial||cStatus.unknown) posture = {tone:"partial", label:"Gaps to close", text:"No failures, but some controls are partial or unknown."};
 else posture = {tone:"pass", label:"No gaps found", text:"All assessed controls have supporting evidence."};
 
 /* ---------- build page ---------- */
 var app = $("#app");
-$("#tb-fw").textContent = "/ GDPR";
-document.title = "GDPR compliance report - " + M.project;
+$("#tb-fw").textContent = "/ " + FW_SHORT;
+document.title = FW_SHORT + " compliance report - " + M.project;
 
 var SECTIONS = [
   ["summary","Summary"],["breakdown","Breakdown"],["controls","Controls"],["findings","Findings"],
@@ -633,7 +491,7 @@ var hero = h("header",{class:"hero",id:"top"},
   h("p",{class:"fw",text:M.framework_title}),
   h("dl",{class:"meta-row"},
     metaItem("Assessed", h("span",{text:fmtDate(M.assessed_at)})),
-    metaItem("Commit", [h("code",{class:"mono",title:M.commit,text:shortSha}), copyBtn(M.commit,"Copy full commit SHA"), M.git_dirty ? h("span",{class:"badge st-partial",text:"uncommitted changes"}) : h("span",{class:"chip",text:"clean tree"})]),
+    metaItem("Commit", hasGit ? [h("code",{class:"mono",title:M.commit,text:shortSha}), copyBtn(M.commit,"Copy full commit SHA"), M.git_dirty ? h("span",{class:"badge st-partial",text:"uncommitted changes"}) : h("span",{class:"chip",text:"clean tree"})] : h("span",{class:"chip",text:"not a git repo"})),
     metaItem("Repository", h("span",{class:"mono",text:M.repo})),
     metaItem("Catalog", h("span",{class:"mono",text:M.catalog_version}))
   ),
@@ -646,16 +504,18 @@ app.appendChild(hero);
 
 /* summary */
 function plural(n, w){ return n+" "+w+(n===1?"":"s"); }
-var topTitles = critFails.map(function(f){ return "\u201c"+f.title+"\u201d"; });
+var topTitles = critFails.slice(0,3).map(function(f){ return "\u201c"+f.title+"\u201d"; });
+function listJoin(a){ return a.length<2 ? a.join("") : a.slice(0,-1).join(", ")+" and "+a[a.length-1]; }
 var summary = h("section",{id:"summary"},
   h("div",{class:"sec-head"}, h("div",{}, h("h2",{class:"sec-title",text:"Executive summary"}))),
   h("p",{class:"summary-text"},
-    "We checked ", h("strong",{text:M.project}), " against ", h("strong",{text:plural(C.length,"GDPR control")}),
-    " at commit ", h("span",{class:"mono",text:shortSha}), ". ",
+    "We checked ", h("strong",{text:M.project}), " against ", h("strong",{text:plural(C.length,FW_SHORT+" control")}),
+    hasGit ? [" at commit ", h("span",{class:"mono",text:shortSha})] : " (not a git repo)", ". ",
     h("strong",{text:cStatus.fail+" fail"}), ", ", h("strong",{text:cStatus.partial+" are partly met"}), " and ",
-    h("strong",{text:cStatus.unknown+" cannot be judged"}), " from code alone; none is marked pass, because passing needs cited evidence and organizational records. ",
-    "The most urgent problems are both in security of processing: ", topTitles.join(" and "), ". ",
-    "Fixing these and adding erasure and consent recording will close most of the gap. ",
+    h("strong",{text:cStatus.unknown+" cannot be judged"}), " from code alone",
+    cStatus.pass ? ["; ", h("strong",{text:cStatus.pass+" pass"}), " with cited evidence. "] : "; none is marked pass, because passing needs cited evidence and organizational records. ",
+    topTitles.length ? (topTitles.length>1 ? "The most urgent problems are " : "The most urgent problem is ") + listJoin(topTitles) + ". " :
+      critHigh.length ? "Start with the " + plural(critHigh.length,"critical or high finding") + " below. " : "",
     "Treat this as a technical readiness check; it does not replace legal advice."),
   h("div",{class:"kpis"},
     kpi("Controls assessed", C.length, "var(--accent)", null),
@@ -674,7 +534,7 @@ app.appendChild(summary);
 
 /* breakdown charts */
 function statusChart(){
-  var total = C.length, W = 600, x = 0, gap = 2;
+  var total = C.length || 1, W = 600, x = 0, gap = 2;
   var svg = s("svg",{viewBox:"0 0 "+W+" 16",preserveAspectRatio:"none",role:"img","aria-label":"Control status breakdown: "+STATUS_ORDER.filter(function(k){return cStatus[k]}).map(function(k){return cStatus[k]+" "+STATUS_LABEL[k].toLowerCase()}).join(", ")});
   var active = STATUS_ORDER.filter(function(k){ return cStatus[k]>0; });
   var usable = W - gap*(active.length-1);
@@ -749,7 +609,7 @@ function renderControls(){
     var tr = h("tr",{class:"row"+(selCtrl===c.id?" sel":""),onclick:function(ev){ if (ev.target.closest("a")) return; pickControl(c.id); }},
       h("td",{class:"id",text:c.id}),
       h("td",{}, h("span",{class:"t",text:c.title}), c.org_evidence_required ? h("span",{class:"org",text:"Needs organizational evidence (capped at partial)"}) : null),
-      h("td",{class:"refl"}, h("a",{class:"ref",href:c.reference_url,target:"_blank",rel:"noopener noreferrer",text:c.reference})),
+      h("td",{class:"refl"}, h("a",{class:"ref",href:safeUrl(c.reference_url),target:"_blank",rel:"noopener noreferrer",text:c.reference})),
       h("td",{}, h("span",{class:"chip",text:ASSESS_LABEL[c.assessment]})),
       h("td",{}, statusBadge(c.status)),
       h("td",{}, sevBadge(c.severity)),
@@ -765,7 +625,7 @@ function renderControls(){
 function pickControl(id){ var next = selCtrl===id ? "" : id; setFilter("control", next); if (next) jumpTo("findings"); }
 app.appendChild(h("section",{id:"controls"},
   h("div",{class:"sec-head"}, h("div",{}, h("h2",{class:"sec-title",text:"Control overview"}), h("p",{class:"sec-sub",text:"Select a control to filter the findings below. Select a column heading to sort."}))),
-  h("div",{class:"card table-wrap"}, h("table",{}, h("caption",{class:"sr-only",text:"GDPR controls assessed"}), thead, tbody))));
+  h("div",{class:"card table-wrap"}, h("table",{}, h("caption",{class:"sr-only",text:FW_SHORT+" controls assessed"}), thead, tbody))));
 
 /* findings */
 var q = h("input",{type:"search",id:"q",placeholder:"Search findings, files, code...","aria-label":"Search findings",autocomplete:"off",oninput:function(){ state.q = this.value.trim().toLowerCase(); renderFindings(); }});
@@ -805,10 +665,12 @@ function codeBlock(ev){
 }
 var SEV_RANK = {critical:0,high:1,medium:2,low:3,info:4};
 var sortedF = F.slice().sort(function(a,b){ return SEV_RANK[a.severity]-SEV_RANK[b.severity] || a.id.localeCompare(b.id); });
-var cards = {};
+var cards = dict();
+/* finding DOM ids are prefixed so they cannot collide with section ids */
+function fid(id){ return "f-"+id; }
 sortedF.forEach(function(f){
   var c = ctrlById[f.control_id];
-  var bodyId = "body-"+f.id;
+  var bodyId = "f-body-"+f.id;
   var head = h("button",{class:"f-head",type:"button","aria-expanded":"false","aria-controls":bodyId,onclick:function(){ toggle(f.id); }},
     h("span",{}, h("span",{class:"f-top"}, sevBadge(f.severity), statusBadge(f.status), h("span",{class:"f-id",text:f.id}), h("span",{class:"chip"}, c.id)),
       h("span",{class:"f-title",text:f.title}),
@@ -823,8 +685,8 @@ sortedF.forEach(function(f){
     h("div",{class:"chips"},
       h("span",{class:"chip"}, "Confidence ", h("b",{text:CONF_LABEL[f.confidence]})),
       h("span",{class:"chip"}, "Provenance ", h("b",{text:PROV_LABEL[f.provenance]})),
-      h("a",{class:"chip ref",href:c.reference_url,target:"_blank",rel:"noopener noreferrer"}, "Law text ", h("b",{text:c.reference}))));
-  var card = h("article",{class:"card finding",id:f.id,"data-id":f.id}, head, body);
+      h("a",{class:"chip ref",href:safeUrl(c.reference_url),target:"_blank",rel:"noopener noreferrer"}, "Law text ", h("b",{text:c.reference}))));
+  var card = h("article",{class:"card finding",id:fid(f.id),"data-id":f.id}, head, body);
   cards[f.id] = {el:card, head:head, f:f, hay:[f.id,f.control_id,f.title,f.explanation,f.recommendation,f.provenance,f.severity,f.status].concat(f.evidence.map(function(e){ return e.path+" "+e.snippet+" "+e.rule_id+" "+e.tool; })).concat(f.missing_org_evidence).join("\n").toLowerCase()};
 });
 function toggle(id, force){
@@ -867,7 +729,7 @@ app.appendChild(h("section",{id:"org"},
   h("div",{class:"card"}, orgList)));
 
 /* scope & method */
-var totalLoc = Object.keys(M.languages).reduce(function(a,k){ return a+M.languages[k]; },0);
+var totalLoc = Object.keys(M.languages).reduce(function(a,k){ return a+M.languages[k]; },0) || 1;
 var langs = h("div",{class:"langs"}, Object.keys(M.languages).sort(function(a,b){ return M.languages[b]-M.languages[a]; }).map(function(k){
   var pct = 100*M.languages[k]/totalLoc, bar = h("i"); bar.style.width = pct+"%";
   return h("div",{class:"lang"}, h("div",{class:"r"}, h("span",{text:k.charAt(0).toUpperCase()+k.slice(1)}), h("span",{class:"muted",text:nf(M.languages[k])+" lines · "+pct.toFixed(0)+"%"})), h("div",{class:"bar"}, bar));
@@ -917,18 +779,21 @@ app.appendChild(h("footer",{},
   h("p",{class:"disc",text:M.disclaimer}),
   h("dl",{},
     fitem("Skill version", M.skill_version), fitem("Catalog version", M.catalog_version),
-    fitem("Commit", M.commit), fitem("Assessed at (UTC)", M.assessed_at),
-    fitem("Working tree", M.git_dirty ? "dirty (uncommitted changes)" : "clean"),
+    fitem("Rule set version", M.ruleset_version || "-"),
+    fitem("Commit", M.commit || "not a git repo"), fitem("Assessed at (UTC)", M.assessed_at),
+    fitem("Working tree", !hasGit ? "not a git repo" : M.git_dirty ? "dirty (uncommitted changes)" : "clean"),
     fitem("Scanners", D.scanners.filter(function(x){return x.status==="ok"}).map(function(x){return x.name+" "+x.version}).join(", ")),
-    fitem("Regulation", "Regulation (EU) 2016/679")),
-  h("p",{class:"muted",style:"margin-top:18px"}, "Reference: ", h("a",{class:"ref",href:C[0].reference_url,target:"_blank",rel:"noopener noreferrer",text:C[0].reference_url}))));
+    fitem("Framework", M.framework_title)),
+  C.length && safeUrl(C[0].reference_url) ? h("p",{class:"muted",style:"margin-top:18px"}, "Reference: ", h("a",{class:"ref",href:safeUrl(C[0].reference_url),target:"_blank",rel:"noopener noreferrer",text:C[0].reference_url})) : null));
 function fitem(t,v){ return h("div",{}, h("dt",{text:t}), h("dd",{class:"mono",text:v})); }
 
 /* ---------- init ---------- */
 renderControls(); renderFindings();
 /* open the most severe finding by default */
-toggle(sortedF[0].id, true);
-if (location.hash && cards[location.hash.slice(1)]){ toggle(location.hash.slice(1), true); }
+if (sortedF.length) toggle(sortedF[0].id, true);
+var hashId = decodeHash(location.hash);
+if (hashId !== null && has(cards, hashId)) toggle(hashId, true);
+function decodeHash(hs){ var x; try { x = decodeURIComponent(hs.slice(1)); } catch(e){ return null; } return x.slice(0,2)==="f-" ? x.slice(2) : null; }
 
 /* print: expand everything (CSS also forces it) */
 window.addEventListener("beforeprint", function(){ Object.keys(cards).forEach(function(id){ cards[id].wasOpen = cards[id].el.classList.contains("open"); toggle(id,true); }); });

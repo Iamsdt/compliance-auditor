@@ -5,7 +5,7 @@ message: HTTP route $M $P
 rule:
   pattern: $R.$M($P, $$$H)
 constraints:
-  R: {regex: '(?i)^(router|app|server|api|routes?|fastify)$'}
+  R: {regex: '(?i)^(\w*(router|app|server|api|routes?)|fastify)$'}
   M: {regex: '^(get|post|put|patch|delete|all)$'}
   P: {any: [{kind: string}, {kind: template_string}]}
 metadata:

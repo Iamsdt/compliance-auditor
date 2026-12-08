@@ -1,0 +1,14 @@
+{
+  "name": "compliance-auditor",
+  "owner": { "name": "Iamsdt", "url": "https://github.com/Iamsdt" },
+  "metadata": {
+    "description": "Compliance auditing skill for AI coding agents."
+  },
+  "plugins": [
+    {
+      "name": "compliance-auditor",
+      "source": "./",
+      "description": "Audits a codebase for GDPR (SOC 2, India DPDP and CCPA/CPRA to follow) and writes a standalone HTML report per framework, with file:line evidence for every pass."
+    }
+  ]
+}

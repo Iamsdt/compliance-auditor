@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "compliance-auditor judgments file",
+  "description": "The host agent's judgments for one framework, read by scripts/assess.mjs --judgments FILE. assess.mjs also checks what a schema cannot: controlId exists in the catalog and is not a scanner-only control, one judgment per control, every location exists inside --root (symlinks followed), is a regular file of at most 1 MB outside vendored/generated directories (node_modules, vendor, target, .venv, venv, dist, build, .git, __pycache__) and not a .min.js bundle, is not one of the tool's own files (anything under OUT/.work except a --repo clone at OUT/.work/repo, a report HTML directly in OUT, or the judgments file itself), and ends within the file, every evidenceId is in evidence.json, framework equals --framework, and the file is at most 2 MB.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["framework", "assessor", "judgments"],
+  "properties": {
+    "framework": { "type": "string", "description": "Must equal the --framework given to assess.mjs, e.g. \"gdpr\"." },
+    "assessor": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Who made the judgments, e.g. the agent name." },
+    "judgments": { "type": "array", "items": { "$ref": "#/$defs/judgment" } }
+  },
+  "$defs": {
+    "judgment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["controlId", "status", "locations", "evidenceIds", "rationale", "confidence", "missingOrgEvidence"],
+      "properties": {
+        "controlId": { "type": "string", "description": "A control id from the catalog, e.g. \"GDPR-17\"." },
+        "status": { "enum": ["pass", "fail", "partial", "unknown", "not_applicable"], "description": "A pass or not_applicable with no cited file:line becomes unknown. Only pass, partial or fail with a cited location replaces an overridable scanner result." },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Optional short finding title; defaults to the control title and the status." },
+        "locations": { "type": "array", "maxItems": 50, "items": { "$ref": "#/$defs/location" } },
+        "evidenceIds": { "type": "array", "maxItems": 200, "items": { "type": "string" } },
+        "rationale": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "confidence": { "enum": ["high", "medium", "low"] },
+        "missingOrgEvidence": {
+          "type": "array", "maxItems": 20,
+          "items": { "type": "string", "minLength": 1, "maxLength": 500 },
+          "description": "Organizational records needed to decide the control, e.g. \"Register of processing activities\"."
+        }
+      }
+    },
+    "location": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "startLine", "endLine"],
+      "properties": {
+        "path": {
+          "type": "string", "minLength": 1,
+          "pattern": "^(?![A-Za-z]:)(?!/)(?!.*\\\\)(?!(.*/)?\\.{1,2}(/|$))(?!.*//)(?!.*/$).+$",
+          "description": "Repo-relative POSIX path; no leading /, no drive letter, no backslash, no . or .. segment, no empty segment (// or trailing /)."
+        },
+        "startLine": { "type": "integer", "minimum": 1 },
+        "endLine": { "type": "integer", "minimum": 1, "description": "At least startLine and at most the file's line count." }
+      }
+    }
+  }
+}

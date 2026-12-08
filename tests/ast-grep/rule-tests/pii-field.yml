@@ -5,7 +5,9 @@ valid:
         name = Column(String)
         nickname: str
   - "email = get_email()"
+  - "cur.execute(\"CREATE TABLE posts (id INT, title TEXT)\")"
 invalid:
+  - "cur.execute(\"CREATE TABLE users (id INT, email TEXT)\")"
   - |
     class User(Base):
         email = Column(String, unique=True)

@@ -19,6 +19,7 @@ valid:
 invalid:
   - "app.post('/login', async (req, res) => {})"
   - "router.get(`/users/:id`, h)"
+  - "userRouter.post('/users', h)"
 ---
 id: route-inventory-tsx
 valid:

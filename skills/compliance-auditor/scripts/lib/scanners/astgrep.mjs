@@ -6,7 +6,7 @@ import { SKILL_DIR } from "../paths.mjs";
 import { DENY_DIRS } from "../files.mjs";
 import { EVIDENCE_CATEGORY, CONFIDENCE, evidenceId } from "../schema.mjs";
 import { AST_GREP_PACKAGE, AST_GREP_PLATFORMS, AST_GREP_VERSION, INSTALL_HINTS, which } from "../tools.mjs";
-import { makeRun, tail, toRelPath, clip, workDir, isDir } from "./common.mjs";
+import { makeRun, tail, toRelPath, clip, isDir, withTempDir } from "./common.mjs";
 
 export const name = "ast-grep";
 export const needsBuild = false;
@@ -33,9 +33,11 @@ export async function available() {
 export function scanArgs(root, { offline = false } = {}) {
   const globs = [...DENY_DIRS.map((d) => `!**/${d}/**`), "!**/*.min.js"].flatMap((g) => ["--globs", g]);
   return [
-    "--yes", ...(offline ? ["--offline"] : []), "-p", AST_GREP_PACKAGE, "ast-grep",
+    "--workspaces=false", "--yes", ...(offline ? ["--offline"] : []), "-p", AST_GREP_PACKAGE, "ast-grep",
     "scan", "-c", CONFIG, "--json=stream", "--include-metadata",
-    "--no-ignore", "dot", // a repo's .ignore file must not hide code from the audit
+    // The repo's .ignore / .gitignore files must not hide code from the audit; vendored and
+    // generated dirs are excluded by the globs below and by isExcluded() afterwards.
+    "--no-ignore", "dot", "--no-ignore", "vcs",
     ...globs, root,
   ];
 }
@@ -94,7 +96,7 @@ export function deriveAbsence(evidence) {
     ruleId,
     category: "data_subject_rights",
     location: null,
-    message: `No DELETE route for a user/account resource among ${routes.length} HTTP routes found, while PII fields exist. Routes: ${listed.join("; ")}${more}`,
+    message: `Heuristic inference: no DELETE route for a user/account resource among ${routes.length} HTTP routes found by pattern rules, while PII fields exist. Routes may be mounted under a prefix, registered dynamically or handled by another service, so confirm by review. Routes: ${listed.join("; ")}${more}`,
     snippet: null,
     severity: "medium",
     confidence: "medium",
@@ -109,17 +111,22 @@ export async function run({ root, work, timeoutMs = 600_000, offline = false, ex
   // ast-grep exits 0 on a nonexistent path, so check first.
   if (!isDir(root)) return done("failed", `scan path does not exist or is not a directory: ${root}`);
 
-  // npx must not run from inside the audited repo: npm would prefer a package (and an
-  // .npmrc) found there over the pinned one. Run it from a private dir with its own package.json.
-  const cwd = workDir(work, "npx");
-  const pkg = path.join(cwd, "package.json");
-  if (!fs.existsSync(pkg)) fs.writeFileSync(pkg, '{"name":"compliance-auditor-npx","private":true}\n');
-
+  // npx must not run from inside the audited repo or --out (which may sit in the repo): npm
+  // walks up from its cwd and would prefer a package, workspace or .npmrc found there over the
+  // pinned one. Run it from a fresh temp dir outside the repo with its own package.json.
   const cmd = runner?.cmd ?? which("npx") ?? "npx";
-  const r = await exec({
-    cmd, args: scanArgs(path.resolve(root), { offline }), cwd, timeoutMs,
-    env: { npm_config_update_notifier: "false", npm_config_fund: "false", npm_config_audit: "false" },
-  });
+  let r;
+  try {
+    r = await withTempDir(root, (cwd) => {
+      fs.writeFileSync(path.join(cwd, "package.json"), '{"name":"compliance-auditor-npx","private":true}\n');
+      return exec({
+        cmd, args: scanArgs(path.resolve(root), { offline }), cwd, timeoutMs,
+        env: { npm_config_update_notifier: "false", npm_config_fund: "false", npm_config_audit: "false" },
+      });
+    });
+  } catch (err) {
+    return done("failed", err.message);
+  }
   if (r.notFound) return done("missing", `npx not found; ${installHint}`);
   if (r.timedOut) return done("timeout", `ast-grep did not finish within ${Math.round(timeoutMs / 1000)} s`);
   if (/\bENOTCACHED\b/.test(r.stderr)) {

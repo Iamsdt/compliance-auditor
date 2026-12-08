@@ -9,7 +9,7 @@
 > 🚧 **Under active development. First release (GDPR) coming soon. Star/watch to follow.**
 > The skill is not usable yet. The install commands and behavior below describe the planned first release.
 
-`compliance-auditor` is an open [Agent Skill](https://agentskills.io) for compliance checking in code. You install it into your AI coding agent (Claude Code, OpenAI Codex, Gemini CLI, Cursor and others). Then you ask for an audit. The agent detects your languages and frameworks, runs read-only scanners, reads the code for controls that scanners can't decide, maps the evidence to framework controls, and writes the reports into `compliance-reports/`.
+`compliance-auditor` is an open [Agent Skill](https://agentskills.io) for compliance checking in code. You install it into your AI coding agent (Claude Code, OpenAI Codex, Gemini CLI, Cursor and others). Then you ask for an audit. The agent detects your languages and frameworks, runs scanners (read-only; your project's own build tools, ESLint and cargo clippy, run only with your consent), reads the code for controls that scanners can't decide, maps the evidence to framework controls, and writes the reports into `compliance-reports/`.
 
 ## Why
 
@@ -45,7 +45,7 @@ Check this repo against India DPDP and CCPA/CPRA
 Run a GDPR compliance audit and list what evidence is still missing
 ```
 
-Optional scanners improve coverage: `gitleaks`, `osv-scanner`, `Semgrep`, `cargo-audit`. The default rule engine is [ast-grep](https://ast-grep.github.io), run through `npx`, so no Python is needed.
+Optional scanners improve coverage: `gitleaks`, `Semgrep` (`osv-scanner` and `cargo-audit` are planned). The default rule engine is [ast-grep](https://ast-grep.github.io), run through `npx`, so no Python is needed.
 
 ## Supported frameworks
 
@@ -75,7 +75,7 @@ Works with agents supported by the [`skills` CLI](https://github.com/vercel-labs
 ## How it works
 
 1. **Detect** languages, frameworks and data stores in the repo.
-2. **Scan** with read-only tools (ast-grep rules, plus gitleaks, osv-scanner, Semgrep, cargo-audit if installed).
+2. **Scan** with read-only tools (ast-grep rules, plus gitleaks and Semgrep if installed; osv-scanner and cargo-audit are planned).
 3. **Read** the code for controls scanners can't decide, such as consent flows, deletion paths and access checks.
 4. **Map** each piece of evidence to a framework control.
 5. **Report** one standalone HTML file per framework in `compliance-reports/`.

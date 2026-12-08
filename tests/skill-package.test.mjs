@@ -1,0 +1,132 @@
+// Packaging checks for the published skill: SKILL.md frontmatter and size, reference links,
+// tables of contents, script entry points, documented flags and the plugin manifests.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+
+const ROOT = path.resolve(import.meta.dirname, "..");
+const SKILL_DIR = path.join(ROOT, "skills", "compliance-auditor");
+const SKILL_MD = path.join(SKILL_DIR, "SKILL.md");
+const REFERENCES = ["workflow.md", "judgments-format.md", "frameworks.md", "troubleshooting.md"];
+
+function readSkill() {
+  const text = fs.readFileSync(SKILL_MD, "utf8");
+  const m = text.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
+  assert.ok(m, "SKILL.md must start with a --- frontmatter block");
+  return { frontmatter: m[1], body: m[2] };
+}
+
+// Top-level `key: value` pairs of the frontmatter (enough for name/description/license).
+function topLevelKeys(frontmatter) {
+  const out = {};
+  for (const line of frontmatter.split("\n")) {
+    const m = line.match(/^([a-z][a-z0-9_-]*):\s?(.*)$/);
+    if (m) out[m[1]] = m[2];
+  }
+  return out;
+}
+
+const relativeLinks = (md) => [...md.matchAll(/\]\(([^)\s]+)\)/g)]
+  .map((m) => m[1])
+  .filter((href) => !/^[a-z][a-z0-9+.-]*:/i.test(href) && !href.startsWith("#"))
+  .map((href) => href.split("#")[0]);
+
+test("skill frontmatter valid", () => {
+  const { frontmatter } = readSkill();
+  const keys = topLevelKeys(frontmatter);
+  assert.equal(keys.name, path.basename(SKILL_DIR));
+  assert.match(keys.name, /^[a-z0-9]+(-[a-z0-9]+)*$/);
+  assert.ok(keys.name.length <= 64);
+  assert.ok(keys.description, "description is required");
+  assert.ok(keys.description.length <= 1024, `description is ${keys.description.length} chars`);
+  assert.match(keys.description, /Use when/);
+  assert.equal(keys.license, "Apache-2.0");
+  assert.match(frontmatter, /^metadata:\n {2}version: "0\.1\.0"$/m);
+});
+
+test("skill body under 500 lines", () => {
+  const { body } = readSkill();
+  const lines = body.split("\n").length;
+  assert.ok(lines < 500, `SKILL.md body has ${lines} lines`);
+  assert.ok(lines > 50, `SKILL.md body has only ${lines} lines; the workflow is missing`);
+});
+
+test("reference links resolve", () => {
+  const { body } = readSkill();
+  const links = relativeLinks(body);
+  for (const ref of REFERENCES) {
+    assert.ok(links.includes(`references/${ref}`), `SKILL.md does not link references/${ref}`);
+  }
+  for (const href of links) {
+    assert.ok(!href.startsWith("/") && !href.split("/").includes(".."), `${href} must stay inside the skill`);
+    assert.ok(href.split("/").length <= 2, `${href} is more than one level deep`);
+    assert.ok(fs.existsSync(path.join(SKILL_DIR, href)), `${href} does not exist`);
+  }
+});
+
+test("long references have toc", () => {
+  for (const ref of REFERENCES) assert.ok(fs.existsSync(path.join(SKILL_DIR, "references", ref)), `references/${ref} is missing`);
+  const files = fs.readdirSync(path.join(SKILL_DIR, "references")).filter((f) => f.endsWith(".md"));
+  for (const f of files) {
+    const lines = fs.readFileSync(path.join(SKILL_DIR, "references", f), "utf8").split("\n");
+    if (lines.length <= 100) continue;
+    const head = lines.slice(0, 25);
+    assert.ok(head.some((l) => /^#+\s+Contents\b/.test(l)), `${f} (${lines.length} lines) needs a Contents heading near the top`);
+    assert.ok(head.filter((l) => /^\s*[-*]\s+\[[^\]]+\]\(#[^)]+\)/.test(l)).length >= 3, `${f} needs a list of anchor links near the top`);
+  }
+});
+
+test("every script is an mjs entry point", () => {
+  const scripts = fs.readdirSync(path.join(SKILL_DIR, "scripts")).filter((f) => f.endsWith(".mjs"));
+  assert.deepEqual(scripts.sort(), ["assess.mjs", "controls.mjs", "detect.mjs", "report.mjs", "scan.mjs"]);
+  for (const s of scripts) {
+    const r = spawnSync(process.execPath, [path.join(SKILL_DIR, "scripts", s), "--bogus"], { encoding: "utf8", timeout: 30_000 });
+    assert.equal(r.status, 2, `${s} --bogus exited ${r.status}`);
+    assert.match(r.stderr, /usage/i, `${s} --bogus printed no usage`);
+  }
+});
+
+test("documented commands use real flags", () => {
+  const docs = [SKILL_MD, ...REFERENCES.map((r) => path.join(SKILL_DIR, "references", r))];
+  let commands = 0;
+  for (const doc of docs) {
+    for (const line of fs.readFileSync(doc, "utf8").split("\n")) {
+      for (const m of line.matchAll(/scripts\/(\w+)\.mjs([^`|]*)/g)) {
+        const file = path.join(SKILL_DIR, "scripts", `${m[1]}.mjs`);
+        assert.ok(fs.existsSync(file), `${path.basename(doc)}: unknown script ${m[1]}.mjs`);
+        const src = fs.readFileSync(file, "utf8");
+        for (const flag of m[2].match(/--[a-z][a-z-]*/g) ?? []) {
+          if (flag === "--bogus") continue;
+          assert.ok(src.includes(`"${flag}"`) || src.includes(`${flag.slice(2)}: {`),
+            `${path.basename(doc)}: ${m[1]}.mjs has no ${flag} option (line: ${line.trim()})`);
+        }
+        commands++;
+      }
+    }
+  }
+  assert.ok(commands >= 10, `only ${commands} documented script commands found`);
+});
+
+test("marketplace names match", () => {
+  const market = JSON.parse(fs.readFileSync(path.join(ROOT, ".claude-plugin", "marketplace.json"), "utf8"));
+  const plugin = JSON.parse(fs.readFileSync(path.join(ROOT, ".claude-plugin", "plugin.json"), "utf8"));
+  assert.equal(market.name, "compliance-auditor");
+  assert.equal(market.owner?.name, "Iamsdt");
+  assert.equal(market.plugins.length, 1);
+  const entry = market.plugins[0];
+  assert.equal(entry.name, "compliance-auditor");
+  assert.equal(plugin.name, "compliance-auditor");
+  assert.equal(plugin.version, "0.1.0");
+  assert.equal(plugin.author?.name, "Iamsdt");
+  assert.equal(plugin.license, "Apache-2.0");
+  assert.equal(plugin.repository, "https://github.com/Iamsdt/compliance-auditor");
+  // The plugin source must expose this skill at skills/compliance-auditor/SKILL.md.
+  assert.equal(typeof entry.source, "string");
+  const pluginRoot = path.resolve(ROOT, entry.source);
+  assert.ok(pluginRoot === ROOT || pluginRoot.startsWith(ROOT + path.sep), "plugin source must be inside the repo");
+  const skill = path.join(pluginRoot, "skills", "compliance-auditor", "SKILL.md");
+  assert.ok(fs.existsSync(skill), `${entry.source} does not contain skills/compliance-auditor/SKILL.md`);
+  assert.equal(fs.realpathSync(skill), fs.realpathSync(SKILL_MD));
+});
