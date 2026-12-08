@@ -35,9 +35,9 @@ const mapOf = (check) => (v, p, e) => {
 // Object with exactly these keys, each checked by its checker.
 const shape = (spec) => (v, p, e) => {
   if (!isObj(v)) return e.push(`${p} must be an object`);
-  for (const k of Object.keys(v)) if (!(k in spec)) e.push(`${p}.${k} is an unknown key`);
+  for (const k of Object.keys(v)) if (!Object.hasOwn(spec, k)) e.push(`${p}.${k} is an unknown key`);
   for (const [k, check] of Object.entries(spec)) {
-    if (!(k in v)) e.push(`${p}.${k} is required`);
+    if (!Object.hasOwn(v, k)) e.push(`${p}.${k} is required`);
     else check(v[k], `${p}.${k}`, e);
   }
 };

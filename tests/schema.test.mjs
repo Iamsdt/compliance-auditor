@@ -96,3 +96,25 @@ test("resolveInRoot rejects symlink escape", () => {
   assert.throws(() => resolveInRoot(root, "../outside/s.txt"), /outside/);
   fs.rmSync(base, { recursive: true });
 });
+
+test("inherited property names are rejected as unknown keys", () => {
+  const ev = JSON.parse(`{"constructor": 1, "toString": 2, "hasOwnProperty": 3}`);
+  for (const base of [evidence(), loc]) {
+    const errs = (base === loc ? validateLocation : validateEvidence)({ ...base, ...ev });
+    for (const k of ["constructor", "toString", "hasOwnProperty"]) {
+      assert.ok(errs.some((e) => e.includes(`$.${k} is an unknown key`)), errs.join("\n"));
+    }
+  }
+});
+
+test("resolveInRoot rejects dangling symlink pointing outside", () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), "ca-"));
+  const root = path.join(base, "root");
+  fs.mkdirSync(root);
+  fs.symlinkSync(path.join(base, "nonexistent-outside"), path.join(root, "dangling"));
+  fs.symlinkSync("inside-missing", path.join(root, "okdangle"));
+  assert.throws(() => resolveInRoot(root, "dangling"), /outside/);
+  assert.throws(() => resolveInRoot(root, "dangling/x"), /outside/);
+  assert.ok(resolveInRoot(root, "okdangle").endsWith("inside-missing"));
+  fs.rmSync(base, { recursive: true });
+});

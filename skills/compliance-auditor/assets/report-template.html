@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>GDPR compliance report - Acme Telehealth Platform</title>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f6f7f9; --surface:#ffffff; --surface-2:#f1f3f6; --border:#e3e6eb; --border-strong:#cfd4dc;
+  --text:#14171f; --text-2:#4a5160; --text-3:#6b7280;
+  --accent:#3b3fd8; --accent-ink:#ffffff; --accent-soft:#eceefe; --focus:#3b3fd8;
+  --code-bg:#f6f7f9; --code-gutter:#8a91a0; --code-line:#e9ecf1;
+  --st-pass:#0e6b3b; --st-pass-bg:#e2f4ea;
+  --st-fail:#b42318; --st-fail-bg:#fde9e7;
+  --st-partial:#8a5300; --st-partial-bg:#fcf0d3;
+  --st-unknown:#454d5e; --st-unknown-bg:#e8ebf0;
+  --st-not_applicable:#5d6575; --st-not_applicable-bg:#f0f2f5;
+  --sv-critical:#ffffff; --sv-critical-bg:#b42318;
+  --sv-high:#a8330a; --sv-high-bg:#fde6da;
+  --sv-medium:#7a4e00; --sv-medium-bg:#fbefcc;
+  --sv-low:#2f4f7a; --sv-low-bg:#e2ebf7;
+  --sv-info:#4a5160; --sv-info-bg:#eceff3;
+  --bar-critical:#b42318; --bar-high:#d9531e; --bar-medium:#d99a1b; --bar-low:#5b84b8; --bar-info:#98a1b0;
+  --bar-pass:#1f9d5b; --bar-fail:#d4392b; --bar-partial:#e0a21b; --bar-unknown:#8b94a5; --bar-not_applicable:#c3c9d3;
+  --shadow:0 1px 2px rgba(16,24,40,.05),0 1px 1px rgba(16,24,40,.03);
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI Variable","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme:dark;
+    --bg:#0c0e13; --surface:#14171e; --surface-2:#1a1e27; --border:#262b36; --border-strong:#363c4a;
+    --text:#eceef2; --text-2:#aab1bf; --text-3:#8d95a5;
+    --accent:#9ba1ff; --accent-ink:#0c0e13; --accent-soft:#1d2036; --focus:#9ba1ff;
+    --code-bg:#0e1116; --code-gutter:#6f778a; --code-line:#1d222c;
+    --st-pass:#6fdc9f; --st-pass-bg:#12301f;
+    --st-fail:#ff9a90; --st-fail-bg:#3b1815;
+    --st-partial:#f1c360; --st-partial-bg:#392b0c;
+    --st-unknown:#b3bac8; --st-unknown-bg:#242934;
+    --st-not_applicable:#9aa2b2; --st-not_applicable-bg:#1d212a;
+    --sv-critical:#1a0807; --sv-critical-bg:#ff8f84;
+    --sv-high:#ffb18f; --sv-high-bg:#3d1d10;
+    --sv-medium:#f1c360; --sv-medium-bg:#352a0e;
+    --sv-low:#a9c5ee; --sv-low-bg:#18283d;
+    --sv-info:#aab1bf; --sv-info-bg:#222733;
+    --bar-critical:#ff8277; --bar-high:#f07c4a; --bar-medium:#e0aa3a; --bar-low:#78a0d8; --bar-info:#7c8597;
+    --bar-pass:#3fbf7f; --bar-fail:#f26b5e; --bar-partial:#e3ac33; --bar-unknown:#7c8597; --bar-not_applicable:#4b5262;
+    --shadow:none;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0c0e13; --surface:#14171e; --surface-2:#1a1e27; --border:#262b36; --border-strong:#363c4a;
+  --text:#eceef2; --text-2:#aab1bf; --text-3:#8d95a5;
+  --accent:#9ba1ff; --accent-ink:#0c0e13; --accent-soft:#1d2036; --focus:#9ba1ff;
+  --code-bg:#0e1116; --code-gutter:#6f778a; --code-line:#1d222c;
+  --st-pass:#6fdc9f; --st-pass-bg:#12301f;
+  --st-fail:#ff9a90; --st-fail-bg:#3b1815;
+  --st-partial:#f1c360; --st-partial-bg:#392b0c;
+  --st-unknown:#b3bac8; --st-unknown-bg:#242934;
+  --st-not_applicable:#9aa2b2; --st-not_applicable-bg:#1d212a;
+  --sv-critical:#1a0807; --sv-critical-bg:#ff8f84;
+  --sv-high:#ffb18f; --sv-high-bg:#3d1d10;
+  --sv-medium:#f1c360; --sv-medium-bg:#352a0e;
+  --sv-low:#a9c5ee; --sv-low-bg:#18283d;
+  --sv-info:#aab1bf; --sv-info-bg:#222733;
+  --bar-critical:#ff8277; --bar-high:#f07c4a; --bar-medium:#e0aa3a; --bar-low:#78a0d8; --bar-info:#7c8597;
+  --bar-pass:#3fbf7f; --bar-fail:#f26b5e; --bar-partial:#e3ac33; --bar-unknown:#7c8597; --bar-not_applicable:#4b5262;
+  --shadow:none;
+}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 var(--font);-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:4px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.mono{font-family:var(--mono)}
+.muted{color:var(--text-2)}
+
+/* top bar */
+.topbar{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--border)}
+.topbar-in{max-width:1240px;margin:0 auto;padding:10px 24px;display:flex;align-items:center;gap:14px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;letter-spacing:-.005em;white-space:nowrap}
+.brand-mark{width:22px;height:22px;border-radius:6px;background:var(--accent);display:grid;place-items:center;color:var(--accent-ink)}
+.brand small{font-weight:500;color:var(--text-3);font-size:12.5px}
+.spacer{flex:1}
+.btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);border-radius:8px;padding:6px 11px;font-size:13px;font-weight:500;cursor:pointer;line-height:1.3;box-shadow:var(--shadow)}
+.btn:hover{background:var(--surface-2)}
+.btn svg{flex:none}
+.btn-ghost{background:transparent;box-shadow:none}
+
+/* layout */
+.shell{max-width:1240px;margin:0 auto;padding:0 24px;display:grid;grid-template-columns:200px minmax(0,1fr);gap:48px}
+.sidenav{position:sticky;top:76px;align-self:start;padding:36px 0}
+.sidenav h2{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--text-3);margin:0 0 10px 12px;font-weight:600}
+.sidenav ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.sidenav a{display:block;padding:6px 12px;border-radius:7px;color:var(--text-2);text-decoration:none;font-size:13.5px;font-weight:500;border-left:2px solid transparent}
+.sidenav a:hover{background:var(--surface-2);color:var(--text)}
+.sidenav a[aria-current="true"]{color:var(--accent);background:var(--accent-soft)}
+main{padding:36px 0 64px;min-width:0}
+section{margin-bottom:56px}
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+h1,h2,h3{letter-spacing:-.02em;margin:0}
+h2.sec-title{font-size:21px;font-weight:650;line-height:1.25}
+.sec-sub{color:var(--text-2);font-size:13.5px;margin:4px 0 0}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow)}
+
+/* header */
+.hero{padding:8px 0 40px;border-bottom:1px solid var(--border);margin-bottom:44px}
+.eyebrow{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--accent);font-weight:650;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.hero h1{font-size:clamp(28px,4.6vw,42px);line-height:1.1;font-weight:700;letter-spacing:-.03em}
+.hero .fw{font-size:17px;color:var(--text-2);margin:10px 0 0;max-width:62ch}
+.meta-row{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:26px}
+.meta-item{min-width:0}
+.meta-item dt{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3);font-weight:600}
+.meta-item dd{margin:3px 0 0;font-size:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.copy{padding:2px 8px;font-size:12px}
+.posture{margin-top:28px;display:flex;gap:16px;align-items:center;padding:16px 18px;border-radius:12px;border:1px solid var(--border);background:var(--surface)}
+.posture .ring{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center}
+.posture b{font-size:15.5px;display:block;letter-spacing:-.01em}
+.posture span.d{font-size:13.5px;color:var(--text-2)}
+.posture-tag{font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;font-weight:650;color:var(--text-3)}
+
+/* summary */
+.summary-text{font-size:16.5px;line-height:1.65;max-width:72ch;color:var(--text);margin:0 0 24px}
+.summary-text strong{font-weight:650}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.kpi{padding:16px 16px 14px;border-radius:12px}
+.kpi .n{font-size:32px;font-weight:700;letter-spacing:-.03em;line-height:1.05;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:12.5px;color:var(--text-2);margin-top:6px;display:flex;align-items:center;gap:6px;font-weight:500}
+.kpi[data-k]{border-top:3px solid var(--kc,var(--border-strong))}
+
+/* charts */
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.chart-card{padding:22px}
+.chart-card h3{font-size:14.5px;font-weight:650;letter-spacing:-.01em}
+.chart-card p.cap{margin:3px 0 18px;color:var(--text-2);font-size:13px}
+.seg{display:flex;gap:2px;height:16px;border-radius:5px;overflow:hidden;margin-bottom:18px}
+.seg svg{display:block;width:100%;height:16px}
+.legend{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.legend button{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:12px 20px 1fr auto auto;gap:10px;align-items:center;padding:8px 6px;border-radius:8px;cursor:pointer;font-size:13.5px}
+.legend button:hover{background:var(--surface-2)}
+.legend button:focus-visible{outline:2px solid var(--focus)}
+.legend .sw{width:12px;height:12px;border-radius:3px}
+.legend .v{font-weight:650;font-variant-numeric:tabular-nums}
+.legend .p{color:var(--text-3);font-size:12.5px;width:40px;text-align:right;font-variant-numeric:tabular-nums}
+.sev-chart svg{width:100%;height:auto;display:block;overflow:visible}
+.sev-chart text{font-family:var(--font)}
+.chart-note{font-size:12px;color:var(--text-3);margin:12px 0 0}
+
+/* badges */
+.badge{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 9px 2px 7px;font-size:12px;font-weight:600;line-height:1.5;white-space:nowrap;letter-spacing:.005em}
+.badge svg{width:13px;height:13px;flex:none}
+.st-pass{color:var(--st-pass);background:var(--st-pass-bg)}
+.st-fail{color:var(--st-fail);background:var(--st-fail-bg)}
+.st-partial{color:var(--st-partial);background:var(--st-partial-bg)}
+.st-unknown{color:var(--st-unknown);background:var(--st-unknown-bg)}
+.st-not_applicable{color:var(--st-not_applicable);background:var(--st-not_applicable-bg)}
+.sv{padding-left:9px;text-transform:uppercase;font-size:11px;letter-spacing:.06em;font-weight:700}
+.sv-critical{color:var(--sv-critical);background:var(--sv-critical-bg)}
+.sv-high{color:var(--sv-high);background:var(--sv-high-bg)}
+.sv-medium{color:var(--sv-medium);background:var(--sv-medium-bg)}
+.sv-low{color:var(--sv-low);background:var(--sv-low-bg)}
+.sv-info{color:var(--sv-info);background:var(--sv-info-bg)}
+.sv .bars{display:inline-flex;align-items:flex-end;gap:1.5px;height:10px}
+.sv .bars i{width:2.5px;background:currentColor;border-radius:1px;opacity:.9}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border-strong);border-radius:6px;padding:1px 8px;font-size:12px;color:var(--text-2);background:var(--surface);white-space:nowrap}
+.chip b{color:var(--text);font-weight:600}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+
+/* control table */
+.table-wrap{overflow-x:auto;border-radius:14px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+thead th{position:sticky;top:0;text-align:left;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3);font-weight:650;padding:0;border-bottom:1px solid var(--border);background:var(--surface-2);white-space:nowrap}
+thead th button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:5px;padding:11px 14px;width:100%}
+thead th button:hover{color:var(--text)}
+thead th button:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+tbody td{padding:12px 14px;border-bottom:1px solid var(--border);vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}
+tbody tr.row{cursor:pointer}
+tbody tr.row:hover td{background:var(--surface-2)}
+tbody tr.sel td{background:var(--accent-soft)}
+td.id{font-family:var(--mono);font-size:12.5px;white-space:nowrap;font-weight:600}
+td .t{font-weight:550}
+td .org{display:block;font-size:12px;color:var(--text-3);margin-top:1px}
+.fcount{all:unset;cursor:pointer;color:var(--accent);font-weight:600;font-variant-numeric:tabular-nums;padding:2px 6px;border-radius:6px;display:inline-block}
+.fcount:hover{background:var(--accent-soft)}
+.fcount:focus-visible{outline:2px solid var(--focus)}
+.refl{white-space:nowrap}
+
+/* filters */
+.toolbar{padding:14px;display:flex;flex-direction:column;gap:12px;margin-bottom:14px}
+.tool-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.search{flex:1 1 260px;position:relative;min-width:0}
+.search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--text-3);pointer-events:none}
+.search input{width:100%;padding:8px 12px 8px 34px;border-radius:9px;border:1px solid var(--border-strong);background:var(--surface);font-size:14px}
+select{padding:8px 28px 8px 11px;border-radius:9px;border:1px solid var(--border-strong);background:var(--surface);font-size:13.5px;max-width:100%;min-width:0;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238a91a0' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
+.filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:10px;align-items:end}
+.filters label{display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--text-3);font-weight:600;letter-spacing:.04em;text-transform:uppercase;min-width:0}
+.filters select{width:100%;text-transform:none;letter-spacing:0;font-weight:400;color:var(--text)}
+.count-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--text-2)}
+.count-row strong{color:var(--text)}
+
+/* findings */
+.flist{display:flex;flex-direction:column;gap:10px}
+.finding{overflow:hidden}
+.f-head{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:start;padding:16px 18px}
+.f-head:hover{background:var(--surface-2)}
+.f-head:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.f-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.f-id{font-family:var(--mono);font-size:12px;color:var(--text-3);font-weight:600}
+.f-title{font-size:16px;font-weight:620;letter-spacing:-.012em;line-height:1.35;display:block}
+.f-sub{display:block;font-size:12.5px;color:var(--text-3);margin-top:4px}
+.chev{margin-top:4px;color:var(--text-3);transition:transform .15s}
+.finding.open .chev{transform:rotate(180deg)}
+.f-body{display:none;padding:2px 18px 20px;border-top:1px solid var(--border)}
+.finding.open .f-body{display:block}
+.f-body h4{font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--text-3);margin:20px 0 8px;font-weight:650}
+.f-body p{margin:0;max-width:78ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.ev{border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:10px;background:var(--code-bg)}
+.ev-h{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:8px 12px;background:var(--surface-2);border-bottom:1px solid var(--border);font-size:12.5px}
+.ev-h .path{font-family:var(--mono);font-weight:600;word-break:break-all}
+.ev-h .tool{color:var(--text-3)}
+.code{margin:0;overflow-x:auto;font:12.5px/1.65 var(--mono);padding:8px 0;tab-size:4}
+.code .ln{display:grid;grid-template-columns:48px 1fr}
+.code .ln:hover{background:var(--code-line)}
+.code .no{color:var(--code-gutter);text-align:right;padding-right:14px;user-select:none;border-right:1px solid var(--border);margin-right:12px}
+.code .tx{white-space:pre;padding-right:16px}
+.rec{background:var(--accent-soft);border-radius:10px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--accent) 20%,transparent)}
+.checklist{list-style:none;margin:0;padding:0}
+.checklist li{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-size:14px}
+.empty{padding:36px 20px;text-align:center;color:var(--text-2)}
+.empty b{display:block;color:var(--text);margin-bottom:4px}
+
+/* org evidence */
+.org-list{list-style:none;margin:0;padding:0}
+.org-item{display:grid;grid-template-columns:auto 1fr;gap:14px;padding:16px 20px;border-bottom:1px solid var(--border)}
+.org-item:last-child{border-bottom:0}
+.org-item input{appearance:none;-webkit-appearance:none;width:20px;height:20px;border:1.5px solid var(--border-strong);border-radius:6px;margin:2px 0 0;background:var(--surface);cursor:pointer;display:grid;place-content:center}
+.org-item input:checked{background:var(--accent);border-color:var(--accent)}
+.org-item input:checked::after{content:"";width:9px;height:5px;border-left:2px solid var(--accent-ink);border-bottom:2px solid var(--accent-ink);transform:rotate(-45deg) translate(1px,-1px)}
+.org-item label{cursor:pointer;font-weight:600;font-size:14.5px;display:block}
+.org-item .d{color:var(--text-2);font-size:13.5px;margin:3px 0 8px;max-width:76ch}
+.org-item .cs{display:flex;gap:6px;flex-wrap:wrap}
+.org-item input:checked + div label{text-decoration:line-through;color:var(--text-3)}
+.progress{font-size:13px;color:var(--text-2)}
+
+/* scope */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.pad{padding:22px}
+.pad h3{font-size:14.5px;font-weight:650;margin-bottom:12px}
+.langs{display:flex;flex-direction:column;gap:12px}
+.lang .r{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:5px}
+.lang .bar{height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden}
+.lang .bar i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:8px 12px;font-size:13.5px;margin:0}
+.kv dt{color:var(--text-3)}
+.kv dd{margin:0;display:flex;gap:6px;flex-wrap:wrap}
+.defs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.defs li{display:grid;grid-template-columns:110px 1fr;gap:12px;align-items:start;font-size:13.5px}
+.rule{margin-top:18px;padding:14px 16px;border-radius:10px;background:var(--surface-2);border-left:3px solid var(--accent);font-size:14px}
+.sc-detail{color:var(--text-3);font-size:12.5px}
+.limits{margin:0;padding:0;list-style:none}
+.limits li{display:grid;grid-template-columns:22px 1fr;gap:10px;padding:13px 20px;border-bottom:1px solid var(--border);font-size:14px}
+.limits li:last-child{border-bottom:0}
+.limits svg{margin-top:3px;color:var(--st-partial)}
+
+footer{border-top:1px solid var(--border);padding:32px 0 56px;color:var(--text-2);font-size:13px}
+footer .disc{font-size:14px;color:var(--text);font-weight:550;margin:0 0 16px;max-width:70ch}
+footer dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px 24px;margin:0}
+footer dt{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-3);font-weight:600}
+footer dd{margin:2px 0 0;word-break:break-all}
+
+/* responsive */
+@media (max-width:1060px){
+  .shell{grid-template-columns:minmax(0,1fr);gap:0}
+  .sidenav{position:sticky;top:53px;z-index:20;padding:0;margin:0 -24px;background:var(--bg);border-bottom:1px solid var(--border)}
+  .sidenav h2{display:none}
+  .sidenav ul{flex-direction:row;overflow-x:auto;padding:8px 24px;gap:4px;scrollbar-width:none}
+  .sidenav a{white-space:nowrap;border-radius:999px;padding:5px 12px}
+  html{scroll-padding-top:110px}
+  .toolbar{top:98px}
+}
+@media (max-width:860px){
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpis .kpi:last-child{grid-column:1 / -1}
+  .chart-grid,.two{grid-template-columns:1fr}
+  .filters{grid-template-columns:1fr 1fr}
+  .filters .reset-cell{grid-column:1 / -1}
+}
+@media (max-width:560px){
+  .topbar-in,.shell{padding-left:16px;padding-right:16px}
+  .sidenav{margin:0 -16px}.sidenav ul{padding:8px 16px}
+  .brand small,.btn .lbl{display:none}
+  .f-head{padding:14px}.f-body{padding:2px 14px 18px}
+  .toolbar{position:static}
+  .kv,.defs li{grid-template-columns:1fr;gap:2px}
+  .org-item{padding:14px}
+  .hero{padding-bottom:30px}
+  .legend button{grid-template-columns:12px 20px 1fr auto;}
+  .legend .p{display:none}
+  .table-wrap table{min-width:640px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.chev{transition:none}}
+
+/* print */
+.print-only{display:none}
+@media print{
+  :root,:root[data-theme="dark"]{color-scheme:light;
+    --bg:#fff;--surface:#fff;--surface-2:#f3f4f6;--border:#d6d9df;--border-strong:#b9bec8;--text:#111;--text-2:#333;--text-3:#555;--accent:#2a2fb8;--accent-soft:#eef0ff;--code-bg:#f7f8fa;--code-gutter:#777;--code-line:#eee;
+    --st-pass:#0e6b3b;--st-pass-bg:#e2f4ea;--st-fail:#b42318;--st-fail-bg:#fde9e7;--st-partial:#8a5300;--st-partial-bg:#fcf0d3;--st-unknown:#454d5e;--st-unknown-bg:#e8ebf0;--st-not_applicable:#5d6575;--st-not_applicable-bg:#f0f2f5;
+    --sv-critical:#fff;--sv-critical-bg:#b42318;--sv-high:#a8330a;--sv-high-bg:#fde6da;--sv-medium:#7a4e00;--sv-medium-bg:#fbefcc;--sv-low:#2f4f7a;--sv-low-bg:#e2ebf7;--sv-info:#4a5160;--sv-info-bg:#eceff3;
+    --bar-critical:#b42318;--bar-high:#d9531e;--bar-medium:#d99a1b;--bar-low:#5b84b8;--bar-info:#98a1b0;--bar-pass:#1f9d5b;--bar-fail:#d4392b;--bar-partial:#e0a21b;--bar-unknown:#8b94a5;--bar-not_applicable:#c3c9d3;--shadow:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{font-size:11.5px;background:#fff}
+  .topbar,.sidenav,.toolbar,.no-print,.chev,.copy,.legend button:hover{display:none!important}
+  .shell{display:block;padding:0;max-width:none}
+  main{padding:0}
+  section{margin-bottom:28px}
+  .f-body{display:block!important}
+  .finding,.card,.kpi,.ev,.org-item{break-inside:avoid;page-break-inside:avoid}
+  .f-head{padding:12px 14px}
+  .code{overflow:visible;white-space:pre-wrap}.code .tx{white-space:pre-wrap;word-break:break-all}
+  .refl a[href]::after,a.ref[href]::after{content:" (" attr(href) ")";font-size:.85em;color:#555;word-break:break-all}
+  .print-only{display:block}
+  .hero{padding-top:0}
+  .table-wrap{overflow:visible}
+  table{font-size:11px}
+  .legend button{cursor:default}
+  .org-item input{border-color:#555}
+  .sec-head{break-after:avoid;page-break-after:avoid}
+  #findings,#controls{break-before:page}
+  footer{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.8 2.8 3.9v3.7c0 3.2 2.2 5.6 5.2 6.7 3-1.1 5.2-3.5 5.2-6.7V3.9z"/><path d="M5.6 8l1.8 1.8L10.5 6.4"/></svg></span>
+      <span>Compliance Auditor <small id="tb-fw"></small></span>
+    </div>
+    <span class="spacer"></span>
+    <button class="btn" id="print-btn" type="button" aria-label="Print or save as PDF"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M4.5 6V2h7v4M4.5 11.5h-2V6h11v5.5h-2M4.5 9.5h7V14h-7z"/></svg><span class="lbl">Print / PDF</span></button>
+    <button class="btn" id="theme-btn" type="button" aria-label="Toggle dark mode"><svg id="theme-ic" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></svg><span class="lbl" id="theme-lbl">Theme</span></button>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="sidenav" aria-label="Report sections">
+    <h2>On this page</h2>
+    <ul id="nav"></ul>
+  </nav>
+  <main id="app"></main>
+</div>
+
+<noscript><p style="padding:24px">This report needs JavaScript to render. The data is embedded in the page as JSON.</p></noscript>
+
+<script type="application/json" id="report-data">__REPORT_DATA__</script>
+
+<script>
+(function(){
+"use strict";
+var D = JSON.parse(document.getElementById("report-data").textContent);
+var M = D.meta;
+var SVGNS = "http://www.w3.org/2000/svg";
+
+/* ---------- helpers (textContent / createElement only) ---------- */
+function h(tag, props){
+  var e = document.createElement(tag);
+  props = props || {};
+  for (var k in props){
+    var v = props[k];
+    if (v == null || v === false) continue;
+    if (k === "class") e.className = v;
+    else if (k === "text") e.textContent = v;
+    else if (k.slice(0,2) === "on") e.addEventListener(k.slice(2), v);
+    else if (v === true) e.setAttribute(k, "");
+    else e.setAttribute(k, v);
+  }
+  for (var i = 2; i < arguments.length; i++) add(e, arguments[i]);
+  return e;
+}
+function add(e, c){
+  if (c == null || c === false) return;
+  if (Array.isArray(c)) c.forEach(function(x){ add(e, x); });
+  else if (c.nodeType) e.appendChild(c);
+  else e.appendChild(document.createTextNode(String(c)));
+}
+function s(tag, props){
+  var e = document.createElementNS(SVGNS, tag);
+  props = props || {};
+  for (var k in props){ var v = props[k]; if (v == null) continue; if (k === "text") e.textContent = v; else e.setAttribute(k, v); }
+  for (var i = 2; i < arguments.length; i++) add(e, arguments[i]);
+  return e;
+}
+function $(sel, root){ return (root || document).querySelector(sel); }
+
+var STATUS_LABEL = {pass:"Pass", fail:"Fail", partial:"Partial", unknown:"Unknown", not_applicable:"Not applicable"};
+var STATUS_ORDER = ["pass","partial","fail","unknown","not_applicable"];
+var SEV_LABEL = {critical:"Critical", high:"High", medium:"Medium", low:"Low", info:"Info"};
+var SEV_ORDER = ["critical","high","medium","low","info"];
+var PROV_LABEL = {scanner:"Scanner", source_inspection:"Source inspection", ai_inference:"AI inference"};
+var CONF_LABEL = {high:"High", medium:"Medium", low:"Low"};
+var ASSESS_LABEL = {scanner:"Scanner", agent:"Agent review", organizational:"Organizational"};
+
+function statusIcon(st, size){
+  var g = {
+    pass: [s("path",{d:"M5 8.3l2 2 4-4.4"})],
+    fail: [s("path",{d:"M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8"})],
+    partial: [s("path",{d:"M8 3.2a4.8 4.8 0 0 1 0 9.6z",fill:"currentColor",stroke:"none"})],
+    unknown: [s("path",{d:"M6.3 6.4a1.8 1.8 0 1 1 2.6 1.6c-.6.3-.9.7-.9 1.3"}), s("circle",{cx:8,cy:11.4,r:.55,fill:"currentColor",stroke:"currentColor"})],
+    not_applicable: [s("path",{d:"M5 8h6"})]
+  }[st];
+  return s("svg",{width:size||14,height:size||14,viewBox:"0 0 16 16",fill:"none",stroke:"currentColor","stroke-width":"1.6","stroke-linecap":"round","stroke-linejoin":"round","aria-hidden":"true"}, s("circle",{cx:8,cy:8,r:6.2}), g);
+}
+function statusBadge(st){ return h("span",{class:"badge st-"+st}, statusIcon(st,13), STATUS_LABEL[st]); }
+function sevBadge(sv){
+  var n = {critical:5,high:4,medium:3,low:2,info:1}[sv], bars = h("span",{class:"bars","aria-hidden":"true"});
+  for (var i=1;i<=5;i++){ var b = h("i"); b.style.height = (3+i*1.4)+"px"; if (i>n) b.style.opacity=".25"; bars.appendChild(b); }
+  return h("span",{class:"badge sv sv-"+sv}, bars, SEV_LABEL[sv]);
+}
+function sevCount(arr, key, order){ var o={}; order.forEach(function(k){o[k]=0}); arr.forEach(function(x){ o[x[key]]++; }); return o; }
+function fmtDate(iso){
+  var d = new Date(iso);
+  return d.toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}) + ", " +
+         d.toISOString().slice(11,16) + " UTC";
+}
+function nf(n){ return n.toLocaleString("en-US"); }
+var shortSha = M.commit.slice(0,7);
+
+/* ---------- derived numbers ---------- */
+var C = D.controls, F = D.findings;
+var cStatus = sevCount(C,"status",STATUS_ORDER);
+var fSev = sevCount(F,"severity",SEV_ORDER);
+var critHigh = F.filter(function(f){ return (f.severity==="critical"||f.severity==="high") && f.status!=="pass"; });
+var critFails = F.filter(function(f){ return f.severity==="critical"; });
+var ctrlById = {}; C.forEach(function(c){ ctrlById[c.id]=c; });
+var findingsPerControl = {}; F.forEach(function(f){ findingsPerControl[f.control_id] = (findingsPerControl[f.control_id]||0)+1; });
+
+var posture;
+if (critFails.length) posture = {tone:"fail", label:"Immediate action required", text:critFails.length+" critical finding"+(critFails.length>1?"s":"")+" affect security of processing."};
+else if (cStatus.fail) posture = {tone:"fail", label:"Significant gaps", text:cStatus.fail+" controls fail."};
+else if (cStatus.partial||cStatus.unknown) posture = {tone:"partial", label:"Gaps to close", text:"No failures, but some controls are partial or unknown."};
+else posture = {tone:"pass", label:"No gaps found", text:"All assessed controls have supporting evidence."};
+
+/* ---------- build page ---------- */
+var app = $("#app");
+$("#tb-fw").textContent = "/ GDPR";
+document.title = "GDPR compliance report - " + M.project;
+
+var SECTIONS = [
+  ["summary","Summary"],["breakdown","Breakdown"],["controls","Controls"],["findings","Findings"],
+  ["org","Organizational evidence"],["scope","Scope & method"],["limits","Limitations"]
+];
+var nav = $("#nav");
+SECTIONS.forEach(function(x){ nav.appendChild(h("li",{}, h("a",{href:"#"+x[0],"data-s":x[0]}, x[1]))); });
+
+/* header */
+function copyText(text, btn){
+  var done = function(){ var o = btn.querySelector(".t"); var prev = o.textContent; o.textContent = "Copied"; setTimeout(function(){ o.textContent = prev; }, 1400); };
+  if (navigator.clipboard && window.isSecureContext){ navigator.clipboard.writeText(text).then(done, fallback); } else fallback();
+  function fallback(){ var t = h("textarea",{style:"position:fixed;opacity:0"}); t.value = text; document.body.appendChild(t); t.select(); try{ document.execCommand("copy"); done(); }catch(e){} t.remove(); }
+}
+function copyBtn(text, label){
+  return h("button",{class:"btn copy",type:"button","aria-label":label,onclick:function(ev){ copyText(text, ev.currentTarget); }},
+    s("svg",{width:12,height:12,viewBox:"0 0 16 16",fill:"none",stroke:"currentColor","stroke-width":"1.6","stroke-linejoin":"round"}, s("rect",{x:5.5,y:5.5,width:8,height:8,rx:1.6}), s("path",{d:"M10.5 3.5v-.4A1.1 1.1 0 0 0 9.4 2H3.6A1.1 1.1 0 0 0 2.5 3.1v5.8A1.1 1.1 0 0 0 3.6 10h.4"})),
+    h("span",{class:"t",text:"Copy"}));
+}
+function metaItem(dt, dd){ return h("div",{class:"meta-item"}, h("dt",{text:dt}), h("dd",{}, dd)); }
+
+var ringColor = {fail:"var(--st-fail)",partial:"var(--st-partial)",pass:"var(--st-pass)"}[posture.tone];
+var hero = h("header",{class:"hero",id:"top"},
+  h("div",{class:"eyebrow"}, "Compliance assessment report"),
+  h("h1",{text:M.project}),
+  h("p",{class:"fw",text:M.framework_title}),
+  h("dl",{class:"meta-row"},
+    metaItem("Assessed", h("span",{text:fmtDate(M.assessed_at)})),
+    metaItem("Commit", [h("code",{class:"mono",title:M.commit,text:shortSha}), copyBtn(M.commit,"Copy full commit SHA"), M.git_dirty ? h("span",{class:"badge st-partial",text:"uncommitted changes"}) : h("span",{class:"chip",text:"clean tree"})]),
+    metaItem("Repository", h("span",{class:"mono",text:M.repo})),
+    metaItem("Catalog", h("span",{class:"mono",text:M.catalog_version}))
+  ),
+  h("div",{class:"posture"},
+    h("div",{class:"ring st-"+posture.tone}, statusIcon(posture.tone,22)),
+    h("div",{}, h("span",{class:"posture-tag",text:"Overall posture"}), h("b",{text:posture.label}), h("span",{class:"d",text:posture.text+" Posture is derived from control statuses, not from a score."}))
+  )
+);
+app.appendChild(hero);
+
+/* summary */
+function plural(n, w){ return n+" "+w+(n===1?"":"s"); }
+var topTitles = critFails.map(function(f){ return "\u201c"+f.title+"\u201d"; });
+var summary = h("section",{id:"summary"},
+  h("div",{class:"sec-head"}, h("div",{}, h("h2",{class:"sec-title",text:"Executive summary"}))),
+  h("p",{class:"summary-text"},
+    "We checked ", h("strong",{text:M.project}), " against ", h("strong",{text:plural(C.length,"GDPR control")}),
+    " at commit ", h("span",{class:"mono",text:shortSha}), ". ",
+    h("strong",{text:cStatus.fail+" fail"}), ", ", h("strong",{text:cStatus.partial+" are partly met"}), " and ",
+    h("strong",{text:cStatus.unknown+" cannot be judged"}), " from code alone; none is marked pass, because passing needs cited evidence and organizational records. ",
+    "The most urgent problems are both in security of processing: ", topTitles.join(" and "), ". ",
+    "Fixing these and adding erasure and consent recording will close most of the gap. ",
+    "Treat this as a technical readiness check; it does not replace legal advice."),
+  h("div",{class:"kpis"},
+    kpi("Controls assessed", C.length, "var(--accent)", null),
+    kpi("Fail", cStatus.fail, "var(--bar-fail)", "fail"),
+    kpi("Partial", cStatus.partial, "var(--bar-partial)", "partial"),
+    kpi("Unknown", cStatus.unknown, "var(--bar-unknown)", "unknown"),
+    kpi("Critical / high findings", critHigh.length, "var(--bar-critical)", "severity")
+  )
+);
+function kpi(label, n, color, kind){
+  var d = h("div",{class:"card kpi","data-k":kind||"all"}, h("div",{class:"n",text:String(n)}), h("div",{class:"l"}, kind && kind!=="severity" ? statusIcon(kind,14) : null, label));
+  d.style.setProperty("--kc", color);
+  return d;
+}
+app.appendChild(summary);
+
+/* breakdown charts */
+function statusChart(){
+  var total = C.length, W = 600, x = 0, gap = 2;
+  var svg = s("svg",{viewBox:"0 0 "+W+" 16",preserveAspectRatio:"none",role:"img","aria-label":"Control status breakdown: "+STATUS_ORDER.filter(function(k){return cStatus[k]}).map(function(k){return cStatus[k]+" "+STATUS_LABEL[k].toLowerCase()}).join(", ")});
+  var active = STATUS_ORDER.filter(function(k){ return cStatus[k]>0; });
+  var usable = W - gap*(active.length-1);
+  active.forEach(function(k){
+    var w = usable*cStatus[k]/total;
+    var r = s("rect",{x:x,y:0,width:w,height:16,rx:3,fill:"var(--bar-"+k+")"}, s("title",{text:STATUS_LABEL[k]+": "+cStatus[k]+" of "+total+" controls"}));
+    svg.appendChild(r); x += w + gap;
+  });
+  var list = h("ul",{class:"legend"});
+  STATUS_ORDER.forEach(function(k){
+    var n = cStatus[k];
+    var li = h("li",{}, h("button",{type:"button","aria-label":STATUS_LABEL[k]+": "+n+" controls. Filter findings by this status.",onclick:function(){ setFilter("status",k); jumpTo("findings"); }},
+      (function(){ var sw = h("span",{class:"sw"}); sw.style.background="var(--bar-"+k+")"; return sw; })(),
+      h("span",{class:"st-"+k, style:"background:none;display:grid;place-items:center"}, statusIcon(k,16)),
+      h("span",{text:STATUS_LABEL[k]}),
+      h("span",{class:"v",text:String(n)}),
+      h("span",{class:"p",text:Math.round(100*n/total)+"%"})));
+    list.appendChild(li);
+  });
+  return h("div",{class:"card chart-card"},
+    h("h3",{text:"Control status"}),
+    h("p",{class:"cap",text:C.length+" controls, by assessed status. Select a row to filter findings."}),
+    h("div",{class:"seg"}, svg), list);
+}
+function sevChart(){
+  var W=560,H=230,pl=8,pr=8,pt=26,pb=38, n=SEV_ORDER.length, bw=64, max=Math.max.apply(null,SEV_ORDER.map(function(k){return fSev[k]}))+1;
+  var svg = s("svg",{viewBox:"0 0 "+W+" "+H,role:"img","aria-label":"Findings by severity: "+SEV_ORDER.map(function(k){return fSev[k]+" "+k}).join(", ")});
+  var ih = H-pt-pb, step=(W-pl-pr)/n;
+  [0,0.5,1].forEach(function(t){ var y = pt+ih*(1-t); svg.appendChild(s("line",{x1:pl,x2:W-pr,y1:y,y2:y,stroke:"var(--border)","stroke-width":1,"stroke-dasharray":t?"2 4":"0"})); });
+  SEV_ORDER.forEach(function(k,i){
+    var cx = pl+step*i+step/2, v = fSev[k], bh = Math.max(v? ih*v/max : 0, 0), y = pt+ih-bh;
+    var g = s("g",{tabindex:"0",role:"img","aria-label":SEV_LABEL[k]+": "+v+(v===1?" finding":" findings")}, s("title",{text:SEV_LABEL[k]+": "+v+(v===1?" finding":" findings")}));
+    if (v>0){
+      g.appendChild(s("path",{d:"M"+(cx-bw/2)+" "+(pt+ih)+"V"+(y+4)+"a4 4 0 0 1 4-4h"+(bw-8)+"a4 4 0 0 1 4 4V"+(pt+ih)+"z",fill:"var(--bar-"+k+")"}));
+    } else {
+      g.appendChild(s("rect",{x:cx-bw/2,y:pt+ih-2,width:bw,height:2,rx:1,fill:"var(--border-strong)"}));
+    }
+    g.appendChild(s("text",{x:cx,y:(v?y:pt+ih)-8,"text-anchor":"middle","font-size":15,"font-weight":700,fill:"var(--text)",text:String(v)}));
+    g.appendChild(s("text",{x:cx,y:H-14,"text-anchor":"middle","font-size":12.5,"font-weight":500,fill:"var(--text-2)",text:SEV_LABEL[k]}));
+    svg.appendChild(g);
+  });
+  svg.appendChild(s("line",{x1:pl,x2:W-pr,y1:pt+ih,y2:pt+ih,stroke:"var(--border-strong)","stroke-width":1}));
+  return h("div",{class:"card chart-card sev-chart"},
+    h("h3",{text:"Risk distribution"}),
+    h("p",{class:"cap",text:F.length+" findings, by severity. Severity is the technical impact if the weakness is exploited."}),
+    svg,
+    h("p",{class:"chart-note",text:"Counts include findings for controls with an unknown status."}));
+}
+app.appendChild(h("section",{id:"breakdown"},
+  h("div",{class:"sec-head"}, h("h2",{class:"sec-title",text:"Status and risk breakdown"})),
+  h("div",{class:"chart-grid"}, statusChart(), sevChart())));
+
+/* controls table */
+var sortKey = "id", sortDir = 1, selCtrl = "";
+var tbody = h("tbody");
+var cols = [["id","ID"],["title","Control"],["reference","Reference"],["assessment","Assessed by"],["status","Status"],["severity","Severity"],["n","Findings"]];
+var thead = h("thead",{}, h("tr",{}, cols.map(function(c){
+  var th = h("th",{scope:"col","aria-sort":"none","data-k":c[0]}, h("button",{type:"button",onclick:function(){ if (sortKey===c[0]) sortDir=-sortDir; else { sortKey=c[0]; sortDir=1; } renderControls(); }}, c[1], h("span",{"aria-hidden":"true",class:"arr"})));
+  return th;
+})));
+function sortVal(c,k){
+  if (k==="status") return STATUS_ORDER.indexOf(c.status);
+  if (k==="severity") return SEV_ORDER.indexOf(c.severity);
+  if (k==="n") return findingsPerControl[c.id]||0;
+  return String(c[k]).toLowerCase();
+}
+function renderControls(){
+  var rows = C.slice().sort(function(a,b){ var x=sortVal(a,sortKey), y=sortVal(b,sortKey); return (typeof x==="string" ? x.localeCompare(y,undefined,{numeric:true}) : (x<y?-1:x>y?1:0))*sortDir; });
+  tbody.textContent = "";
+  rows.forEach(function(c){
+    var n = findingsPerControl[c.id]||0;
+    var tr = h("tr",{class:"row"+(selCtrl===c.id?" sel":""),onclick:function(ev){ if (ev.target.closest("a")) return; pickControl(c.id); }},
+      h("td",{class:"id",text:c.id}),
+      h("td",{}, h("span",{class:"t",text:c.title}), c.org_evidence_required ? h("span",{class:"org",text:"Needs organizational evidence (capped at partial)"}) : null),
+      h("td",{class:"refl"}, h("a",{class:"ref",href:c.reference_url,target:"_blank",rel:"noopener noreferrer",text:c.reference})),
+      h("td",{}, h("span",{class:"chip",text:ASSESS_LABEL[c.assessment]})),
+      h("td",{}, statusBadge(c.status)),
+      h("td",{}, sevBadge(c.severity)),
+      h("td",{}, h("button",{class:"fcount",type:"button","aria-label":"Show "+n+" findings for "+c.id,onclick:function(ev){ ev.stopPropagation(); pickControl(c.id); }}, String(n))));
+    tbody.appendChild(tr);
+  });
+  thead.querySelectorAll("th").forEach(function(th){
+    var k = th.getAttribute("data-k"), on = k===sortKey;
+    th.setAttribute("aria-sort", on ? (sortDir>0?"ascending":"descending") : "none");
+    th.querySelector(".arr").textContent = on ? (sortDir>0?" ↑":" ↓") : "";
+  });
+}
+function pickControl(id){ var next = selCtrl===id ? "" : id; setFilter("control", next); if (next) jumpTo("findings"); }
+app.appendChild(h("section",{id:"controls"},
+  h("div",{class:"sec-head"}, h("div",{}, h("h2",{class:"sec-title",text:"Control overview"}), h("p",{class:"sec-sub",text:"Select a control to filter the findings below. Select a column heading to sort."}))),
+  h("div",{class:"card table-wrap"}, h("table",{}, h("caption",{class:"sr-only",text:"GDPR controls assessed"}), thead, tbody))));
+
+/* findings */
+var q = h("input",{type:"search",id:"q",placeholder:"Search findings, files, code...","aria-label":"Search findings",autocomplete:"off",oninput:function(){ state.q = this.value.trim().toLowerCase(); renderFindings(); }});
+function sel(id,label,opts,key){
+  var s_ = h("select",{id:"f-"+id,onchange:function(){ state[key]=this.value; renderFindings(); syncControlSel(); }}, opts.map(function(o){ return h("option",{value:o[0],text:o[1]}); }));
+  return h("label",{"for":"f-"+id}, label, s_);
+}
+var state = {q:"",status:"",severity:"",control:"",provenance:""};
+var toolbar = h("div",{class:"card toolbar"},
+  h("div",{class:"tool-row"}, h("div",{class:"search"}, s("svg",{width:15,height:15,viewBox:"0 0 16 16",fill:"none",stroke:"currentColor","stroke-width":"1.7","stroke-linecap":"round"}, s("circle",{cx:7,cy:7,r:4.6}), s("path",{d:"M10.5 10.5L14 14"})), q)),
+  h("div",{class:"filters"},
+    sel("status","Status",[["","All statuses"]].concat(STATUS_ORDER.map(function(k){return [k,STATUS_LABEL[k]]})),"status"),
+    sel("severity","Severity",[["","All severities"]].concat(SEV_ORDER.map(function(k){return [k,SEV_LABEL[k]]})),"severity"),
+    sel("control","Control",[["","All controls"]].concat(C.map(function(c){return [c.id,c.id+" "+c.title]})),"control"),
+    sel("provenance","Provenance",[["","All sources"]].concat(Object.keys(PROV_LABEL).map(function(k){return [k,PROV_LABEL[k]]})),"provenance"),
+    h("div",{class:"reset-cell"}, h("button",{class:"btn",type:"button",id:"reset",onclick:function(){ q.value=""; state={q:"",status:"",severity:"",control:"",provenance:""}; ["status","severity","control","provenance"].forEach(function(k){ $("#f-"+k).value=""; }); renderFindings(); syncControlSel(); }}, "Reset"))),
+  h("div",{class:"count-row"}, h("span",{id:"count","aria-live":"polite"}),
+    h("span",{class:"no-print"}, h("button",{class:"btn btn-ghost",type:"button",onclick:function(){ toggleAll(true); }},"Expand all"), " ", h("button",{class:"btn btn-ghost",type:"button",onclick:function(){ toggleAll(false); }},"Collapse all"))));
+var flist = h("div",{class:"flist",id:"flist"});
+app.appendChild(h("section",{id:"findings"},
+  h("div",{class:"sec-head"}, h("div",{}, h("h2",{class:"sec-title",text:"Detailed findings"}), h("p",{class:"sec-sub",text:"Ordered by severity. Every cited line is from the audited commit."}))),
+  toolbar, flist));
+
+function setFilter(key, val){
+  state[key] = val; var el = $("#f-"+key); if (el) el.value = val;
+  renderFindings(); syncControlSel();
+}
+function syncControlSel(){ selCtrl = state.control; renderControls(); }
+function jumpTo(id){ var el = document.getElementById(id); if (el) el.scrollIntoView({behavior:"smooth",block:"start"}); }
+
+function codeBlock(ev){
+  var lines = ev.snippet.split("\n"), pre = h("pre",{class:"code",tabindex:"0","aria-label":"Code from "+ev.path});
+  lines.forEach(function(t,i){ pre.appendChild(h("div",{class:"ln"}, h("span",{class:"no",text:String(ev.start_line+i)}), h("span",{class:"tx",text:t}))); });
+  return h("div",{class:"ev"},
+    h("div",{class:"ev-h"}, h("span",{class:"path",text:ev.path+":"+ev.start_line+(ev.end_line!==ev.start_line?"-"+ev.end_line:"")}),
+      h("span",{class:"tool",text:ev.tool+(ev.rule_id && ev.rule_id!=="-" ? " · "+ev.rule_id : "")})), pre);
+}
+var SEV_RANK = {critical:0,high:1,medium:2,low:3,info:4};
+var sortedF = F.slice().sort(function(a,b){ return SEV_RANK[a.severity]-SEV_RANK[b.severity] || a.id.localeCompare(b.id); });
+var cards = {};
+sortedF.forEach(function(f){
+  var c = ctrlById[f.control_id];
+  var bodyId = "body-"+f.id;
+  var head = h("button",{class:"f-head",type:"button","aria-expanded":"false","aria-controls":bodyId,onclick:function(){ toggle(f.id); }},
+    h("span",{}, h("span",{class:"f-top"}, sevBadge(f.severity), statusBadge(f.status), h("span",{class:"f-id",text:f.id}), h("span",{class:"chip"}, c.id)),
+      h("span",{class:"f-title",text:f.title}),
+      h("span",{class:"f-sub",text:c.reference+" · "+c.title+(f.evidence.length? " · "+f.evidence[0].path+":"+f.evidence[0].start_line : " · no code evidence")})),
+    s("svg",{class:"chev",width:18,height:18,viewBox:"0 0 16 16",fill:"none",stroke:"currentColor","stroke-width":"1.6","stroke-linecap":"round","stroke-linejoin":"round","aria-hidden":"true"}, s("path",{d:"M4 6l4 4 4-4"})));
+  var body = h("div",{class:"f-body",id:bodyId,role:"region","aria-label":f.title},
+    h("h4",{text:"Why it matters"}), h("p",{text:f.explanation}),
+    h("h4",{text:"Evidence"}),
+    f.evidence.length ? f.evidence.map(codeBlock) : h("p",{class:"muted",text:"No code evidence. This control depends on records the organization holds."}),
+    h("h4",{text:"Recommendation"}), h("div",{class:"rec"}, h("p",{text:f.recommendation})),
+    f.missing_org_evidence.length ? [h("h4",{text:"Missing organizational evidence"}), h("ul",{class:"checklist"}, f.missing_org_evidence.map(function(t){ return h("li",{}, s("svg",{width:16,height:16,viewBox:"0 0 16 16",fill:"none",stroke:"var(--text-3)","stroke-width":"1.5","aria-hidden":"true",style:"flex:none;margin-top:3px"}, s("rect",{x:2.5,y:2.5,width:11,height:11,rx:3})), h("span",{text:t})); }))] : null,
+    h("div",{class:"chips"},
+      h("span",{class:"chip"}, "Confidence ", h("b",{text:CONF_LABEL[f.confidence]})),
+      h("span",{class:"chip"}, "Provenance ", h("b",{text:PROV_LABEL[f.provenance]})),
+      h("a",{class:"chip ref",href:c.reference_url,target:"_blank",rel:"noopener noreferrer"}, "Law text ", h("b",{text:c.reference}))));
+  var card = h("article",{class:"card finding",id:f.id,"data-id":f.id}, head, body);
+  cards[f.id] = {el:card, head:head, f:f, hay:[f.id,f.control_id,f.title,f.explanation,f.recommendation,f.provenance,f.severity,f.status].concat(f.evidence.map(function(e){ return e.path+" "+e.snippet+" "+e.rule_id+" "+e.tool; })).concat(f.missing_org_evidence).join("\n").toLowerCase()};
+});
+function toggle(id, force){
+  var c = cards[id], open = force==null ? !c.el.classList.contains("open") : force;
+  c.el.classList.toggle("open", open); c.head.setAttribute("aria-expanded", String(open));
+}
+function toggleAll(open){ Object.keys(cards).forEach(function(id){ if (!cards[id].el.hidden) toggle(id, open); }); }
+var emptyEl = h("div",{class:"card empty"}, h("b",{text:"No findings match these filters"}), "Try clearing the search or a filter.");
+function renderFindings(){
+  var n = 0;
+  flist.textContent = "";
+  sortedF.forEach(function(f){
+    var c = cards[f.id], ok =
+      (!state.status || f.status===state.status) && (!state.severity || f.severity===state.severity) &&
+      (!state.control || f.control_id===state.control) && (!state.provenance || f.provenance===state.provenance) &&
+      (!state.q || c.hay.indexOf(state.q)>=0);
+    c.el.hidden = !ok;
+    if (ok){ n++; flist.appendChild(c.el); }
+  });
+  if (!n) flist.appendChild(emptyEl);
+  $("#count").textContent = "";
+  $("#count").append("Showing ", h("strong",{text:String(n)}), " of "+F.length+" findings");
+  var active = Object.keys(state).filter(function(k){ return state[k]; }).length;
+  $("#reset").disabled = !active; $("#reset").style.opacity = active? "1" : ".5";
+}
+
+/* org evidence */
+var orgDone = 0;
+var orgProg = h("span",{class:"progress"});
+function updOrg(){ orgProg.textContent = orgDone+" of "+D.org_evidence.length+" marked as received"; }
+var orgList = h("ul",{class:"org-list"}, D.org_evidence.map(function(o,i){
+  var id = "org-"+i;
+  return h("li",{class:"org-item"},
+    h("input",{type:"checkbox",id:id,"aria-label":o.title,onchange:function(){ orgDone += this.checked?1:-1; updOrg(); }}),
+    h("div",{}, h("label",{"for":id,text:o.title}), h("p",{class:"d",text:o.description}), h("div",{class:"cs"}, o.controls.map(function(cid){ return h("span",{class:"chip mono",text:cid}); }))));
+}));
+updOrg();
+app.appendChild(h("section",{id:"org"},
+  h("div",{class:"sec-head"}, h("div",{}, h("h2",{class:"sec-title",text:"Missing organizational evidence"}), h("p",{class:"sec-sub",text:"Code cannot prove these. Provide them to move unknown controls toward a verdict. Ticks are for your own tracking and are not saved."})), orgProg),
+  h("div",{class:"card"}, orgList)));
+
+/* scope & method */
+var totalLoc = Object.keys(M.languages).reduce(function(a,k){ return a+M.languages[k]; },0);
+var langs = h("div",{class:"langs"}, Object.keys(M.languages).sort(function(a,b){ return M.languages[b]-M.languages[a]; }).map(function(k){
+  var pct = 100*M.languages[k]/totalLoc, bar = h("i"); bar.style.width = pct+"%";
+  return h("div",{class:"lang"}, h("div",{class:"r"}, h("span",{text:k.charAt(0).toUpperCase()+k.slice(1)}), h("span",{class:"muted",text:nf(M.languages[k])+" lines · "+pct.toFixed(0)+"%"})), h("div",{class:"bar"}, bar));
+}));
+function chips(a){ return a.map(function(x){ return h("span",{class:"chip",text:x}); }); }
+var SC_LABEL = {ok:"Ran",missing:"Missing",failed:"Failed",timeout:"Timed out",skipped:"Skipped"};
+var SC_TONE = {ok:"pass",missing:"partial",failed:"fail",timeout:"fail",skipped:"unknown"};
+var CONSENT_LABEL = {not_needed:"Not needed",user_approved:"User approved",declined:"Declined"};
+var scTable = h("div",{class:"card table-wrap"}, h("table",{}, h("caption",{class:"sr-only",text:"Scanners used"}),
+  h("thead",{}, h("tr",{}, ["Scanner","Version","Status","Consent","Evidence","Detail"].map(function(t){ return h("th",{scope:"col"}, h("span",{style:"display:block;padding:11px 14px",text:t})); }))),
+  h("tbody",{}, D.scanners.map(function(x){
+    return h("tr",{}, h("td",{class:"id",text:x.name}), h("td",{class:"mono",text:x.version}),
+      h("td",{}, statusBadgeCustom(SC_TONE[x.status], SC_LABEL[x.status])),
+      h("td",{text:CONSENT_LABEL[x.consent]}), h("td",{text:String(x.evidence_count)}), h("td",{class:"sc-detail",text:x.detail}));
+  }))));
+function statusBadgeCustom(tone,label){ return h("span",{class:"badge st-"+tone}, statusIcon(tone,13), label); }
+var defs = [
+  ["pass","Cited code evidence (file and line range) supports the control. Controls that need organizational evidence can never be better than partial."],
+  ["partial","Some requirements are met in code, or the control also needs records the organization holds."],
+  ["fail","Code evidence shows a requirement is not met."],
+  ["unknown","Not enough evidence either way. Missing scanners, unreadable code or missing policies end up here, never in pass."],
+  ["not_applicable","The control does not apply to this system, with the reason recorded."]
+];
+app.appendChild(h("section",{id:"scope"},
+  h("div",{class:"sec-head"}, h("h2",{class:"sec-title",text:"Scope and methodology"})),
+  h("div",{class:"two"},
+    h("div",{class:"card pad"}, h("h3",{text:"What was assessed"}), langs,
+      h("dl",{class:"kv",style:"margin-top:20px"},
+        h("dt",{text:"Frameworks"}), h("dd",{}, chips(M.frameworks)),
+        h("dt",{text:"Datastores"}), h("dd",{}, chips(M.datastores)),
+        h("dt",{text:"Repository"}), h("dd",{}, h("span",{class:"mono",text:M.repo})),
+        h("dt",{text:"Build tools"}), h("dd",{text:M.build_tools_ran ? "Ran after user consent" : "Not run"}))),
+    h("div",{class:"card pad"}, h("h3",{text:"How statuses are decided"}),
+      h("ul",{class:"defs"}, defs.map(function(d){ return h("li",{}, h("span",{}, statusBadge(d[0])), h("span",{text:d[1]})); })))),
+  h("div",{class:"rule"}, h("strong",{text:"No pass without evidence. "}), "A control can only pass when at least one cited item has a file path and line range. Not finding a problem is never treated as proof. Controls that depend on policies, contracts, vendors or people are marked unknown and listed above."),
+  h("h3",{style:"margin:28px 0 12px;font-size:15px",text:"Scanners"}), scTable));
+
+/* limitations */
+app.appendChild(h("section",{id:"limits"},
+  h("div",{class:"sec-head"}, h("h2",{class:"sec-title",text:"Assessment limitations"})),
+  h("div",{class:"card"}, h("ul",{class:"limits"}, D.limitations.map(function(t){
+    return h("li",{}, s("svg",{width:16,height:16,viewBox:"0 0 16 16",fill:"none",stroke:"currentColor","stroke-width":"1.6","stroke-linecap":"round","stroke-linejoin":"round","aria-hidden":"true"}, s("path",{d:"M8 2.2l6 10.6H2z"}), s("path",{d:"M8 6.6v2.8"}), s("circle",{cx:8,cy:11.2,r:.4,fill:"currentColor"})), h("span",{text:t}));
+  })))));
+
+/* footer */
+app.appendChild(h("footer",{},
+  h("p",{class:"disc",text:M.disclaimer}),
+  h("dl",{},
+    fitem("Skill version", M.skill_version), fitem("Catalog version", M.catalog_version),
+    fitem("Commit", M.commit), fitem("Assessed at (UTC)", M.assessed_at),
+    fitem("Working tree", M.git_dirty ? "dirty (uncommitted changes)" : "clean"),
+    fitem("Scanners", D.scanners.filter(function(x){return x.status==="ok"}).map(function(x){return x.name+" "+x.version}).join(", ")),
+    fitem("Regulation", "Regulation (EU) 2016/679")),
+  h("p",{class:"muted",style:"margin-top:18px"}, "Reference: ", h("a",{class:"ref",href:C[0].reference_url,target:"_blank",rel:"noopener noreferrer",text:C[0].reference_url}))));
+function fitem(t,v){ return h("div",{}, h("dt",{text:t}), h("dd",{class:"mono",text:v})); }
+
+/* ---------- init ---------- */
+renderControls(); renderFindings();
+/* open the most severe finding by default */
+toggle(sortedF[0].id, true);
+if (location.hash && cards[location.hash.slice(1)]){ toggle(location.hash.slice(1), true); }
+
+/* print: expand everything (CSS also forces it) */
+window.addEventListener("beforeprint", function(){ Object.keys(cards).forEach(function(id){ cards[id].wasOpen = cards[id].el.classList.contains("open"); toggle(id,true); }); });
+window.addEventListener("afterprint", function(){ Object.keys(cards).forEach(function(id){ toggle(id, !!cards[id].wasOpen); }); });
+$("#print-btn").addEventListener("click", function(){ window.print(); });
+
+/* theme */
+var root = document.documentElement, themeIc = $("#theme-ic"), themeLbl = $("#theme-lbl");
+var mq = window.matchMedia("(prefers-color-scheme: dark)");
+function currentTheme(){ return root.getAttribute("data-theme") || (mq.matches ? "dark" : "light"); }
+function paintTheme(){
+  var t = currentTheme(); themeIc.textContent = "";
+  if (t==="dark"){ themeIc.appendChild(s("circle",{cx:8,cy:8,r:2.8})); ["M8 1.5v1.6","M8 12.9v1.6","M1.5 8h1.6","M12.9 8h1.6","M3.4 3.4l1.1 1.1","M11.5 11.5l1.1 1.1","M3.4 12.6l1.1-1.1","M11.5 4.5l1.1-1.1"].forEach(function(d){ themeIc.appendChild(s("path",{d:d})); }); themeLbl.textContent = "Light"; }
+  else { themeIc.appendChild(s("path",{d:"M13.2 9.6A5.6 5.6 0 0 1 6.4 2.8a5.6 5.6 0 1 0 6.8 6.8z"})); themeLbl.textContent = "Dark"; }
+}
+try { var saved = localStorage.getItem("report-theme"); if (saved==="light"||saved==="dark") root.setAttribute("data-theme", saved); } catch(e){}
+$("#theme-btn").addEventListener("click", function(){
+  var next = currentTheme()==="dark" ? "light" : "dark"; root.setAttribute("data-theme", next);
+  try { localStorage.setItem("report-theme", next); } catch(e){} paintTheme();
+});
+mq.addEventListener && mq.addEventListener("change", paintTheme);
+paintTheme();
+
+/* scroll spy */
+var links = {}; nav.querySelectorAll("a").forEach(function(a){ links[a.getAttribute("data-s")] = a; });
+function spy(){
+  var cur = SECTIONS[0][0], y = 140;
+  SECTIONS.forEach(function(x){ var el = document.getElementById(x[0]); if (el && el.getBoundingClientRect().top <= y) cur = x[0]; });
+  if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 4) cur = SECTIONS[SECTIONS.length-1][0];
+  Object.keys(links).forEach(function(k){ links[k].setAttribute("aria-current", k===cur ? "true" : "false"); });
+  var a = links[cur]; if (a && getComputedStyle(nav).flexDirection==="row"){ var l = a.offsetLeft - 24; nav.scrollTo ? nav.scrollTo({left:l}) : 0; }
+}
+window.addEventListener("scroll", spy, {passive:true}); spy();
+})();
+</script>
+</body>
+</html>

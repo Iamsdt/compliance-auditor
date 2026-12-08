@@ -1,4 +1,5 @@
 Plan.md
-docsnode_modules/
+docs
+node_modules/
 compliance-reports/
 .superpowers/

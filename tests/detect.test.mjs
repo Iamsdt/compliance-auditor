@@ -1,0 +1,88 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { detectProject, listSourceFiles, isExcluded } from "../skills/compliance-auditor/scripts/detect.mjs";
+import { validateProfile } from "../skills/compliance-auditor/scripts/lib/schema.mjs";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const fx = (name) => path.join(here, "fixtures", name);
+const script = path.join(here, "..", "skills", "compliance-auditor", "scripts", "detect.mjs");
+
+test("detects python fastapi", () => {
+  const p = detectProject(fx("py_fastapi_app"));
+  assert.ok("python" in p.languages);
+  assert.ok(p.frameworks.includes("fastapi"));
+  assert.ok(p.datastores.includes("postgresql"));
+  assert.ok(p.packageManagers.includes("pip"));
+  assert.deepEqual(validateProfile(p), []);
+});
+
+test("detects ts express", () => {
+  const p = detectProject(fx("ts_express_app"));
+  assert.ok(p.packageManagers.includes("npm"));
+  assert.ok(p.frameworks.includes("express"));
+  assert.ok("typescript" in p.languages);
+  assert.ok(p.datastores.includes("postgresql"));
+});
+
+test("detects rust axum", () => {
+  const p = detectProject(fx("rust_axum_app"));
+  assert.ok("rust" in p.languages);
+  assert.ok(p.frameworks.includes("axum"));
+  assert.ok(p.frameworks.includes("sqlx"));
+  assert.ok(p.packageManagers.includes("cargo"));
+  assert.ok(p.datastores.includes("postgresql"));
+});
+
+test("monorepo detects both", () => {
+  const p = detectProject(fx("react_fastapi_mono"));
+  assert.ok(p.frameworks.includes("react"));
+  assert.ok(p.frameworks.includes("fastapi"));
+});
+
+test("vendored dirs ignored", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "detect-"));
+  try {
+    fs.mkdirSync(path.join(dir, "node_modules", "lib"), { recursive: true });
+    for (let i = 0; i < 500; i++) {
+      fs.writeFileSync(path.join(dir, "node_modules", "lib", `f${i}.js`), "module.exports = 1;\n".repeat(50));
+    }
+    for (let i = 0; i < 3; i++) fs.writeFileSync(path.join(dir, `m${i}.py`), "x = 1\n");
+    fs.writeFileSync(path.join(dir, "bundle.min.js"), "var a=1;");
+    const p = detectProject(dir);
+    assert.ok(!("javascript" in p.languages));
+    assert.ok("python" in p.languages);
+    assert.deepEqual(listSourceFiles(dir).sort(), ["m0.py", "m1.py", "m2.py"]);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("isExcluded and list filters", () => {
+  assert.equal(isExcluded("a/node_modules/b.js"), true);
+  assert.equal(isExcluded("target/debug/x.rs"), true);
+  assert.equal(isExcluded("src/app.min.js"), true);
+  assert.equal(isExcluded("src/app.js"), false);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "detect-"));
+  try {
+    fs.writeFileSync(path.join(dir, "big.py"), "x".repeat(1024 * 1024 + 1));
+    fs.writeFileSync(path.join(dir, "bin.py"), Buffer.from([0x78, 0, 0x79]));
+    fs.writeFileSync(path.join(dir, "ok.py"), "x = 1\n");
+    assert.deepEqual(listSourceFiles(dir), ["ok.py"]);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("detect script outputs valid json", () => {
+  const out = execFileSync("node", [script, fx("py_fastapi_app")], { encoding: "utf8" });
+  assert.deepEqual(validateProfile(JSON.parse(out)), []);
+});
+
+test("detect script exits 2 without args", () => {
+  assert.throws(() => execFileSync("node", [script], { stdio: "pipe" }), (e) => e.status === 2);
+});
