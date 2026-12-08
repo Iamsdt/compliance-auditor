@@ -4,5 +4,5 @@
 - Email logged: `logger.info("creating user %s", user.email)` in `app/main.py`.
 - No delete-account route: only `POST /users`, `GET /users/{id}`, `PATCH /users/{id}`.
 - Weak password hashing: `hashlib.md5` in `app/security.py`.
-- Hard-coded fake AWS key (`AKIAFAKEFAKEFAKE1234`, marked fake) in `app/config.py`.
+- Hard-coded fake AWS key (`AKIAJKLMNPQRSTUVWXY7`, marked fake) in `app/config.py`.
 - Detection: python, fastapi, postgresql, pip.

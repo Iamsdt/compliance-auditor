@@ -1,0 +1,4 @@
+# ast-grep project config for compliance-auditor. ruleDirs resolve relative to this file.
+# The .tsx and .js rule copies are generated from the .ts rules: node tools/gen-rules.mjs
+ruleDirs:
+  - rules

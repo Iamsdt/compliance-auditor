@@ -1,0 +1,16 @@
+# GENERATED from weak-hash.ts.yml by tools/gen-rules.mjs. Do not edit; edit the .ts rule and rerun.
+id: weak-hash-tsx
+language: tsx
+severity: warning
+message: MD5/SHA1 used via createHash (check whether it hashes passwords or other secrets)
+rule:
+  any:
+    - pattern: $M.createHash($ALG)
+    - pattern: createHash($ALG)
+constraints:
+  ALG: {regex: '(?i)^.(md5|sha1).$'}
+metadata:
+  check: weak-hash
+  category: crypto
+  compliance_tags: [gdpr-art32, soc2-cc6.1, pci-dss-8.3.2]
+  confidence: high

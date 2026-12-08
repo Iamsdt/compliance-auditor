@@ -1,0 +1,16 @@
+id: pii-log-rs
+language: rust
+severity: warning
+message: PII-named value inside a log/tracing/print macro (macro bodies are token trees; heuristic)
+rule:
+  kind: macro_invocation
+  regex: '^(log::|tracing::)?(trace|debug|info|warn|error|println|eprintln)!'
+  has:
+    kind: identifier
+    regex: '(?i)^(email|e_?mail|phone(_number)?|mobile|date_of_birth|dob|birth_?date|ssn|aadhaar|aadhar|pan(_number)?)$'
+    stopBy: end
+metadata:
+  check: pii-log
+  category: logging_errors
+  compliance_tags: [gdpr-art5-1c, gdpr-art32, soc2-cc7.2]
+  confidence: low

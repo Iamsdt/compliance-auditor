@@ -86,3 +86,28 @@ test("detect script outputs valid json", () => {
 test("detect script exits 2 without args", () => {
   assert.throws(() => execFileSync("node", [script], { stdio: "pipe" }), (e) => e.status === 2);
 });
+
+test("inherited property names do not leak into the profile", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "detect-"));
+  try {
+    fs.writeFileSync(path.join(dir, "constructor"), "x\n");
+    fs.writeFileSync(path.join(dir, "toString"), "x\n");
+    fs.writeFileSync(path.join(dir, "requirements.txt"), "constructor\ntoString==1\n");
+    const p = detectProject(dir);
+    assert.deepEqual(validateProfile(p), []);
+    const out = execFileSync("node", [script, dir], { encoding: "utf8" });
+    assert.deepEqual(validateProfile(JSON.parse(out)), []);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("BOM package.json is parsed", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "detect-"));
+  try {
+    fs.writeFileSync(path.join(dir, "package.json"), '﻿{"dependencies":{"react":"^18"}}');
+    assert.ok(detectProject(dir).frameworks.includes("react"));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

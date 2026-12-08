@@ -1,0 +1,6 @@
+# Rule tests for the skill's ast-grep rules.
+# Run: npx --yes -p @ast-grep/cli@0.51.3 ast-grep test -c tests/ast-grep/sgconfig.yml --skip-snapshot-tests
+ruleDirs:
+  - ../../skills/compliance-auditor/assets/ast-grep/rules
+testConfigs:
+  - testDir: rule-tests

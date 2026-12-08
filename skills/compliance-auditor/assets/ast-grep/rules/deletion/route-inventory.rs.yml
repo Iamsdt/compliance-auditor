@@ -1,0 +1,15 @@
+id: route-inventory-rs
+language: rust
+severity: hint
+message: HTTP route
+rule:
+  any:
+    - pattern: $R.route($P, $H)
+    - kind: attribute_item
+      regex: '^#\[(get|post|put|patch|delete)\("'
+constraints:
+  P: {kind: string_literal}
+metadata:
+  check: route-inventory
+  category: data_subject_rights
+  compliance_tags: [gdpr-art17]

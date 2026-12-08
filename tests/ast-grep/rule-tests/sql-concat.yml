@@ -1,0 +1,39 @@
+id: sql-concat-py
+valid:
+  - "db.execute('SELECT * FROM users WHERE id = %s', (uid,))"
+  - "db.execute(text('SELECT 1'))"
+  - "parser.query('a' + b)"
+invalid:
+  - "db.execute(f'SELECT * FROM users WHERE name = {name}')"
+  - "cur.execute('SELECT * FROM users WHERE id = %s' % uid)"
+  - "cur.execute('DELETE FROM users WHERE id = ' + uid, ())"
+  - "conn.execute('SELECT * FROM t WHERE a = {}'.format(a))"
+---
+id: sql-concat-ts
+valid:
+  - "pool.query('SELECT id FROM users WHERE email = $1', [email])"
+  - "url.query('a' + b)"
+invalid:
+  - "pool.query(\"SELECT id FROM users WHERE email = '\" + email + \"'\")"
+  - "db.query(`SELECT * FROM users WHERE id = ${id}`)"
+  - "prisma.$queryRawUnsafe(`DELETE FROM users WHERE id = ${id}`)"
+---
+id: sql-concat-tsx
+valid:
+  - "db.query('SELECT 1')"
+invalid:
+  - "db.query(`SELECT * FROM t WHERE id = ${id}`)"
+---
+id: sql-concat-js
+valid:
+  - "db.query('SELECT 1', [])"
+invalid:
+  - "db.query('SELECT * FROM t WHERE id = ' + id)"
+---
+id: sql-concat-rs
+valid:
+  - "fn f() { let s = format!(\"deleted user {}\", id); }"
+  - "fn f() { let q = \"SELECT 1\"; }"
+invalid:
+  - "fn f() { let query = format!(\"SELECT email FROM users WHERE name = '{}'\", name); }"
+  - "fn f() { sqlx::query(&format!(\"DELETE FROM users WHERE id = {}\", id)); }"

@@ -1,0 +1,49 @@
+id: delete-route-py
+valid:
+  - |
+    @app.delete("/posts/{pid}")
+    def f(): pass
+  - |
+    @app.get("/users/{uid}")
+    def f(): pass
+invalid:
+  - |
+    @router.delete("/users/{uid}")
+    def f(): pass
+  - |
+    @app.delete("/me", status_code=204)
+    def f(): pass
+  - |
+    @bp.route("/account/<id>", methods=["DELETE"])
+    def f(): pass
+---
+id: delete-route-ts
+valid:
+  - "app.delete('/posts/:id', handler)"
+  - "map.delete('user')"
+invalid:
+  - "router.delete('/users/:id', handler)"
+  - "app.delete('/account', auth, handler)"
+---
+id: delete-route-tsx
+valid:
+  - "cache.delete('/users')"
+invalid:
+  - "app.delete('/users/:id', h)"
+---
+id: delete-route-js
+valid:
+  - "set.delete(user)"
+invalid:
+  - "router.delete('/me', h)"
+---
+id: delete-route-rs
+valid:
+  - "fn f() { Router::new().route(\"/users/:id\", get(show)); }"
+  - "fn f() { Router::new().route(\"/posts/:id\", delete(remove)); }"
+invalid:
+  - "fn f() { Router::new().route(\"/users/:id\", get(show).delete(remove)); }"
+  - "fn f() { Router::new().route(\"/account\", delete(remove)); }"
+  - |
+    #[delete("/users/{id}")]
+    async fn remove() {}

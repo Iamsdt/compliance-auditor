@@ -46,10 +46,22 @@ test("valid objects produce no errors", () => {
     name: "semgrep", version: null, status: "ok", detail: "", evidenceCount: 0, consent: "not_needed",
   }), []);
   assert.deepEqual(validateFinding({
-    id: "F1", framework: "gdpr", controlId: "C1", severity: "low", status: "pass", evidence: [loc],
+    id: "F1", framework: "gdpr", controlId: "C1", title: "t", severity: "low", status: "pass", evidence: [loc],
     evidenceIds: ["EV-0123456789"], explanation: "e", recommendation: "r", confidence: "high",
     provenance: "scanner", missingOrgEvidence: [],
   }), []);
+});
+
+test("finding requires a string title", () => {
+  const f = {
+    id: "F1", framework: "gdpr", controlId: "C1", title: "MD5 password hash", severity: "low", status: "fail",
+    evidence: [loc], evidenceIds: [], explanation: "e", recommendation: "r", confidence: "high",
+    provenance: "scanner", missingOrgEvidence: [],
+  };
+  assert.deepEqual(validateFinding(f), []);
+  const { title, ...noTitle } = f;
+  assert.ok(validateFinding(noTitle).some((e) => e.startsWith("$.title")));
+  assert.ok(validateFinding({ ...f, title: 3 }).some((e) => e.startsWith("$.title")));
 });
 
 test("unknown keys rejected", () => {
@@ -116,5 +128,17 @@ test("resolveInRoot rejects dangling symlink pointing outside", () => {
   assert.throws(() => resolveInRoot(root, "dangling"), /outside/);
   assert.throws(() => resolveInRoot(root, "dangling/x"), /outside/);
   assert.ok(resolveInRoot(root, "okdangle").endsWith("inside-missing"));
+  fs.rmSync(base, { recursive: true });
+});
+
+test("resolveInRoot rejects dangling link reached through an escaping parent symlink", () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), "ca-"));
+  const root = path.join(base, "root");
+  const out = path.join(base, "OUT");
+  fs.mkdirSync(root);
+  fs.mkdirSync(path.join(out, "d"), { recursive: true });
+  fs.symlinkSync(path.join(out, "d"), path.join(root, "link"));
+  fs.symlinkSync("../zzz", path.join(out, "d", "dang"));
+  assert.throws(() => resolveInRoot(root, "link/dang"), /outside/);
   fs.rmSync(base, { recursive: true });
 });

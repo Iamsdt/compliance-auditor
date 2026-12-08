@@ -1,0 +1,18 @@
+id: pii-log-py
+language: python
+severity: warning
+message: PII-named value passed to a logging call
+rule:
+  pattern: $L.$M($$$A)
+  has:
+    stopBy: end
+    any: [{kind: attribute}, {kind: identifier}]
+    regex: '(?i)(^|\.)(email|e_?mail|phone(_number)?|mobile|date_of_birth|dob|birth_?date|ssn|aadhaar|aadhar|pan_number)$'
+    inside: {kind: argument_list, stopBy: end}
+constraints:
+  L: {regex: '(?i)^((self|cls|app|current_app)\.)?(logger|logging|log|_log|_logger)$'}
+  M: {regex: '^(debug|info|warning|warn|error|exception|critical|log)$'}
+metadata:
+  check: pii-log
+  category: logging_errors
+  compliance_tags: [gdpr-art5-1c, gdpr-art32, soc2-cc7.2]

@@ -1,0 +1,21 @@
+id: sql-concat-py
+language: python
+severity: error
+message: SQL built by string formatting or concatenation; use bound parameters
+rule:
+  any:
+    - pattern: $DB.$M($Q)
+    - pattern: $DB.$M($Q, $$$)
+constraints:
+  M: {regex: '^(execute|executemany|executescript|exec_driver_sql|raw|text|read_sql|query)$'}
+  Q:
+    regex: '(?is)\b(select\b.*\bfrom|insert\s+into|update\b.*\bset|delete\s+from|create\s+table|drop\s+table|where)\b'
+    any:
+      - kind: binary_operator
+      - pattern: $S.format($$$)
+      - all: [{kind: string}, {has: {kind: interpolation}}]
+metadata:
+  check: sql-concat
+  category: database_access
+  compliance_tags: [gdpr-art32, soc2-cc6.1, owasp-a03]
+  confidence: high

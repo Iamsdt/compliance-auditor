@@ -1,0 +1,39 @@
+id: pii-log-py
+valid:
+  - "logger.info('ok')"
+  - "logger.info('user %s', user.id)"
+  - "send_email(user.email)"
+invalid:
+  - "logger.info('creating user %s', user.email)"
+  - "logging.warning(f'login {email}')"
+  - "self.logger.debug('dob %s', profile.date_of_birth)"
+---
+id: pii-log-ts
+valid:
+  - "console.log('ok')"
+  - "mailer.send(user.email)"
+invalid:
+  - "console.log(user.email)"
+  - "logger.info(`login ${user.phone}`)"
+  - "logger.info({ email: user.email })"
+---
+id: pii-log-tsx
+valid:
+  - "console.log(user.id)"
+invalid:
+  - "console.warn(user.email)"
+---
+id: pii-log-js
+valid:
+  - "console.log(user.id)"
+invalid:
+  - "console.error('bad', email)"
+---
+id: pii-log-rs
+valid:
+  - "fn f() { log::info!(\"ok {}\", user.id); }"
+  - "fn f() { send(user.email); }"
+invalid:
+  - "fn f() { log::info!(\"login {}\", user.email); }"
+  - "fn f() { tracing::info!(email = %user.email, \"login\"); }"
+  - "fn f() { println!(\"{}\", phone); }"

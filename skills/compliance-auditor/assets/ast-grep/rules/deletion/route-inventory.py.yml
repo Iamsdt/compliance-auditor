@@ -1,0 +1,15 @@
+id: route-inventory-py
+language: python
+severity: hint
+message: HTTP route $M $P
+rule:
+  any:
+    - pattern: "@$R.$M($P)"
+    - pattern: "@$R.$M($P, $$$)"
+constraints:
+  M: {regex: '^(get|post|put|patch|delete|route|api_route)$'}
+  P: {kind: string}
+metadata:
+  check: route-inventory
+  category: data_subject_rights
+  compliance_tags: [gdpr-art17]

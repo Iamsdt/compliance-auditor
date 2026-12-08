@@ -1,0 +1,15 @@
+# GENERATED from route-inventory.ts.yml by tools/gen-rules.mjs. Do not edit; edit the .ts rule and rerun.
+id: route-inventory-tsx
+language: tsx
+severity: hint
+message: HTTP route $M $P
+rule:
+  pattern: $R.$M($P, $$$H)
+constraints:
+  R: {regex: '(?i)^(router|app|server|api|routes?|fastify)$'}
+  M: {regex: '^(get|post|put|patch|delete|all)$'}
+  P: {any: [{kind: string}, {kind: template_string}]}
+metadata:
+  check: route-inventory
+  category: data_subject_rights
+  compliance_tags: [gdpr-art17]

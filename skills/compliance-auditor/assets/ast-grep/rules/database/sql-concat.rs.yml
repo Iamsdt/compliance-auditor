@@ -1,0 +1,12 @@
+id: sql-concat-rs
+language: rust
+severity: error
+message: SQL text built with format!; use bind parameters (heuristic, not tied to the query call)
+rule:
+  kind: macro_invocation
+  regex: '(?is)^format!.*\b(select\b.*\bfrom|insert\s+into|update\b.*\bset|delete\s+from)\b'
+metadata:
+  check: sql-concat
+  category: database_access
+  compliance_tags: [gdpr-art32, soc2-cc6.1, owasp-a03]
+  confidence: low

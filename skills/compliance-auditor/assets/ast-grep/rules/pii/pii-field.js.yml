@@ -1,0 +1,15 @@
+# Hand-written (not generated): JavaScript has no public_field_definition / property_signature.
+id: pii-field-js
+language: javascript
+severity: info
+message: PII-looking field
+rule:
+  any:
+    - kind: field_definition
+      has: {field: property, regex: '(?i)^(email|e_?mail|phone(_?number)?|mobile|date_?of_?birth|dob|birth_?date|ssn|aadhaar|aadhar|pan(_?number)?)$'}
+    - kind: string
+      regex: '(?is)^.\s*create\s+table\b.*\b(email|e_?mail|phone(_number)?|mobile|date_of_birth|dob|birth_?date|ssn|aadhaar|aadhar|pan_number)\b'
+metadata:
+  check: pii-field
+  category: personal_data_inventory
+  compliance_tags: [gdpr-art30, dpdp-s8, ccpa-1798.100]

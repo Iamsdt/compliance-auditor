@@ -1,0 +1,18 @@
+id: weak-hash-py
+language: python
+severity: warning
+message: MD5/SHA1 used (check whether it hashes passwords or other secrets)
+rule:
+  any:
+    - pattern: hashlib.md5($$$)
+    - pattern: hashlib.sha1($$$)
+    - all:
+        - pattern: hashlib.new($ALG, $$$)
+        - has: {kind: string, regex: '(?i)^.?(md5|sha1)', stopBy: end}
+    - kind: import_from_statement
+      regex: '^from\s+hashlib\s+import\b[\s\S]*\b(md5|sha1)\b'
+metadata:
+  check: weak-hash
+  category: crypto
+  compliance_tags: [gdpr-art32, soc2-cc6.1, pci-dss-8.3.2]
+  confidence: high

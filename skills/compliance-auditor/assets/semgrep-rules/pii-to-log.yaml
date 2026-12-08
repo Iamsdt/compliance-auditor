@@ -1,0 +1,58 @@
+# Optional Semgrep upgrade for the pii-log check: intra-procedural taint from a PII-named
+# attribute or variable to a logging call. Used only when Semgrep is available.
+rules:
+  - id: pii-to-log-py
+    languages: [python]
+    mode: taint
+    severity: WARNING
+    message: PII-named value reaches a logging call
+    pattern-sources:
+      - patterns:
+          - pattern-either:
+              - pattern: $OBJ.$FIELD
+              - pattern: $FIELD
+          - metavariable-regex:
+              metavariable: $FIELD
+              regex: (?i)^(email|e_?mail|phone(_number)?|mobile|date_of_birth|dob|birth_?date|ssn|aadhaar|aadhar|pan_number)$
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $LOG.$METHOD(...)
+          - metavariable-regex:
+              metavariable: $LOG
+              regex: (?i)^((self|cls|app|current_app)\.)?(logger|logging|log|_log|_logger)$
+          - metavariable-regex:
+              metavariable: $METHOD
+              regex: ^(debug|info|warning|warn|error|exception|critical|log)$
+    metadata:
+      check: pii-log
+      category: logging_errors
+      compliance_tags: [gdpr-art5-1c, gdpr-art32, soc2-cc7.2]
+      confidence: high
+  - id: pii-to-log-js
+    languages: [javascript, typescript]
+    mode: taint
+    severity: WARNING
+    message: PII-named value reaches a logging call
+    pattern-sources:
+      - patterns:
+          - pattern-either:
+              - pattern: $OBJ.$FIELD
+              - pattern: $FIELD
+          - metavariable-regex:
+              metavariable: $FIELD
+              regex: (?i)^(email|e_?mail|phone(_?number)?|mobile|date_?of_?birth|dob|birth_?date|ssn|aadhaar|aadhar|pan(_?number)?)$
+    pattern-sinks:
+      - patterns:
+          - pattern: $LOG.$METHOD(...)
+          - metavariable-regex:
+              metavariable: $LOG
+              regex: (?i)^(this\.)?(console|logger|log|_logger)$
+          - metavariable-regex:
+              metavariable: $METHOD
+              regex: ^(log|debug|info|warn|error|trace|fatal)$
+    metadata:
+      check: pii-log
+      category: logging_errors
+      compliance_tags: [gdpr-art5-1c, gdpr-art32, soc2-cc7.2]
+      confidence: high

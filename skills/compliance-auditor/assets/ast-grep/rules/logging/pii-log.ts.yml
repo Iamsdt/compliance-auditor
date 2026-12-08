@@ -1,0 +1,18 @@
+id: pii-log-ts
+language: typescript
+severity: warning
+message: PII-named value passed to a logging call
+rule:
+  pattern: $L.$M($$$A)
+  has:
+    stopBy: end
+    any: [{kind: member_expression}, {kind: identifier}, {kind: shorthand_property_identifier}]
+    regex: '(?i)(^|\.)(email|e_?mail|phone(_?number)?|mobile|date_?of_?birth|dob|birth_?date|ssn|aadhaar|aadhar|pan(_?number)?)$'
+    inside: {kind: arguments, stopBy: end}
+constraints:
+  L: {regex: '(?i)^(this\.)?(console|logger|log|_logger)$'}
+  M: {regex: '^(log|debug|info|warn|error|trace|fatal)$'}
+metadata:
+  check: pii-log
+  category: logging_errors
+  compliance_tags: [gdpr-art5-1c, gdpr-art32, soc2-cc7.2]

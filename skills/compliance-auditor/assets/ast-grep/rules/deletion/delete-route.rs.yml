@@ -1,0 +1,19 @@
+id: delete-route-rs
+language: rust
+severity: info
+message: DELETE route on a user/account resource (evidence of erasure capability)
+rule:
+  any:
+    - all:
+        - pattern: $R.route($P, $H)
+        - has:
+            stopBy: end
+            any: [{pattern: delete($$$)}, {pattern: $X.delete($$$)}]
+    - kind: attribute_item
+      regex: '(?i)^#\[delete\("[^"]*(user|account|member|customer|profile|/me\b)'
+constraints:
+  P: {regex: '(?i)(user|account|member|customer|profile|/me\b)'}
+metadata:
+  check: delete-route
+  category: data_subject_rights
+  compliance_tags: [gdpr-art17, dpdp-s12, ccpa-1798.105]

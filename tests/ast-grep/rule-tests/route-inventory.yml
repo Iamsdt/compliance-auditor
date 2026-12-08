@@ -1,0 +1,42 @@
+id: route-inventory-py
+valid:
+  - |
+    @pytest.fixture
+    def f(): pass
+  - "app.get(x)"
+invalid:
+  - |
+    @app.post("/users")
+    def f(): pass
+  - |
+    @router.get("/users/{uid}", response_model=User)
+    def f(): pass
+---
+id: route-inventory-ts
+valid:
+  - "map.get('x')"
+  - "app.use(express.json())"
+invalid:
+  - "app.post('/login', async (req, res) => {})"
+  - "router.get(`/users/:id`, h)"
+---
+id: route-inventory-tsx
+valid:
+  - "params.get('q')"
+invalid:
+  - "app.get('/', h)"
+---
+id: route-inventory-js
+valid:
+  - "headers.get('x')"
+invalid:
+  - "router.put('/users/:id', h)"
+---
+id: route-inventory-rs
+valid:
+  - "fn f() { let v = map.get(\"x\"); }"
+invalid:
+  - "fn f() { let app = Router::new().route(\"/\", get(|| async { \"ok\" })); }"
+  - |
+    #[get("/users/{id}")]
+    async fn show() {}

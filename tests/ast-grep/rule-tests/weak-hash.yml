@@ -1,0 +1,39 @@
+id: weak-hash-py
+valid:
+  - "hashlib.sha256(data).hexdigest()"
+  - "hashlib.new('sha256', data)"
+  - "md5sum = 1"
+invalid:
+  - "hashlib.md5(password.encode()).hexdigest()"
+  - "hashlib.sha1(data)"
+  - "hashlib.new('md5', data)"
+  - "from hashlib import md5"
+---
+id: weak-hash-ts
+valid:
+  - "crypto.createHash('sha256').update(x)"
+  - "const md5 = 1;"
+invalid:
+  - "crypto.createHash('md5').update(pw)"
+  - "createHash(\"sha1\")"
+---
+id: weak-hash-tsx
+valid:
+  - "crypto.createHash('sha256')"
+invalid:
+  - "crypto.createHash('md5')"
+---
+id: weak-hash-js
+valid:
+  - "crypto.createHash('sha512')"
+invalid:
+  - "require('crypto').createHash('SHA1')"
+---
+id: weak-hash-rs
+valid:
+  - "let d = Sha256::new();"
+  - "use sha2::Sha256;"
+invalid:
+  - "let d = md5::compute(b\"x\");"
+  - "let h = Sha1::new();"
+  - "use md5::Md5;"

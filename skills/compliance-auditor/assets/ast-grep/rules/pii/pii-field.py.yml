@@ -1,0 +1,21 @@
+id: pii-field-py
+language: python
+severity: info
+message: PII-looking model field
+rule:
+  any:
+    - all:
+        - any:
+            - pattern: $F = Column($$$)
+            - pattern: $F = mapped_column($$$)
+            - pattern: "$F: $T"
+            - pattern: "$F: $T = $V"
+        - inside: {kind: class_definition, stopBy: end}
+    - kind: string
+      regex: '(?is)^.{0,3}\s*create\s+table\b.*\b(email|e_?mail|phone(_number)?|mobile|date_of_birth|dob|birth_?date|ssn|aadhaar|aadhar|pan_number)\b'
+constraints:
+  F: {regex: '(?i)^(email|e_?mail|phone(_number)?|mobile|date_of_birth|dob|birth_?date|ssn|aadhaar|aadhar|pan|pan_number)$'}
+metadata:
+  check: pii-field
+  category: personal_data_inventory
+  compliance_tags: [gdpr-art30, dpdp-s8, ccpa-1798.100]

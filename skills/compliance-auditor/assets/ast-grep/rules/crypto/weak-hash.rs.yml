@@ -1,0 +1,15 @@
+id: weak-hash-rs
+language: rust
+severity: warning
+message: md5/sha1 crate used (check whether it hashes passwords or other secrets)
+rule:
+  any:
+    - pattern: md5::compute($$$)
+    - pattern: Md5::new()
+    - pattern: Sha1::new()
+    - kind: use_declaration
+      regex: '\b(md5|sha1|md-5)\b'
+metadata:
+  check: weak-hash
+  category: crypto
+  compliance_tags: [gdpr-art32, soc2-cc6.1, pci-dss-8.3.2]

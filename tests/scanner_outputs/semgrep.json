@@ -1,0 +1,40 @@
+{
+  "version": "1.188.0",
+  "results": [
+    {
+      "check_id": "skills.compliance-auditor.assets.semgrep-rules.pii-to-log-py",
+      "path": "/src/app/main.py",
+      "start": { "line": 21, "col": 5, "offset": 397 },
+      "end": { "line": 21, "col": 52, "offset": 444 },
+      "extra": {
+        "message": "PII-named value reaches a logging call",
+        "metadata": {
+          "check": "pii-log",
+          "category": "logging_errors",
+          "compliance_tags": ["gdpr-art5-1c", "gdpr-art32", "soc2-cc7.2"],
+          "confidence": "high"
+        },
+        "severity": "WARNING",
+        "fingerprint": "requires login",
+        "lines": "requires login",
+        "validation_state": "NO_VALIDATOR",
+        "engine_kind": "OSS"
+      }
+    },
+    {
+      "check_id": "skills.compliance-auditor.assets.semgrep-rules.no-metadata",
+      "path": "/src/app/main.py",
+      "start": { "line": 9, "col": 1, "offset": 120 },
+      "end": { "line": 9, "col": 16, "offset": 135 },
+      "extra": {
+        "message": "rule without check metadata",
+        "metadata": {},
+        "severity": "INFO",
+        "lines": "requires login"
+      }
+    }
+  ],
+  "errors": [],
+  "paths": { "scanned": ["/src/app/main.py"] },
+  "skipped_rules": []
+}

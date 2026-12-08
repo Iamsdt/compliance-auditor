@@ -1,0 +1,14 @@
+# GENERATED from delete-route.ts.yml by tools/gen-rules.mjs. Do not edit; edit the .ts rule and rerun.
+id: delete-route-js
+language: javascript
+severity: info
+message: DELETE route on a user/account resource (evidence of erasure capability)
+rule:
+  pattern: $R.delete($P, $$$H)
+constraints:
+  R: {regex: '(?i)^(router|app|server|api|routes?|fastify)$'}
+  P: {regex: '(?i)(user|account|member|customer|profile|/me\b)'}
+metadata:
+  check: delete-route
+  category: data_subject_rights
+  compliance_tags: [gdpr-art17, dpdp-s12, ccpa-1798.105]

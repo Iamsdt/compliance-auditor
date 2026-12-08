@@ -1,0 +1,17 @@
+id: delete-route-py
+language: python
+severity: info
+message: DELETE route on a user/account resource (evidence of erasure capability)
+rule:
+  any:
+    - pattern: "@$R.delete($P)"
+    - pattern: "@$R.delete($P, $$$)"
+    - all:
+        - pattern: "@$R.route($P, $$$)"
+        - has: {kind: string, regex: '^.DELETE.$', stopBy: end}
+constraints:
+  P: {regex: '(?i)(user|account|member|customer|profile|/me\b)'}
+metadata:
+  check: delete-route
+  category: data_subject_rights
+  compliance_tags: [gdpr-art17, dpdp-s12, ccpa-1798.105]

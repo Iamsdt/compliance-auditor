@@ -1,0 +1,20 @@
+id: sql-concat-ts
+language: typescript
+severity: error
+message: SQL built by template literal or concatenation; use bound parameters
+rule:
+  any:
+    - pattern: $DB.$M($Q)
+    - pattern: $DB.$M($Q, $$$)
+constraints:
+  M: {regex: '^(query|execute|raw|exec|prepare|\$queryRawUnsafe|\$executeRawUnsafe)$'}
+  Q:
+    regex: '(?is)\b(select\b.*\bfrom|insert\s+into|update\b.*\bset|delete\s+from|create\s+table|drop\s+table|where)\b'
+    any:
+      - kind: binary_expression
+      - all: [{kind: template_string}, {has: {kind: template_substitution}}]
+metadata:
+  check: sql-concat
+  category: database_access
+  compliance_tags: [gdpr-art32, soc2-cc6.1, owasp-a03]
+  confidence: high

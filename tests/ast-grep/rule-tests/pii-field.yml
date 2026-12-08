@@ -1,0 +1,48 @@
+id: pii-field-py
+valid:
+  - |
+    class User(Base):
+        name = Column(String)
+        nickname: str
+  - "email = get_email()"
+invalid:
+  - |
+    class User(Base):
+        email = Column(String, unique=True)
+  - |
+    class UserIn(BaseModel):
+        date_of_birth: str
+  - |
+    class User(Base):
+        phone: Mapped[str] = mapped_column(String)
+---
+id: pii-field-ts
+valid:
+  - "class User { name: string; }"
+  - "const email = 'a@b.c';"
+  - "pool.query('CREATE TABLE posts (id SERIAL, title TEXT)')"
+invalid:
+  - "class User { email: string; }"
+  - "interface Customer { phoneNumber?: string }"
+  - "pool.query(\"CREATE TABLE IF NOT EXISTS users (id SERIAL PRIMARY KEY, email TEXT UNIQUE)\")"
+---
+id: pii-field-tsx
+valid:
+  - "type P = { name: string };"
+invalid:
+  - "interface Props { email: string }"
+---
+id: pii-field-js
+valid:
+  - "class User { name = ''; }"
+invalid:
+  - "class User { email = ''; }"
+  - "db.exec('CREATE TABLE users (id INTEGER, phone TEXT)')"
+---
+id: pii-field-rs
+valid:
+  - "struct User { name: String }"
+  - "let email = x;"
+invalid:
+  - "struct User { email: String, age: u8 }"
+  - "pub struct Customer { pub phone_number: String }"

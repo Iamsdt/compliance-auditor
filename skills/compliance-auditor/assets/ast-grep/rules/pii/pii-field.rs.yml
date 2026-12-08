@@ -1,0 +1,11 @@
+id: pii-field-rs
+language: rust
+severity: info
+message: PII-looking struct field
+rule:
+  kind: field_declaration
+  has: {field: name, regex: '(?i)^(email|e_?mail|phone(_number)?|mobile|date_of_birth|dob|birth_?date|ssn|aadhaar|aadhar|pan(_number)?)$'}
+metadata:
+  check: pii-field
+  category: personal_data_inventory
+  compliance_tags: [gdpr-art30, dpdp-s8, ccpa-1798.100]

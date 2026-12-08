@@ -24,7 +24,7 @@ export function resolveInRoot(root, rel) {
       break;
     } catch {
       // Dangling symlink: follow its target by hand and check that instead.
-      target = path.resolve(path.dirname(existing), fs.readlinkSync(existing), ...tail);
+      target = path.resolve(fs.realpathSync(path.dirname(existing)), fs.readlinkSync(existing), ...tail);
     }
   }
   if (real !== realRoot && !real.startsWith(realRoot + path.sep)) {

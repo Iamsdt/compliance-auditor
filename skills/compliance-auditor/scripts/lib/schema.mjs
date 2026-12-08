@@ -72,10 +72,12 @@ const scannerRunShape = shape({
   evidenceCount: int, consent: oneOf(CONSENT),
 });
 const findingShape = shape({
-  id: str, framework: str, controlId: str, severity: oneOf(SEVERITY), status: oneOf(STATUS),
+  id: str, framework: str, controlId: str, title: str, severity: oneOf(SEVERITY), status: oneOf(STATUS),
   evidence: arrayOf(checkLocation), evidenceIds: arrayOf(str), explanation: str, recommendation: str,
   confidence: oneOf(CONFIDENCE), provenance: oneOf(PROVENANCE), missingOrgEvidence: arrayOf(str),
 });
+
+export { isObj, bool, oneOf, arrayOf, shape };
 
 const validator = (check) => (obj) => {
   const errors = [];

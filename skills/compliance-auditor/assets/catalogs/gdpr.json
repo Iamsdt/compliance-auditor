@@ -1,0 +1,226 @@
+{
+  "framework": "gdpr",
+  "title": "General Data Protection Regulation (EU) 2016/679",
+  "version": "gdpr-2026.12",
+  "controls": [
+    {
+      "id": "GDPR-5.1e",
+      "title": "Storage limitation and retention",
+      "reference": "Art. 5(1)(e)",
+      "referenceUrl": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+      "summary": "Personal data may be kept in identifiable form only as long as needed for the purpose it was collected for. Code should have a way to expire, archive or delete old personal data.",
+      "evidenceCategories": [
+        "retention",
+        "personal_data_inventory",
+        "database_access"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "Is there a scheduled job, TTL, cron task or database policy that deletes or anonymizes old personal data (users, sessions, logs, uploads)?",
+        "Do tables or models holding personal data have timestamps or expiry fields (created_at, expires_at, deleted_at) that a retention rule could use?",
+        "Are soft-deleted records ever purged for good, or do they stay forever?",
+        "Are backups, exports or log files containing personal data given a retention limit?"
+      ],
+      "rules": [],
+      "remediation": "Define a retention period per data category, add a scheduled purge or anonymization job, store timestamps needed to apply it, and document the periods in the records of processing.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "GDPR-6",
+      "title": "Lawful basis for processing",
+      "reference": "Art. 6(1)",
+      "referenceUrl": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+      "summary": "Every processing activity needs a lawful basis such as consent, contract or legitimate interest. This is a decision made by the organization and cannot be proven from code alone.",
+      "evidenceCategories": [
+        "personal_data_inventory"
+      ],
+      "assessment": "organizational",
+      "orgEvidenceRequired": true,
+      "agentQuestions": [],
+      "rules": [],
+      "remediation": "For each processing purpose, record the lawful basis and the reasoning (for example in the records of processing or a legitimate-interest assessment), and keep it available for review.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "GDPR-7",
+      "title": "Conditions for consent",
+      "reference": "Art. 7(1), 7(3)",
+      "referenceUrl": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+      "summary": "Where consent is the lawful basis, the controller must be able to show that the person consented, and withdrawing consent must be as easy as giving it.",
+      "evidenceCategories": [
+        "consent",
+        "personal_data_inventory",
+        "data_subject_rights"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "Does the code store a consent record per user and purpose, with a timestamp and the policy or banner version shown?",
+        "Is there an endpoint or UI action to withdraw consent, and does it stop the related processing (marketing, analytics, tracking)?",
+        "Are optional trackers or analytics scripts loaded only after consent is given?",
+        "Is consent separate for each purpose, or bundled into one checkbox or terms acceptance?"
+      ],
+      "rules": [],
+      "remediation": "Store consent events (user, purpose, timestamp, version, withdrawal time), gate non-essential processing on them, and offer a withdrawal action that is as simple as the opt-in.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "GDPR-15",
+      "title": "Right of access and data export",
+      "reference": "Art. 15",
+      "referenceUrl": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+      "summary": "People can ask for a copy of the personal data held about them. The system should be able to collect and export that data for one person.",
+      "evidenceCategories": [
+        "data_subject_rights",
+        "personal_data_inventory",
+        "database_access"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "Is there an endpoint, admin command or script that exports all data held about one user?",
+        "Does the export cover every table, store and file location that holds that user's personal data, not just the main user table?",
+        "Is the export restricted to the authenticated data subject (or an authorized admin), and delivered in a structured, readable format such as JSON or CSV?"
+      ],
+      "rules": [],
+      "remediation": "Add an authenticated export that gathers the user's data from all stores into a structured file, and keep a data map so new tables are included.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "GDPR-17",
+      "title": "Right to erasure",
+      "reference": "Art. 17(1)",
+      "referenceUrl": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+      "summary": "People can ask for their personal data to be deleted when there is no overriding reason to keep it. The system needs a way to actually erase a person's data.",
+      "evidenceCategories": [
+        "data_subject_rights",
+        "personal_data_inventory",
+        "database_access"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "Is there a delete or anonymize path for a user account (DELETE route, admin command, background job)?",
+        "Does deletion reach related records, uploaded files, caches, search indexes and third-party processors, or only the main user row?",
+        "Are deletes hard deletes or anonymization, and do soft-deleted rows still hold identifiable data?",
+        "Is the delete action protected so only the data subject or an authorized admin can trigger it?"
+      ],
+      "rules": [
+        {
+          "when": {
+            "check": "no-erasure-endpoint"
+          },
+          "status": "fail",
+          "severity": "high",
+          "overridable": true
+        }
+      ],
+      "remediation": "Provide an authenticated deletion or anonymization flow that cascades to related tables, files, caches and processors, and log that it ran without keeping the erased data.",
+      "defaultSeverity": "high"
+    },
+    {
+      "id": "GDPR-25",
+      "title": "Data protection by design and by default",
+      "reference": "Art. 25(1)-(2)",
+      "referenceUrl": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+      "summary": "Systems should collect only the personal data they need and protect it by default. Schemas and forms should not gather extra fields, and sensitive fields should be protected.",
+      "evidenceCategories": [
+        "sensitive_data",
+        "personal_data_inventory",
+        "database_access"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "For each personal-data field in models or schemas (names, emails, birth dates, addresses, IDs, health or biometric data), is it actually used by a feature, or collected just in case?",
+        "Are sensitive fields encrypted, hashed or masked at rest, and left out of API responses and logs by default?",
+        "Do API responses return whole database rows, or only the fields the client needs?",
+        "Are privacy-relevant settings (profile visibility, marketing opt-in, tracking) off by default?"
+      ],
+      "rules": [],
+      "remediation": "Remove fields that no feature needs, add response schemas that return only required fields, encrypt or mask sensitive columns, and make the privacy-friendly option the default.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "GDPR-30",
+      "title": "Records of processing activities",
+      "reference": "Art. 30",
+      "referenceUrl": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+      "summary": "Organizations must keep a written record of what personal data they process, why, who receives it and how long it is kept. Code can only show which data exists; the record itself is an organizational document. Art. 30(5) exempts organizations with fewer than 250 employees, unless the processing is likely to risk people's rights, is not occasional, or involves special categories or criminal-offence data.",
+      "evidenceCategories": [
+        "personal_data_inventory",
+        "database_access"
+      ],
+      "assessment": "organizational",
+      "orgEvidenceRequired": true,
+      "agentQuestions": [],
+      "rules": [],
+      "remediation": "Keep a register of processing activities listing purposes, data categories, recipients, transfers, retention periods and security measures. Use the personal-data inventory from this scan as a starting point.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "GDPR-32",
+      "title": "Security of processing",
+      "reference": "Art. 32(1)",
+      "referenceUrl": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+      "summary": "Controllers and processors must apply technical measures that fit the risk, such as strong cryptography, protected secrets, safe handling of input, patched dependencies and keeping personal data out of logs.",
+      "evidenceCategories": [
+        "crypto",
+        "credentials",
+        "dependencies",
+        "input_validation",
+        "logging_errors",
+        "authn_authz",
+        "sensitive_data"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "Is personal data (and credentials, tokens) encrypted at rest, for example column-level encryption, encrypted volumes or storage settings, or is it stored in plain text?",
+        "Is transport security enforced: TLS for the API and database connections, HTTPS redirects, secure and HttpOnly cookies, no certificate verification switched off?",
+        "Do endpoints that return or change personal data check authentication and that the caller may access that record (no access by guessable ID alone)?",
+        "Are secrets (API keys, DB passwords, signing keys) read from the environment or a secret manager, with no real values in code, config files or examples?"
+      ],
+      "rules": [
+        {
+          "when": {
+            "check": "weak-hash"
+          },
+          "status": "fail",
+          "severity": "high"
+        },
+        {
+          "when": {
+            "check": "sql-concat"
+          },
+          "status": "fail",
+          "severity": "high"
+        },
+        {
+          "when": {
+            "category": "credentials"
+          },
+          "status": "fail",
+          "severity": "critical"
+        },
+        {
+          "when": {
+            "category": "dependencies"
+          },
+          "status": "partial",
+          "severity": "medium"
+        },
+        {
+          "when": {
+            "check": "pii-log"
+          },
+          "status": "fail",
+          "severity": "medium"
+        }
+      ],
+      "remediation": "Replace weak hashes (MD5, SHA-1) with bcrypt, scrypt or Argon2 for passwords and SHA-256 or better elsewhere. Use parameterized queries. Remove committed secrets, rotate them and load them from the environment or a secret manager. Update vulnerable dependencies. Stop logging personal data.",
+      "defaultSeverity": "high"
+    }
+  ]
+}
