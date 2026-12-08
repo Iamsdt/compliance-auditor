@@ -31,19 +31,24 @@ command. `ROOT` is the repository being audited, `OUT` the output directory, `F`
    exact file and line range you read. If you are not sure, use `unknown`, not a guess.
 4. **Organizational matters are `unknown`.** Anything that depends on policies, contracts,
    vendors, training or people is `unknown` with `missingOrgEvidence` listing what is needed.
-5. **Never say the project "is compliant", "passes GDPR" or "is certified".** The report is an
+5. **Never give a compliance verdict, in either direction.** Do not say "is compliant", "is not
+   compliant", "passes", "fails GDPR" or "is certified", and do not open with "Yes." or "No." to a
+   compliance question. Describe findings by control and what is still unknown. The report is an
    automated technical assessment, not a legal opinion or certification.
-6. Pass `--allow-build` only after the user said yes to the question in step 3.
+6. **Ask, then wait.** The questions in step 3 are STOP points: end your turn with them and wait
+   for the reply. Not asking is a violation, and silence is never an answer. Pass `--allow-build`
+   only if the reply is an explicit yes.
 
 ## Workflow
 
 Copy this checklist and tick it off as you go:
 
 ```
-- [ ] 1. Confirm ROOT, frameworks and OUT
-- [ ] 2. List scanners; tell the user which are missing
-- [ ] 3. Detect the project; ask about build tools if needed
-- [ ] 4. Scan
+- [ ] 1. Note ROOT, frameworks and OUT (do not pick a framework yourself)
+- [ ] 2. List scanners
+- [ ] 3. Detect the project, then STOP: ask the framework and/or build-tool question in ONE
+        message and wait for the reply (skip only if neither applies)
+- [ ] 4. Scan (never before the step 3 reply)
 - [ ] 5. Read the controls and judge them from the code
 - [ ] 6. Write judgments; assess until exit 0
 - [ ] 7. Build reports; summarize for the user
@@ -51,14 +56,15 @@ Copy this checklist and tick it off as you go:
 
 Full walkthrough with real output: [references/workflow.md](references/workflow.md).
 
-### 1. Confirm ROOT, frameworks and OUT
+### 1. Note ROOT, frameworks and OUT
 
 - `ROOT`: the path the user named, else the current project. For a remote repository (a URL),
   `ROOT` is `OUT/.work/repo`, which exists only after the clone: follow the remote order in step 3.
   `assess.mjs` reads `ROOT` from `OUT/.work/profile.json`, so you never pass it after the scan.
-- Frameworks: use the ones the user named. If none, ask once and offer the four: GDPR (`gdpr`),
-  SOC 2 (`soc2`), India DPDP (`dpdp`), CCPA/CPRA (`ccpa`). **Only `gdpr` ships today**; for the
-  others say they are not available yet and continue with the ones that are. See
+- Frameworks: use the ones the user named ("GDPR", "SOC 2", ...). If the user named none (for
+  example "Is this app compliant?" or "audit this repo"), you **must ask** in step 3, even though
+  only `gdpr` ships today. Never pick one yourself and never assume GDPR. If the user named only
+  frameworks that are not available yet, say so and offer GDPR in the same question. See
   [references/frameworks.md](references/frameworks.md).
 - `OUT`: `./compliance-reports` in the current directory unless the user gave another path. If
   `OUT` is inside `ROOT`, the scripts print a warning; tell the user once and suggest adding
@@ -93,6 +99,10 @@ node <skill-dir>/scripts/detect.mjs OUT/.work/repo
 From here on `ROOT` is `OUT/.work/repo`. If the user says yes to the question below, rescan the
 clone as a local path in step 4; otherwise step 4 is already done.
 
+Remote repository: if the user named no framework, ask the framework question **before** the
+`--repo` scan and wait. The build-tool question then comes after `detect.mjs` on the clone, as its
+own stop. This is the only case with two stops.
+
 `detect.mjs` prints JSON: `languages` (lines per language), `frameworks`, `packageManagers`,
 `datastores`, `gitSha`, `gitDirty`. Use it to decide where to look in step 5.
 
@@ -103,13 +113,33 @@ Build tools apply only if they can run:
   `ROOT`, so the repo's `rust-toolchain.toml` is not read. A non-zero exit means not installed.
 - **ESLint**: `ROOT/node_modules/.bin/eslint` exists (this skill never installs it).
 
-If either applies, ask the user **once**:
+**STOP: ask and wait.**
 
-> ESLint / cargo clippy run your project's own build code and config (`build.rs`, proc macros,
-> `.cargo/config.toml`, `rust-toolchain.toml`, ESLint config and plugins), with a reduced
-> environment. Run them? (yes/no)
+Skip the framework question if the request already names one: any framework name or alias counts
+as named ("for GDPR", "GDPR audit", "check SOC 2", "DPDP", "CCPA", "CPRA").
 
-Pass `--allow-build` in step 4 only on an explicit yes. Anything else means no.
+Send one message holding every question that applies, then end your turn. Do not run `scan.mjs` or any later step until the user replies.
+
+- No framework named (no name or alias anywhere in the request): ask
+  > Which frameworks should I audit against: GDPR, SOC 2, India DPDP or CCPA/CPRA? Only GDPR is
+  > available in this version; the others are coming.
+- A build tool applies: ask
+  > ESLint / cargo clippy run your project's own build code and config (`build.rs`, proc macros,
+  > `.cargo/config.toml`, `rust-toolchain.toml`, ESLint config and plugins), with a reduced
+  > environment. Run them? (yes/no)
+
+If a framework was named and a build tool applies, the build-tool question is the only stop. If a
+framework was named and no build tool applies, there is no stop; go to step 4.
+
+Rules for the questions:
+
+- Not asking a question that applies is a violation. Silence or a skipped question is never an
+  answer; "I did not ask, so it counts as declined" is wrong.
+- Ask the build-tool question once. Never ask it a second time in the same audit.
+- Read the reply: pass `--allow-build` in step 4 only if the reply is an explicit yes to the
+  build tools. A reply that is unclear about them, or does not mention them, means no.
+- For frameworks, use the ones the user picks from the four. Run the ones that ship now; for the
+  others, say they are not available yet.
 
 ### 4. Scan
 
@@ -227,7 +257,9 @@ Your final message to the user contains:
    organizational evidence still needed.
 5. The disclaimer: "Automated technical assessment. Not a legal opinion or certification."
 
-Do not say "compliant", "certified" or "passes". Say what was found and what is still unknown.
+No verdict (hard rule 5): even if the user asked "Is this compliant?", do not answer yes or no and
+do not say "compliant", "not compliant", "certified", "passes" or "fails". Say what was found per
+control and what is still unknown.
 
 ## Exit codes
 

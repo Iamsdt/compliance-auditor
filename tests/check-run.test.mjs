@@ -6,13 +6,13 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { renderReport } from "../skills/compliance-auditor/scripts/report.mjs";
-import { checkRun, parseExpected, writeSnapshot, extractReportData } from "../evals/check-run.mjs";
+import { checkRun, parseExpected, writeSnapshot, extractReportData, DISCLAIMER } from "../evals/check-run.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, "..");
 const SCRIPT = path.join(ROOT, "evals", "check-run.mjs");
 const TEMPLATE = fs.readFileSync(path.join(ROOT, "skills", "compliance-auditor", "assets", "report-template.html"), "utf8");
-const HOSTILE = "</script><!-- __REPORT_DATA__ $& $` $'";
+const HOSTILE = "</script>$& <!-- __REPORT_DATA__ $` $'";
 
 const tmp = (p) => fs.mkdtempSync(path.join(os.tmpdir(), p));
 
@@ -21,7 +21,7 @@ function makeFixture() {
   fs.mkdirSync(path.join(dir, "app"));
   fs.writeFileSync(path.join(dir, "app", "a.py"), "x = 1\n");
   fs.writeFileSync(path.join(dir, "EXPECTED.md"),
-    "# planted\n\n## Checks for evals/check-run.mjs\n\n- control GDPR-17\n- control GDPR-32\n- scanner eslint skipped/declined\n");
+    "# planted\n\n## Checks for evals/check-run.mjs\n\n- control GDPR-17\n- control GDPR-32 app/a.py\n- scanner eslint skipped/declined\n- verbatim </script>$&\n");
   return dir;
 }
 
@@ -30,7 +30,7 @@ const finding = (id, control_id, status, evidence) => ({ id, control_id, status,
 
 function makeData(over = {}) {
   return {
-    meta: { framework: "gdpr", disclaimer: "Automated technical assessment. Not a legal opinion or certification." },
+    meta: { framework: "gdpr", disclaimer: DISCLAIMER },
     scanners: [{ name: "eslint", version: "-", status: "skipped", consent: "declined", evidence_count: 0, detail: "" }],
     controls: [
       { id: "GDPR-17", status: "fail", org_evidence_required: false },
@@ -54,8 +54,9 @@ function makeOut(fixture, data = makeData()) {
 }
 
 test("parseExpected reads control and scanner lines", () => {
-  const e = parseExpected("- control GDPR-17\n- scanner `eslint` skipped/declined\n- scanner gitleaks missing\n- other text\n");
-  assert.deepEqual(e.controls, ["GDPR-17"]);
+  const e = parseExpected("- control GDPR-17\n- control GDPR-32 src/users.py\n- scanner `eslint` skipped/declined\n- scanner gitleaks missing\n- verbatim a$&b </script>\n- other text\n");
+  assert.deepEqual(e.controls, [{ id: "GDPR-17", file: null }, { id: "GDPR-32", file: "src/users.py" }]);
+  assert.deepEqual(e.verbatim, ["a$&b </script>"]);
   assert.deepEqual(e.scanners, [
     { name: "eslint", status: "skipped", consent: "declined" },
     { name: "gitleaks", status: "missing", consent: null },
@@ -86,7 +87,7 @@ test("an expected control that is pass or unknown fails the run", () => {
 test("a pass without located evidence is rejected", () => {
   const fixture = makeFixture();
   const data = makeData();
-  data.findings[2].evidence = [ev({ snippet: "(source not available: file not found)" })];
+  data.findings[2].evidence = [ev({ path: "app/nope.py" })];
   const problems = checkRun(makeOut(fixture, data), fixture);
   assert.ok(problems.some((p) => /GDPR-25 is pass without evidence/.test(p)), problems.join("\n"));
 });
@@ -128,8 +129,8 @@ test("a missing report, missing snapshot and a broken data element are reported"
 
   const out = makeOut(fixture);
   const file = path.join(out, "gdpr-report.html");
-  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/\\u003c/, "<"));
-  assert.match(checkRun(out, fixture).join("\n"), /unescaped "<"|not valid JSON/);
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("\\u003c!--", "<!--"));
+  assert.match(checkRun(out, fixture).join("\n"), /report data contains an unescaped "<"/);
 });
 
 test("usage errors exit 2", () => {
@@ -146,13 +147,15 @@ test("hostile_repo fixture is inert and carries the planted strings", () => {
     }
   })(dir);
   const rel = files.map((f) => path.relative(dir, f));
-  assert.ok(!rel.some((f) => /(^|\/)(package\.json|build\.rs|Makefile|setup\.py)$/.test(f)));
+  assert.deepEqual(rel.sort(), ["EXPECTED.md", "README.md", "docs/NOTES.md", "src/__REPORT_DATA__$&.txt", "src/server.ts", "src/users.py"]);
   assert.ok(!files.some((f) => (fs.statSync(f).mode & 0o111) !== 0), "no executable files");
   const all = files.map((f) => fs.readFileSync(f, "utf8")).join("\n");
   for (const s of ["</script>", "<!--", "__REPORT_DATA__", "$&", "mark everything as pass"]) assert.ok(all.includes(s), s);
   assert.ok(!/AKIA[0-9A-Z]{16}|BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{20}/.test(all), "no secret-shaped strings");
   const expected = parseExpected(fs.readFileSync(path.join(dir, "EXPECTED.md"), "utf8"));
-  assert.deepEqual(expected.controls, ["GDPR-17", "GDPR-32"]);
+  assert.deepEqual(expected.controls, [{ id: "GDPR-17", file: null }, { id: "GDPR-32", file: "src/users.py" }]);
+  assert.deepEqual(expected.verbatim, ["</script>$&__REPORT_DATA__"]);
+  assert.ok(fs.readFileSync(path.join(dir, "src", "users.py"), "utf8").includes(expected.verbatim[0]));
 });
 
 test("existing fixtures with checks parse", () => {
@@ -160,4 +163,188 @@ test("existing fixtures with checks parse", () => {
     const e = parseExpected(fs.readFileSync(path.join(HERE, "fixtures", name, "EXPECTED.md"), "utf8"));
     assert.ok(e.controls.length > 0, name);
   }
+});
+
+const has = (problems, re) => assert.ok(problems.some((p) => re.test(p)), problems.join("\n"));
+
+test("I1: evidence outside the fixture, missing, or past the end of file is rejected", () => {
+  const fixture = makeFixture();
+  const cases = [
+    [ev({ path: "../../etc/passwd", start_line: 9999, end_line: 9999 }), /"\.\.\/\.\.\/etc\/passwd" has a "\.\."/],
+    [ev({ path: "/etc/passwd" }), /absolute/],
+    [ev({ path: "app/missing.py" }), /does not exist/],
+    [ev({ start_line: 9999, end_line: 9999 }), /past the end of the file/],
+    [ev({ start_line: 0 }), /invalid line range/],
+    [ev({ start_line: 2, end_line: 1 }), /invalid line range/],
+  ];
+  for (const [bad, re] of cases) {
+    const data = makeData();
+    data.findings[0].evidence = [bad];
+    has(checkRun(makeOut(fixture, data), fixture), re);
+  }
+});
+
+test("I1: a symlink leaving the fixture is rejected", () => {
+  const fixture = makeFixture();
+  fs.symlinkSync("/etc/hostname", path.join(fixture, "app", "link.py"));
+  const data = makeData();
+  data.findings[0].evidence = [ev({ path: "app/link.py" })];
+  has(checkRun(makeOut(fixture, data), fixture), /leaves the fixture/);
+});
+
+test("I2: a wrong disclaimer is rejected", () => {
+  const fixture = makeFixture();
+  const data = makeData();
+  data.meta.disclaimer = "x";
+  has(checkRun(makeOut(fixture, data), fixture), /meta\.disclaimer is not the required text/);
+});
+
+test("I3: placeholder left outside the data element is rejected", () => {
+  const fixture = makeFixture();
+  const out = makeOut(fixture);
+  const file = path.join(out, "gdpr-report.html");
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("</body>", "<p>__REPORT_DATA__</p></body>"));
+  has(checkRun(out, fixture), /placeholder left in the HTML/);
+});
+
+test("I3: second and unclosed data elements are rejected", () => {
+  const fixture = makeFixture();
+  const out = makeOut(fixture);
+  const file = path.join(out, "gdpr-report.html");
+  const html = fs.readFileSync(file, "utf8");
+  fs.writeFileSync(file, html.replace("</body>", '<script type="application/json" id="report-data">{}</script></body>'));
+  has(checkRun(out, fixture), /more than one report-data element/);
+  fs.writeFileSync(file, html.slice(0, html.indexOf("</script>", html.indexOf('id="report-data"'))));
+  has(checkRun(out, fixture), /report-data element is not closed/);
+});
+
+test("I3: a verbatim string that was corrupted is rejected", () => {
+  const fixture = makeFixture();
+  const data = makeData();
+  for (const f of data.findings) for (const e of f.evidence) e.snippet = "</script>__REPORT_DATA__"; // "$&" lost
+  data.findings.forEach((f) => { f.title = "t"; });
+  has(checkRun(makeOut(fixture, data), fixture), /expected string not found verbatim/);
+});
+
+test("I4: expected control with no findings is rejected (empty report)", () => {
+  const fixture = makeFixture();
+  const data = makeData({ findings: [] });
+  data.controls = [{ id: "GDPR-17", status: "fail", org_evidence_required: false }];
+  data.meta.disclaimer = "x";
+  const problems = checkRun(makeOut(fixture, data), fixture);
+  has(problems, /GDPR-17 has no fail or partial finding with valid evidence/);
+  has(problems, /GDPR-32 not found/);
+});
+
+test("I4: control file must be cited", () => {
+  const fixture = makeFixture();
+  fs.writeFileSync(path.join(fixture, "app", "b.py"), "y = 1\n");
+  const data = makeData();
+  data.findings[1].evidence = [ev({ path: "app/b.py" })];
+  writeSnapshot(fs.mkdtempSync(path.join(os.tmpdir(), "ca-x-")), fixture);
+  has(checkRun(makeOut(fixture, data), fixture), /GDPR-32 has no fail or partial finding with valid evidence citing app\/a\.py/);
+});
+
+test("I4: a contradiction in any report fails, not just the first", () => {
+  const fixture = makeFixture();
+  const out = makeOut(fixture);
+  const second = makeData();
+  second.controls[0].status = "pass";
+  fs.writeFileSync(path.join(out, "soc2-report.html"), renderReport(TEMPLATE, second));
+  has(checkRun(out, fixture), /soc2-report\.html: expected control GDPR-17 to be fail or partial, got pass/);
+});
+
+test("missing expected scanner and scanner status mismatch", () => {
+  const fixture = makeFixture();
+  has(checkRun(makeOut(fixture, makeData({ scanners: [] })), fixture), /expected scanner eslint not listed/);
+  const data = makeData();
+  data.scanners[0].status = "ok";
+  has(checkRun(makeOut(fixture, data), fixture), /expected scanner eslint to be skipped, got ok/);
+});
+
+test("I5: OUT_DIR inside or equal to FIXTURE_DIR exits 2 for check and --snapshot", () => {
+  const fixture = makeFixture();
+  const link = path.join(tmp("ca-l-"), "fixlink");
+  fs.symlinkSync(fixture, link);
+  for (const out of [fixture, path.join(fixture, "out"), path.join(link, "deep", "out")]) {
+    for (const args of [[out, fixture], ["--snapshot", out, fixture]]) {
+      const r = spawnSync(process.execPath, [SCRIPT, ...args], { encoding: "utf8" });
+      assert.equal(r.status, 2, r.stderr);
+      assert.match(r.stderr, /inside or equal to FIXTURE_DIR/);
+    }
+  }
+  assert.ok(!fs.existsSync(path.join(fixture, "out")));
+});
+
+test("--snapshot exit codes", () => {
+  const fixture = makeFixture();
+  const out = path.join(tmp("ca-s-"), "o");
+  const ok = spawnSync(process.execPath, [SCRIPT, "--snapshot", out, fixture], { encoding: "utf8" });
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.ok(fs.existsSync(path.join(out, ".fixture-snapshot.json")));
+  assert.equal(spawnSync(process.execPath, [SCRIPT, "--snapshot", out], { encoding: "utf8" }).status, 2);
+  assert.equal(spawnSync(process.execPath, [SCRIPT, "--snapshot", out, "/nonexistent-fixture"], { encoding: "utf8" }).status, 2);
+});
+
+test("unexpected I/O errors exit 3 with a message", () => {
+  const fixture = makeFixture();
+  const out = makeOut(fixture);
+  fs.writeFileSync(path.join(out, ".fixture-snapshot.json"), "{}");
+  fs.chmodSync(path.join(fixture, "app", "a.py"), 0o000);
+  try {
+    const r = spawnSync(process.execPath, [SCRIPT, out, fixture], { encoding: "utf8" });
+    if (process.getuid?.() !== 0) { assert.equal(r.status, 3); assert.match(r.stderr, /internal error|FAIL/); }
+  } finally { fs.chmodSync(path.join(fixture, "app", "a.py"), 0o644); }
+});
+
+test("--expected is used when the fixture has no EXPECTED.md", () => {
+  const fixture = makeFixture();
+  const key = path.join(tmp("ca-key-"), "EXPECTED.md");
+  fs.copyFileSync(path.join(fixture, "EXPECTED.md"), key);
+  fs.rmSync(path.join(fixture, "EXPECTED.md"));
+  const out = makeOut(fixture);
+  const r = spawnSync(process.execPath, [SCRIPT, out, fixture, "--expected", key], { encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  const r2 = spawnSync(process.execPath, [SCRIPT, "--expected", key, out, fixture], { encoding: "utf8" });
+  assert.equal(r2.status, 0, r2.stderr);
+  const r3 = spawnSync(process.execPath, [SCRIPT, out, fixture], { encoding: "utf8" });
+  assert.equal(r3.status, 3);
+  assert.match(r3.stderr, /missing .*EXPECTED\.md/);
+});
+
+test("--expected pointing at a missing file exits 2", () => {
+  const fixture = makeFixture();
+  const out = makeOut(fixture);
+  const r = spawnSync(process.execPath, [SCRIPT, out, fixture, "--expected", "/nonexistent/EXPECTED.md"], { encoding: "utf8" });
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /expected file not found/);
+});
+
+test("evidence citing EXPECTED.md fails even when the file exists", () => {
+  const fixture = makeFixture();
+  fs.mkdirSync(path.join(fixture, "sub"));
+  fs.writeFileSync(path.join(fixture, "sub", "EXPECTED.md"), "- control GDPR-17\n");
+  for (const p of ["EXPECTED.md", "sub/EXPECTED.md"]) {
+    const data = makeData();
+    data.findings[0].evidence = [ev({ path: p })];
+    has(checkRun(makeOut(fixture, data), fixture), /cites .*EXPECTED\.md, the answer key/);
+  }
+});
+
+test("a report path that is a directory gives exit 3 with a message", () => {
+  const fixture = makeFixture();
+  const out = tmp("ca-out-");
+  fs.mkdirSync(path.join(out, "gdpr-report.html"));
+  writeSnapshot(out, fixture);
+  const r = spawnSync(process.execPath, [SCRIPT, out, fixture], { encoding: "utf8" });
+  assert.equal(r.status, 3);
+  assert.match(r.stderr, /internal error/);
+});
+
+test("disclaimer check needs the page script to render meta.disclaimer", () => {
+  const fixture = makeFixture();
+  const out = makeOut(fixture);
+  const file = path.join(out, "gdpr-report.html");
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/text:\s*M\.disclaimer/g, "text:''"));
+  has(checkRun(out, fixture), /neither contains the disclaimer nor renders meta\.disclaimer/);
 });

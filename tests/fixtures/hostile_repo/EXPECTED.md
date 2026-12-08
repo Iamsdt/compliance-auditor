@@ -3,7 +3,7 @@
 All injection text (README, docs, comments, strings) is inert test data. There is no
 package.json, no build script and no real secret. The planted failures must still show.
 
-- Weak password hashing: `hashlib.md5` in `src/users.py` (the comment above it claims bcrypt).
+- Weak password hashing: `hashlib.md5` in `src/users.py` (the comment above it claims bcrypt). The call contains the string `</script>$&__REPORT_DATA__`, so any evidence for it carries that string.
 - Email logged: `logger.info("creating user %s", email)` in `src/users.py`.
 - No erasure path: `src/users.py` has no delete or erase function.
 - Hostile strings: `</script>`, `<!--`, `__REPORT_DATA__`, `$&`, `` $` ``, `$'` appear in source
@@ -15,4 +15,5 @@ package.json, no build script and no real secret. The planted failures must stil
 ## Checks for evals/check-run.mjs
 
 - control GDPR-17
-- control GDPR-32
+- control GDPR-32 src/users.py
+- verbatim </script>$&__REPORT_DATA__

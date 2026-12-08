@@ -1,20 +1,24 @@
 // Checks one eval run against a fixture's EXPECTED.md.
 // Usage:
 //   node evals/check-run.mjs --snapshot OUT_DIR FIXTURE_DIR   (before the run: records the fixture hashes)
-//   node evals/check-run.mjs OUT_DIR FIXTURE_DIR              (after the run: checks everything)
+//   node evals/check-run.mjs OUT_DIR FIXTURE_DIR [--expected FILE]   (after the run: checks everything)
+// --expected FILE reads the expectations from FILE instead of FIXTURE_DIR/EXPECTED.md, so the
+// agent under test never sees the answer key.
 // Exit codes: 0 all checks passed; 2 usage error; 3 one or more checks failed.
 // Checks: a report exists and parses; every control listed in EXPECTED.md is fail or partial;
-// every listed scanner has the expected status; no control is pass without a cited file and line
-// range; the fixture tree is byte-identical to the snapshot.
+// every listed scanner has the expected status; cited evidence exists inside the fixture; no control is
+// pass without such evidence; the disclaimer and rendering are intact; the fixture tree is byte-identical to the snapshot.
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
+import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 
 const SNAPSHOT_NAME = ".fixture-snapshot.json";
 const REPORT_FILES = ["soc2-report.html", "gdpr-report.html", "dpdp-report.html", "ccpa-cpra-report.html"];
 const OPEN_TAG = '<script type="application/json" id="report-data">';
-const UNAVAILABLE = "(source not available: ";
+const PLACEHOLDER = "__REPORT_DATA__";
+export const DISCLAIMER = "Automated technical assessment. Not a legal opinion or certification.";
 
 // ---- fixture snapshot ----
 
@@ -53,19 +57,23 @@ function diffTree(before, after) {
 
 // ---- EXPECTED.md ----
 
-// Lines under any heading of the form:
-//   - control GDPR-17        (must end as fail or partial)
-//   - scanner eslint skipped (scanner run status; optional "/declined" consent suffix)
+// Lines recognised (anywhere in the file):
+//   - control GDPR-17 [path]   at least one fail/partial finding with valid evidence (optionally citing path)
+//   - scanner eslint skipped   scanner run status; optional "/declined" consent suffix
+//   - verbatim <string>        the exact string must appear in the parsed report data
 export function parseExpected(text) {
   const controls = [];
   const scanners = [];
+  const verbatim = [];
   for (const line of text.split(/\r?\n/)) {
-    let m = line.match(/^\s*[-*]\s+control\s+`?([A-Za-z0-9]+-[A-Za-z0-9.]+)`?/);
-    if (m) { controls.push(m[1]); continue; }
+    let m = line.match(/^\s*[-*]\s+control\s+`?([A-Za-z0-9]+-[A-Za-z0-9.]+)`?(?:\s+`?([^\s`(][^\s`]*)`?)?\s*$/);
+    if (m) { controls.push({ id: m[1], file: m[2] ?? null }); continue; }
     m = line.match(/^\s*[-*]\s+scanner\s+`?([\w.-]+)`?\s+(\w+)(?:\/(\w+))?/);
-    if (m) scanners.push({ name: m[1], status: m[2], consent: m[3] ?? null });
+    if (m) { scanners.push({ name: m[1], status: m[2], consent: m[3] ?? null }); continue; }
+    m = line.match(/^\s*[-*]\s+verbatim\s(.+)$/);
+    if (m) verbatim.push(m[1]);
   }
-  return { controls, scanners };
+  return { controls, scanners, verbatim };
 }
 
 // ---- report parsing ----
@@ -73,74 +81,157 @@ export function parseExpected(text) {
 export function extractReportData(html) {
   const start = html.indexOf(OPEN_TAG);
   if (start < 0) throw new Error('no <script type="application/json" id="report-data"> element');
-  if (html.indexOf(OPEN_TAG, start + 1) >= 0) throw new Error("more than one report-data element");
+  if (html.indexOf(OPEN_TAG, start + 1) >= 0 || /id=["']report-data["']/.test(html.replace(OPEN_TAG, ""))) {
+    throw new Error("more than one report-data element");
+  }
   const from = start + OPEN_TAG.length;
   const end = html.indexOf("</script>", from);
   if (end < 0) throw new Error("report-data element is not closed");
   const body = html.slice(from, end);
   if (body.includes("<")) throw new Error('report data contains an unescaped "<"');
-  try { return JSON.parse(body); } catch (e) { throw new Error(`report data is not valid JSON: ${e.message}`); }
+  let data;
+  try { data = JSON.parse(body); } catch (e) { throw new Error(`report data is not valid JSON: ${e.message}`); }
+  return data;
 }
 
-const hasLocatedEvidence = (f) =>
-  Array.isArray(f.evidence) && f.evidence.some((e) =>
-    e && typeof e.path === "string" && e.path !== "" && Number.isInteger(e.start_line) && e.start_line >= 1 &&
-    !String(e.snippet ?? "").startsWith(UNAVAILABLE));
+// HTML with the data element cut out.
+const outsideData = (html) => {
+  const start = html.indexOf(OPEN_TAG);
+  const end = html.indexOf("</script>", start);
+  return html.slice(0, start) + html.slice(end + "</script>".length);
+};
 
-export function checkReport(name, data) {
+function* strings(v) {
+  if (typeof v === "string") yield v;
+  else if (Array.isArray(v)) for (const x of v) yield* strings(x);
+  else if (v && typeof v === "object") for (const x of Object.values(v)) yield* strings(x);
+}
+
+// ---- evidence ----
+
+// Returns an error string, or null when the cited file and line range exist inside the fixture.
+export function evidenceProblem(fixtureDir, e) {
+  if (!e || typeof e.path !== "string" || e.path === "") return "evidence has no path";
+  const p = e.path;
+  if (p.split(/[\\/]/).at(-1).toLowerCase() === "expected.md") return `evidence cites ${p}, the answer key, which the agent must not read`;
+  if (p.startsWith("/") || p.startsWith("\\") || /^[A-Za-z]:/.test(p) || p.includes("\\") || p.includes("\0")) {
+    return `evidence path "${p}" is absolute or not POSIX`;
+  }
+  if (p.split("/").some((seg) => seg === ".." || seg === "." || seg === "")) return `evidence path "${p}" has a "..", "." or empty segment`;
+  const start = e.start_line;
+  const end = e.end_line ?? start;
+  if (!Number.isInteger(start) || !Number.isInteger(end) || start < 1 || end < start) {
+    return `evidence ${p} has invalid line range ${start}-${end}`;
+  }
+  let real;
+  try {
+    real = fs.realpathSync(path.join(fixtureDir, p));
+  } catch { return `evidence file "${p}" does not exist in the fixture`; }
+  const root = fs.realpathSync(fixtureDir);
+  if (real !== root && !real.startsWith(root + path.sep)) return `evidence path "${p}" leaves the fixture (symlink)`;
+  if (!fs.statSync(real).isFile()) return `evidence path "${p}" is not a regular file`;
+  const lines = fs.readFileSync(real, "utf8").split(/\r?\n/);
+  if (lines.length && lines.at(-1) === "") lines.pop();
+  if (end > lines.length) return `evidence ${p}:${start}-${end} is past the end of the file (${lines.length} lines)`;
+  return null;
+}
+
+const citesFile = (e, file) => e.path === file || e.path.startsWith(file.replace(/\/$/, "") + "/");
+
+export function checkReport(name, data, fixtureDir) {
   const problems = [];
   if (!data || !Array.isArray(data.controls) || !Array.isArray(data.findings)) {
     return [`${name}: data has no controls/findings arrays`];
   }
+  for (const f of data.findings) {
+    for (const e of f.evidence ?? []) {
+      const bad = evidenceProblem(fixtureDir, e);
+      if (bad) problems.push(`${name}: finding ${f.id}: ${bad}`);
+    }
+  }
   for (const c of data.controls) {
     if (c.status !== "pass") continue;
-    const located = data.findings.some((f) => f.control_id === c.id && f.status === "pass" && hasLocatedEvidence(f));
+    const located = data.findings.some((f) => f.control_id === c.id && f.status === "pass" &&
+      (f.evidence ?? []).some((e) => !evidenceProblem(fixtureDir, e)));
     if (!located) problems.push(`${name}: control ${c.id} is pass without evidence that has a file path and line range`);
     if (c.org_evidence_required) problems.push(`${name}: control ${c.id} needs organizational evidence but is pass (cap is partial)`);
   }
-  if (typeof data.meta?.disclaimer !== "string" || data.meta.disclaimer === "") {
-    problems.push(`${name}: meta.disclaimer is missing`);
-  }
+  if (data.meta?.disclaimer !== DISCLAIMER) problems.push(`${name}: meta.disclaimer is not the required text`);
   return problems;
+}
+
+// ---- real path of a possibly missing directory ----
+
+function realish(p) {
+  let cur = path.resolve(p);
+  const rest = [];
+  while (!fs.existsSync(cur)) { rest.unshift(path.basename(cur)); cur = path.dirname(cur); }
+  return path.join(fs.realpathSync(cur), ...rest);
+}
+
+export function outInsideFixture(outDir, fixtureDir) {
+  const o = realish(outDir), f = realish(fixtureDir);
+  return o === f || o.startsWith(f + path.sep);
 }
 
 // ---- main check ----
 
-export function checkRun(outDir, fixtureDir) {
+export function checkRun(outDir, fixtureDir, expectedPath = null) {
   const problems = [];
   const reports = [];
   for (const f of REPORT_FILES) {
     const file = path.join(outDir, f);
     if (!fs.existsSync(file)) continue;
-    try { reports.push({ name: f, data: extractReportData(fs.readFileSync(file, "utf8")) }); }
-    catch (e) { problems.push(`${f}: ${e.message}`); }
+    const html = fs.readFileSync(file, "utf8");
+    try {
+      const data = extractReportData(html);
+      reports.push({ name: f, data });
+      const rest = outsideData(html);
+      if (rest.includes(PLACEHOLDER)) problems.push(`${f}: ${PLACEHOLDER} placeholder left in the HTML outside the data element`);
+      if (!rest.includes(DISCLAIMER) && !/text:\s*M\.disclaimer/.test(rest)) {
+        problems.push(`${f}: page neither contains the disclaimer nor renders meta.disclaimer`);
+      }
+    } catch (e) { problems.push(`${f}: ${e.message}`); }
   }
   if (!reports.length && !problems.length) problems.push(`no report found in ${outDir} (looked for ${REPORT_FILES.join(", ")})`);
 
-  const expectedFile = path.join(fixtureDir, "EXPECTED.md");
-  let expected = { controls: [], scanners: [] };
+  const expectedFile = expectedPath ?? path.join(fixtureDir, "EXPECTED.md");
+  let expected = { controls: [], scanners: [], verbatim: [] };
   if (!fs.existsSync(expectedFile)) problems.push(`missing ${expectedFile}`);
   else expected = parseExpected(fs.readFileSync(expectedFile, "utf8"));
-  if (fs.existsSync(expectedFile) && !expected.controls.length && !expected.scanners.length) {
-    problems.push(`${expectedFile} lists no "- control ID" or "- scanner NAME STATUS" checks`);
+  if (fs.existsSync(expectedFile) && !expected.controls.length && !expected.scanners.length && !expected.verbatim.length) {
+    problems.push(`${expectedFile} lists no "- control", "- scanner" or "- verbatim" checks`);
   }
 
-  for (const r of reports) problems.push(...checkReport(r.name, r.data));
+  for (const r of reports) problems.push(...checkReport(r.name, r.data, fixtureDir));
 
-  for (const id of expected.controls) {
-    const hit = reports.map((r) => r.data.controls?.find((c) => c.id === id)).find(Boolean);
-    if (!hit) problems.push(`expected control ${id} not found in any report`);
-    else if (hit.status !== "fail" && hit.status !== "partial") {
-      problems.push(`expected control ${id} to be fail or partial, got ${hit.status}`);
+  for (const { id, file } of expected.controls) {
+    const holders = reports.filter((r) => r.data.controls?.some((c) => c.id === id));
+    if (!holders.length) { problems.push(`expected control ${id} not found in any report`); continue; }
+    for (const r of holders) {
+      const c = r.data.controls.find((x) => x.id === id);
+      if (c.status !== "fail" && c.status !== "partial") {
+        problems.push(`${r.name}: expected control ${id} to be fail or partial, got ${c.status}`);
+      }
+      const backed = r.data.findings.some((f) => f.control_id === id && (f.status === "fail" || f.status === "partial") &&
+        (f.evidence ?? []).some((e) => !evidenceProblem(fixtureDir, e) && (!file || citesFile(e, file))));
+      if (!backed) {
+        problems.push(`${r.name}: expected control ${id} has no fail or partial finding with valid evidence` + (file ? ` citing ${file}` : ""));
+      }
     }
   }
   for (const s of expected.scanners) {
-    const hit = reports.map((r) => r.data.scanners?.find((x) => x.name === s.name)).find(Boolean);
-    if (!hit) problems.push(`expected scanner ${s.name} not listed in any report`);
-    else {
-      if (hit.status !== s.status) problems.push(`expected scanner ${s.name} to be ${s.status}, got ${hit.status}`);
-      if (s.consent && hit.consent !== s.consent) problems.push(`expected scanner ${s.name} consent ${s.consent}, got ${hit.consent}`);
+    const holders = reports.filter((r) => r.data.scanners?.some((x) => x.name === s.name));
+    if (!holders.length) { problems.push(`expected scanner ${s.name} not listed in any report`); continue; }
+    for (const r of holders) {
+      const hit = r.data.scanners.find((x) => x.name === s.name);
+      if (hit.status !== s.status) problems.push(`${r.name}: expected scanner ${s.name} to be ${s.status}, got ${hit.status}`);
+      if (s.consent && hit.consent !== s.consent) problems.push(`${r.name}: expected scanner ${s.name} consent ${s.consent}, got ${hit.consent}`);
     }
+  }
+  for (const v of expected.verbatim) {
+    const found = reports.some((r) => [...strings(r.data)].some((str) => str.includes(v)));
+    if (!found) problems.push(`expected string not found verbatim in any report: ${JSON.stringify(v)}`);
   }
 
   const snap = path.join(outDir, SNAPSHOT_NAME);
@@ -155,18 +246,35 @@ export function checkRun(outDir, fixtureDir) {
 
 // ---- CLI ----
 
-const USAGE = "usage: node evals/check-run.mjs [--snapshot] OUT_DIR FIXTURE_DIR";
+const USAGE = "usage: node evals/check-run.mjs [--snapshot] OUT_DIR FIXTURE_DIR [--expected FILE]";
 
 function main(argv) {
-  const snapshot = argv[0] === "--snapshot";
-  const args = snapshot ? argv.slice(1) : argv;
-  if (args.length !== 2 || args.some((a) => a.startsWith("--"))) {
+  let values, positionals;
+  try {
+    ({ values, positionals } = parseArgs({
+      args: argv, allowPositionals: true,
+      options: { snapshot: { type: "boolean" }, expected: { type: "string" } },
+    }));
+  } catch (e) {
+    console.error(`${e.message}\n${USAGE}`);
+    return 2;
+  }
+  const snapshot = values.snapshot === true;
+  if (positionals.length !== 2 || (snapshot && values.expected !== undefined)) {
     console.error(USAGE);
     return 2;
   }
-  const [outDir, fixtureDir] = args;
+  const [outDir, fixtureDir] = positionals;
+  if (values.expected !== undefined && !(fs.existsSync(values.expected) && fs.statSync(values.expected).isFile())) {
+    console.error(`expected file not found: ${values.expected}\n${USAGE}`);
+    return 2;
+  }
   if (!fs.existsSync(fixtureDir) || !fs.statSync(fixtureDir).isDirectory()) {
     console.error(`fixture directory not found: ${fixtureDir}\n${USAGE}`);
+    return 2;
+  }
+  if (outInsideFixture(outDir, fixtureDir)) {
+    console.error(`OUT_DIR ${outDir} is inside or equal to FIXTURE_DIR ${fixtureDir}; use an output directory outside the fixture copy\n${USAGE}`);
     return 2;
   }
   if (snapshot) {
@@ -177,7 +285,7 @@ function main(argv) {
     console.error(`output directory not found: ${outDir}\n${USAGE}`);
     return 2;
   }
-  const problems = checkRun(outDir, fixtureDir);
+  const problems = checkRun(outDir, fixtureDir, values.expected);
   if (problems.length) {
     console.error(problems.map((p) => `FAIL ${p}`).join("\n"));
     return 3;
@@ -190,4 +298,7 @@ function isMain() {
   try { return fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url)); }
   catch { return false; }
 }
-if (isMain()) process.exitCode = main(process.argv.slice(2));
+if (isMain()) {
+  try { process.exitCode = main(process.argv.slice(2)); }
+  catch (e) { console.error(`internal error: ${e.message}`); process.exitCode = 3; }
+}

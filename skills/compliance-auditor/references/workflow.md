@@ -27,10 +27,9 @@ the scanned content, so yours will differ: always copy them from your own `evide
 
 ## 1. Confirm ROOT, frameworks and OUT
 
-Ask only what the user did not say. Example question when no framework was named:
-
-> Which frameworks should I audit against: GDPR, SOC 2, India DPDP, CCPA/CPRA? (GDPR is the only
-> one available in this version.)
+Note what the user said; the questions themselves are asked together at the STOP in step 3.
+If the user named no framework ("Is this app compliant?", "audit this repo"), you must ask, even
+though only GDPR ships today. Never pick a framework yourself and never assume GDPR.
 
 If the user asks for SOC 2, DPDP or CCPA/CPRA, tell them those catalogs are not released yet
 (see [frameworks.md](frameworks.md)) and run the frameworks that are available.
@@ -93,10 +92,39 @@ does not tell you whether they can run. Check:
   `rust-toolchain.toml` and might download a toolchain.
 - ESLint: `ROOT/node_modules/.bin/eslint` exists.
 
-If either can run, ask once, with the wording from SKILL.md step 3. Record the answer; do not ask
-again during the same audit.
+### STOP: ask and wait
+
+Skip the framework question if the request already names one: any framework name or alias counts as named ("for GDPR", "GDPR audit", "check SOC 2", "DPDP", "CCPA", "CPRA").
+
+Send one message with every question that applies, end your turn, and run nothing further
+(no `scan.mjs`) until the user replies:
+
+| Framework named? (yes if the request mentions any framework name or alias) | Build tool can run? | What to do |
+|---|---|---|
+| no | no | Ask the framework question only, wait |
+| no | yes | Ask both questions in one message, wait |
+| yes | yes | Ask the build-tool question only, wait |
+| yes | no | No stop; go to step 4 |
+
+Example message when both apply:
+
+> Before I scan:
+> 1. Which frameworks should I audit against: GDPR, SOC 2, India DPDP or CCPA/CPRA? Only GDPR is
+>    available in this version; the others are coming.
+> 2. ESLint / cargo clippy run your project's own build code and config (`build.rs`, proc macros,
+>    `.cargo/config.toml`, `rust-toolchain.toml`, ESLint config and plugins), with a reduced
+>    environment. Run them? (yes/no)
+
+Not asking a question that applies is a violation; silence or a skipped question is never an
+answer ("I did not ask, so it counts as declined" is wrong). Ask the build-tool question once and
+never again in the same audit. In the reply, only an explicit yes to the build tools allows
+`--allow-build`; a reply that is unclear about them, or does not mention them, means no.
 
 ### Remote repository order
+
+If the user named no framework, ask the framework question before the `--repo` scan and wait. The
+build-tool question then comes after `detect.mjs` on the clone, as its own stop (the only case
+with two stops).
 
 ```bash
 node <skill-dir>/scripts/scan.mjs --repo https://github.com/org/repo --out OUT   # clone + scan, no build tools
@@ -261,7 +289,8 @@ high GDPR-32 Weak hash algorithm (MD5 or SHA-1) in use app/security.py:5-5
 medium GDPR-32 Personal data written to logs app/main.py:21-21
 ```
 
-Example final message:
+Example final message. It gives no verdict: even after "Is this app compliant?" it never opens with
+"Yes." or "No." and never says "compliant" or "not compliant" (SKILL.md hard rule 5).
 
 > Report: `compliance-reports/gdpr-report.html`
 >
