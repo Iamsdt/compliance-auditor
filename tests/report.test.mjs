@@ -82,7 +82,7 @@ const findings = () => [
 ];
 
 const profile = (root) => ({
-  root, languages: { python: 25 }, frameworks: ["fastapi"], packageManagers: ["pip"],
+  root, linesByLanguage: { python: 25 }, frameworks: ["fastapi"], packageManagers: ["pip"],
   datastores: ["postgresql"], gitSha: null, gitDirty: false,
 });
 
@@ -397,9 +397,8 @@ test("build tool consent shown", () => {
 
 test("report file names per framework", () => {
   assert.equal(reportFileName("gdpr"), "gdpr-report.html");
-  assert.equal(reportFileName("soc2"), "soc2-report.html");
-  assert.equal(reportFileName("dpdp"), "dpdp-report.html");
-  assert.equal(reportFileName("ccpa"), "ccpa-cpra-report.html");
+  // Planted frameworks have no catalog yet, so they are refused (M4).
+  assert.throws(() => reportFileName("soc2"), /valid: gdpr/);
   assert.throws(() => reportFileName("hipaa"), /gdpr/);
 });
 
@@ -435,7 +434,7 @@ test("writeReport rejects invalid findings", () => {
 test("cli usage errors exit 2 and list options", () => {
   const r1 = spawnSync(process.execPath, [REPORT_SCRIPT, "--framework", "hipaa", "--out", os.tmpdir()], { encoding: "utf8" });
   assert.equal(r1.status, 2);
-  assert.match(r1.stderr, /gdpr.*soc2.*dpdp.*ccpa/s);
+  assert.match(r1.stderr, /must be one of: gdpr/);
   const r2 = spawnSync(process.execPath, [REPORT_SCRIPT, "--framework", "gdpr"], { encoding: "utf8" });
   assert.equal(r2.status, 2);
   assert.match(r2.stderr, /--out/);
@@ -450,4 +449,77 @@ test("cli writes gdpr report", { skip: !fs.existsSync(realCatalog) && "catalog n
   const r = spawnSync(process.execPath, [REPORT_SCRIPT, "--framework", "gdpr", "--out", out], { encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
   assert.ok(fs.existsSync(path.join(out, "gdpr-report.html")));
+});
+
+// ---- final review fixes ----
+
+const AWS_KEY = "AKIAJKLMNPQRSTUVWXY7";
+const PRIVATE_KEY = "-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEAexample\n-----END RSA PRIVATE KEY-----";
+
+test("C3: secrets never reach the report (gitleaks evidence, agent citations, details)", () => {
+  const root = tmpRepo();
+  fs.writeFileSync(path.join(root, "app", "config.py"),
+    ["import os", "", "DB = os.environ['DB']", `AWS_ACCESS_KEY_ID = "${AWS_KEY}"`, "SECRET = os.environ['S']", ""].join("\n"));
+  fs.writeFileSync(path.join(root, "app", "keys.py"), `KEY = """${PRIVATE_KEY}"""\n`);
+  fs.writeFileSync(path.join(root, ".env"), "STRIPE=sk_live_abcdefghijklmnop1234\n");
+  const ev = [...evidence(), {
+    id: "EV-gitleaks01", tool: "gitleaks", ruleId: "aws-access-token", category: "credentials",
+    location: { path: "app/config.py", startLine: 4, endLine: 4 },
+    message: "Possible hard-coded secret (aws-access-token): AWS key. Value redacted.", snippet: null,
+    severity: "high", confidence: "medium", provenance: "scanner",
+  }];
+  const fs_ = [
+    finding(),
+    finding({
+      id: "F-010", controlId: "GDPR-32", title: "Hard-coded AWS key", evidence: [{ path: "app/config.py", startLine: 4, endLine: 4 }],
+      evidenceIds: ["EV-gitleaks01"],
+    }),
+    // The agent cites the secret line itself, a range that overlaps it, a private key and .env.
+    finding({
+      id: "F-011", controlId: "GDPR-25", status: "partial", provenance: "source_inspection", evidenceIds: [],
+      title: `Key ${AWS_KEY} in config`, explanation: `Found ${AWS_KEY} on line 4.`,
+      evidence: [
+        { path: "app/config.py", startLine: 3, endLine: 5 },
+        { path: "app/keys.py", startLine: 1, endLine: 3 },
+        { path: ".env", startLine: 1, endLine: 1 },
+      ],
+      missingOrgEvidence: [`Rotation record for ${AWS_KEY}`],
+    }),
+  ];
+  const r = runs().map((x) => (x.name === "semgrep" ? { ...x, detail: `error near: aws = "${AWS_KEY}"` } : x));
+  const data = buildReportData({ catalog: catalog(), findings: fs_, evidence: ev, profile: profile(root), runs: r, prov: prov() });
+  const html = renderReport(template(), data);
+  assert.ok(!html.includes(AWS_KEY), "AWS key in report");
+  assert.ok(!/BEGIN [A-Z ]*PRIVATE KEY/.test(html), "private key in report");
+  assert.ok(!html.includes("sk_live_abcdefghijklmnop1234"), ".env value in report");
+  const f10 = data.findings.find((f) => f.id === "F-010");
+  assert.equal(f10.evidence[0].snippet, "[redacted: possible secret]");
+  const f11 = data.findings.find((f) => f.id === "F-011");
+  assert.equal(f11.evidence.find((e) => e.path === "app/config.py").snippet, "[redacted: possible secret]");
+  assert.equal(f11.evidence.find((e) => e.path === ".env").snippet, "[redacted: possible secret]");
+  // Non-secret source still renders.
+  assert.match(data.findings.find((f) => f.id === "F-001").evidence[0].snippet, /hashlib\.md5/);
+});
+
+test("M2: report meta.repo is the directory name, not the absolute path", () => {
+  const root = tmpRepo();
+  const data = build({ root });
+  assert.equal(data.meta.repo, path.basename(root));
+  assert.ok(!JSON.stringify(data).includes(path.dirname(root) + path.sep), "absolute root path in report data");
+});
+
+test("M4: report accepts only frameworks that have a catalog", () => {
+  const r = spawnSync(process.execPath, [REPORT_SCRIPT, "--framework", "soc2", "--out", os.tmpdir()], { encoding: "utf8" });
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /must be one of: gdpr\b/);
+  assert.doesNotMatch(r.stderr, /soc2\|/);
+  assert.equal(reportFileName("gdpr"), "gdpr-report.html");
+});
+
+test("M12: the disclaimer is static text in <noscript> and in the footer", () => {
+  const t = template();
+  const noscript = /<noscript>([\s\S]*?)<\/noscript>/.exec(t)?.[1] ?? "";
+  assert.ok(noscript.includes(DISCLAIMER), "noscript has no disclaimer");
+  const staticFooter = /<footer[^>]*>([\s\S]*?)<\/footer>/.exec(t.replace(/<script[\s\S]*?<\/script>/g, ""))?.[1] ?? "";
+  assert.ok(staticFooter.includes(DISCLAIMER), "no static footer with the disclaimer");
 });

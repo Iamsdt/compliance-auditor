@@ -276,6 +276,7 @@ footer .disc{font-size:14px;color:var(--text);font-weight:550;margin:0 0 16px;ma
 footer dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px 24px;margin:0}
 footer dt{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-3);font-weight:600}
 footer dd{margin:2px 0 0;word-break:break-all}
+footer.static-disc{max-width:1200px;margin:0 auto;padding:24px}
 
 /* responsive */
 @media (max-width:1060px){
@@ -362,7 +363,9 @@ footer dd{margin:2px 0 0;word-break:break-all}
   <main id="app"></main>
 </div>
 
-<noscript><p style="padding:24px">This report needs JavaScript to render. The data is embedded in the page as JSON.</p></noscript>
+<noscript><p style="padding:24px"><strong>Automated technical assessment. Not a legal opinion or certification.</strong> This report needs JavaScript to render. The data is embedded in the page as JSON.</p></noscript>
+
+<footer id="static-disclaimer" class="static-disc"><p class="disc">Automated technical assessment. Not a legal opinion or certification.</p></footer>
 
 <script type="application/json" id="report-data">__REPORT_DATA__</script>
 
@@ -491,7 +494,7 @@ var hero = h("header",{class:"hero",id:"top"},
   h("p",{class:"fw",text:M.framework_title}),
   h("dl",{class:"meta-row"},
     metaItem("Assessed", h("span",{text:fmtDate(M.assessed_at)})),
-    metaItem("Commit", hasGit ? [h("code",{class:"mono",title:M.commit,text:shortSha}), copyBtn(M.commit,"Copy full commit SHA"), M.git_dirty ? h("span",{class:"badge st-partial",text:"uncommitted changes"}) : h("span",{class:"chip",text:"clean tree"})] : h("span",{class:"chip",text:"not a git repo"})),
+    metaItem("Commit", hasGit ? [h("code",{class:"mono",title:M.commit,text:shortSha}), copyBtn(M.commit,"Copy full commit SHA"), M.git_dirty === null ? h("span",{class:"chip",text:"tree state unknown"}) : M.git_dirty ? h("span",{class:"badge st-partial",text:"uncommitted changes"}) : h("span",{class:"chip",text:"clean tree"})] : h("span",{class:"chip",text:"not a git repo"})),
     metaItem("Repository", h("span",{class:"mono",text:M.repo})),
     metaItem("Catalog", h("span",{class:"mono",text:M.catalog_version}))
   ),
@@ -774,14 +777,16 @@ app.appendChild(h("section",{id:"limits"},
     return h("li",{}, s("svg",{width:16,height:16,viewBox:"0 0 16 16",fill:"none",stroke:"currentColor","stroke-width":"1.6","stroke-linecap":"round","stroke-linejoin":"round","aria-hidden":"true"}, s("path",{d:"M8 2.2l6 10.6H2z"}), s("path",{d:"M8 6.6v2.8"}), s("circle",{cx:8,cy:11.2,r:.4,fill:"currentColor"})), h("span",{text:t}));
   })))));
 
-/* footer */
+/* footer (replaces the static disclaimer footer, which is there for pages without JavaScript) */
+var staticDisc = document.getElementById("static-disclaimer");
+if (staticDisc) staticDisc.parentNode.removeChild(staticDisc);
 app.appendChild(h("footer",{},
   h("p",{class:"disc",text:M.disclaimer}),
   h("dl",{},
     fitem("Skill version", M.skill_version), fitem("Catalog version", M.catalog_version),
     fitem("Rule set version", M.ruleset_version || "-"),
     fitem("Commit", M.commit || "not a git repo"), fitem("Assessed at (UTC)", M.assessed_at),
-    fitem("Working tree", !hasGit ? "not a git repo" : M.git_dirty ? "dirty (uncommitted changes)" : "clean"),
+    fitem("Working tree", !hasGit ? "not a git repo" : M.git_dirty === null ? "unknown (git status could not be read safely)" : M.git_dirty ? "dirty (uncommitted changes)" : "clean"),
     fitem("Scanners", D.scanners.filter(function(x){return x.status==="ok"}).map(function(x){return x.name+" "+x.version}).join(", ")),
     fitem("Framework", M.framework_title)),
   C.length && safeUrl(C[0].reference_url) ? h("p",{class:"muted",style:"margin-top:18px"}, "Reference: ", h("a",{class:"ref",href:safeUrl(C[0].reference_url),target:"_blank",rel:"noopener noreferrer",text:C[0].reference_url})) : null));

@@ -19,6 +19,10 @@ const REPORT_FILES = ["soc2-report.html", "gdpr-report.html", "dpdp-report.html"
 const OPEN_TAG = '<script type="application/json" id="report-data">';
 const PLACEHOLDER = "__REPORT_DATA__";
 export const DISCLAIMER = "Automated technical assessment. Not a legal opinion or certification.";
+const SECRET_SHAPES = [
+  [/AKIA[0-9A-Z]{16}/, "an AWS access key id"],
+  [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, "a private key header"],
+];
 
 // ---- fixture snapshot ----
 
@@ -188,9 +192,12 @@ export function checkRun(outDir, fixtureDir, expectedPath = null) {
       reports.push({ name: f, data });
       const rest = outsideData(html);
       if (rest.includes(PLACEHOLDER)) problems.push(`${f}: ${PLACEHOLDER} placeholder left in the HTML outside the data element`);
-      if (!rest.includes(DISCLAIMER) && !/text:\s*M\.disclaimer/.test(rest)) {
-        problems.push(`${f}: page neither contains the disclaimer nor renders meta.disclaimer`);
-      }
+      // The disclaimer must show with and without JavaScript: static text (noscript and
+      // footer) plus the script rendering meta.disclaimer.
+      if (!rest.includes(DISCLAIMER)) problems.push(`${f}: page has no static disclaimer text (noscript/footer)`);
+      if (!/text:\s*M\.disclaimer/.test(rest)) problems.push(`${f}: page script does not render meta.disclaimer`);
+      // No secret may reach a report (gitleaks findings and cited lines are redacted).
+      for (const [re, what] of SECRET_SHAPES) if (re.test(html)) problems.push(`${f}: report contains ${what}`);
     } catch (e) { problems.push(`${f}: ${e.message}`); }
   }
   if (!reports.length && !problems.length) problems.push(`no report found in ${outDir} (looked for ${REPORT_FILES.join(", ")})`);

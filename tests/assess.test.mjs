@@ -42,7 +42,7 @@ const noErasure = {
   snippet: null, severity: "medium", confidence: "medium", provenance: "scanner",
 };
 const okRun = (name) => ({ name, version: "1", status: "ok", detail: "", evidenceCount: 0, consent: "not_needed" });
-const RUNS = ["ast-grep", "gitleaks", "jsaudit", "eslint"].map(okRun);
+const RUNS = ["ast-grep", "gitleaks", "npm-audit", "eslint"].map(okRun);
 
 function judgment(over = {}) {
   return {
@@ -189,7 +189,7 @@ test("unassessed control is unknown", () => {
 
 test("skipped scanner makes dependent control unknown", () => {
   const root = tmpRepo();
-  const runs = [okRun("ast-grep"), okRun("gitleaks"), okRun("jsaudit"),
+  const runs = [okRun("ast-grep"), okRun("gitleaks"), okRun("npm-audit"),
     { name: "eslint", version: null, status: "skipped", detail: "needs consent", evidenceCount: 0, consent: "declined" }];
   // Judgment with no cited evidence: the skipped scanner leaves the control unknown.
   const weak = run(root, file([judgment({ controlId: "GDPR-32", status: "partial", locations: [] })]), { evidence: [], runs });
@@ -274,7 +274,7 @@ function cli(args) {
 function workDir({ evidence = [md5], runs = RUNS, root, out = fs.mkdtempSync(path.join(os.tmpdir(), "ca-assess-out-")) } = {}) {
   fs.mkdirSync(path.join(out, ".work"), { recursive: true });
   fs.writeFileSync(path.join(out, ".work", "profile.json"), JSON.stringify({
-    root, languages: { python: 2 }, frameworks: [], packageManagers: [], datastores: [], gitSha: null, gitDirty: false,
+    root, linesByLanguage: { python: 2 }, frameworks: [], packageManagers: [], datastores: [], gitSha: null, gitDirty: false,
   }));
   fs.writeFileSync(path.join(out, ".work", "evidence.json"), JSON.stringify(evidence));
   fs.writeFileSync(path.join(out, ".work", "runs.json"), JSON.stringify(runs));
@@ -485,4 +485,53 @@ test("--repo layout: clone files accepted, outputs and judgments file rejected",
   assert.ok(!errs.some((e) => /locations\[1\]/.test(e)), errs.join("\n"));
   assert.ok(errs.some((e) => /locations\[2\]/.test(e)), errs.join("\n"));
   assert.ok(errs.some((e) => /locations\[3\]/.test(e) && /judgments file itself/.test(e)), errs.join("\n"));
+});
+
+// ---- final review fixes ----
+
+test("I2: a failed npm-audit run is a scanner gap for GDPR-32", () => {
+  const root = tmpRepo();
+  const runs = [okRun("ast-grep"), okRun("gitleaks"), okRun("eslint"),
+    { name: "npm-audit", version: null, status: "failed", detail: "registry error", evidenceCount: 0, consent: "not_needed" }];
+  const f = run(root, file([judgment({ controlId: "GDPR-32", status: "partial", locations: [] })]), { evidence: [], runs });
+  assert.equal(controlStatus(f, "GDPR-32"), "unknown");
+  assert.match(byControl(f, "GDPR-32")[0].explanation, /npm-audit failed/);
+});
+
+test("I2: SCANNER_CATEGORIES keys are scanner run names", async () => {
+  const { SCANNER_CATEGORIES } = await import("../skills/compliance-auditor/scripts/lib/rules.mjs");
+  const { SCANNERS } = await import("../skills/compliance-auditor/scripts/lib/scanners/index.mjs");
+  const names = SCANNERS.map((s) => s.name);
+  for (const key of Object.keys(SCANNER_CATEGORIES)) assert.ok(names.includes(key), `${key} is not a scanner name (${names.join(", ")})`);
+  // semgrep is left out on purpose (it only refines ast-grep's pii-log check).
+  assert.deepEqual(names.filter((n) => !Object.hasOwn(SCANNER_CATEGORIES, n)), ["semgrep"]);
+});
+
+test("I3: case-folded citations of tool output and vendored code are refused (macOS)", () => {
+  const root = tmpRepo();
+  // On a case-insensitive disk "out" and "Out" are one directory. This Linux test makes the
+  // on-disk name "Out" and passes --out as ".../out"; foldCase must treat them as the same.
+  outputs(path.join(root, "Out"));
+  fs.mkdirSync(path.join(root, "Node_Modules", "x"), { recursive: true });
+  fs.writeFileSync(path.join(root, "Node_Modules", "x", "index.js"), "a\n");
+  const cite = ["Out/.work/evidence.json", "Out/GDPR-REPORT.html", "Node_Modules/x/index.js", "app/users.py"];
+  fs.copyFileSync(path.join(root, "Out", "gdpr-report.html"), path.join(root, "Out", "GDPR-REPORT.html"));
+  const jf = file([judgment({ locations: cite.map(at1) })]);
+  const folded = validateJudgments(jf, catalog, root, [], { outDir: path.join(root, "out"), foldCase: true });
+  assert.ok(folded.some((e) => /locations\[0\]/.test(e) && /\.work folder/.test(e)), folded.join("\n"));
+  assert.ok(folded.some((e) => /locations\[1\]/.test(e) && /report in the --out/.test(e)), folded.join("\n"));
+  assert.ok(folded.some((e) => /locations\[2\]/.test(e) && /excluded/.test(e)), folded.join("\n"));
+  assert.ok(!folded.some((e) => /locations\[3\]/.test(e)), folded.join("\n"));
+  // Case-sensitive (Linux) behaviour is unchanged: these really are different directories.
+  const exact = validateJudgments(jf, catalog, root, [], { outDir: path.join(root, "out"), foldCase: false });
+  assert.ok(!exact.some((e) => /locations\[[01]\]/.test(e)), exact.join("\n"));
+});
+
+test("I3: a symlink into .work is refused when OUT == ROOT", () => {
+  const root = tmpRepo();
+  outputs(root);
+  fs.symlinkSync(path.join(".work", "evidence.json"), path.join(root, "notes.json"));
+  const errs = citeErrors(root, root, null, ["notes.json", "app/users.py"]);
+  assert.ok(errs.some((e) => /locations\[0\]/.test(e) && /\.work folder/.test(e)), errs.join("\n"));
+  assert.ok(!errs.some((e) => /locations\[1\]/.test(e)), errs.join("\n"));
 });

@@ -1,7 +1,6 @@
 // Prints the controls the host agent must judge by reading code.
 // Usage: node controls.mjs --framework NAME [--all]
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { isMain } from "./lib/main.mjs";
 import { loadCatalog, listFrameworks, UsageError } from "./lib/catalog.mjs";
 
 export function main(argv) {
@@ -37,6 +36,6 @@ export function main(argv) {
   return 0;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+if (isMain(import.meta.url)) {
   try { process.exitCode = main(process.argv.slice(2)); } catch (err) { console.error(err.stack ?? err); process.exitCode = 3; }
 }

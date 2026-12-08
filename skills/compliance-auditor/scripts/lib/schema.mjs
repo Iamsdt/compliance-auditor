@@ -67,8 +67,8 @@ const evidenceShape = shape({
   severity: oneOf(SEVERITY), confidence: oneOf(CONFIDENCE), provenance: oneOf(PROVENANCE),
 });
 const profileShape = shape({
-  root: str, languages: mapOf(int), frameworks: arrayOf(str), packageManagers: arrayOf(str),
-  datastores: arrayOf(str), gitSha: nullable(str), gitDirty: bool,
+  root: str, linesByLanguage: mapOf(int), frameworks: arrayOf(str), packageManagers: arrayOf(str),
+  datastores: arrayOf(str), gitSha: nullable(str), gitDirty: nullable(bool),
 });
 const scannerRunShape = shape({
   name: str, version: nullable(str), status: oneOf(SCANNER_STATUS), detail: str,

@@ -40,7 +40,7 @@ test("valid objects produce no errors", () => {
   assert.deepEqual(validateEvidence(evidence()), []);
   assert.deepEqual(validateEvidence({ ...evidence(), location: null, snippet: "x" }), []);
   assert.deepEqual(validateProfile({
-    root: "/r", languages: { js: 10 }, frameworks: [], packageManagers: ["npm"], datastores: [], gitSha: null, gitDirty: false,
+    root: "/r", linesByLanguage: { js: 10 }, frameworks: [], packageManagers: ["npm"], datastores: [], gitSha: null, gitDirty: false,
   }), []);
   assert.deepEqual(validateScannerRun({
     name: "semgrep", version: null, status: "ok", detail: "", evidenceCount: 0, consent: "not_needed",

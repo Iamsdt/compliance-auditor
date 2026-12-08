@@ -8,10 +8,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { STATUS, CONFIDENCE, isObj, oneOf, validateLocation } from "./schema.mjs";
 import { resolveInRoot } from "./paths.mjs";
-import { isExcluded, MAX_FILE_BYTES } from "./files.mjs";
-import { FRAMEWORKS, reportFileName } from "../report.mjs";
-
-const REPORT_FILES = Object.freeze(FRAMEWORKS.map(reportFileName));
+import { isExcluded, MAX_FILE_BYTES, FOLD_CASE } from "./files.mjs";
+import { REPORT_FILE_NAMES } from "../report.mjs";
 
 export const MAX_JUDGMENTS_BYTES = 2 * 1024 * 1024;
 export const MAX_RATIONALE = 4000;
@@ -82,28 +80,32 @@ function checkCitedLocation(loc, p, e, ctx, files) {
   }
 }
 
-const inside = (real, dir) => real === dir || real.startsWith(dir + path.sep);
-const strictlyInside = (real, dir) => real.startsWith(dir + path.sep);
-
 // Why a real path is one of the tool's own files, or null. Works for every layout:
 // --out outside the repo, --out inside it, --out equal to it, and the --repo clone at
 // OUT/.work/repo (whose files are the audited source, not outputs).
-function toolOutput(ctx, real) {
-  if (ctx.realJudgments && real === ctx.realJudgments) return "is the judgments file itself";
+// ctx.foldCase (macOS default): compare paths case-insensitively, since "OUT/.WORK" names
+// the same directory as "out/.work" on a case-insensitive file system.
+function toolOutput(ctx, realPath) {
+  const f = ctx.foldCase ? (s) => s.toLowerCase() : (s) => s;
+  const real = f(realPath);
+  const inside = (p, dir) => p === dir || p.startsWith(dir + path.sep);
+  if (ctx.realJudgments && real === f(ctx.realJudgments)) return "is the judgments file itself";
   if (!ctx.realOut) return null;
-  const work = path.join(ctx.realOut, ".work");
-  const cloneFile = strictlyInside(ctx.realRoot, work) && inside(real, ctx.realRoot);
+  const out = f(ctx.realOut);
+  const root = f(ctx.realRoot);
+  const work = path.join(out, ".work");
+  const cloneFile = root.startsWith(work + path.sep) && inside(real, root);
   if (inside(real, work) && !cloneFile) return "is inside the --out directory's .work folder (the tool's own output)";
-  if (path.dirname(real) === ctx.realOut && REPORT_FILES.includes(path.basename(real))) {
+  if (path.dirname(real) === out && REPORT_FILE_NAMES.map(f).includes(path.basename(real))) {
     return "is a report in the --out directory (the tool's own output)";
   }
   return null;
 }
 
 // Line count of a repo file, or a string saying why it cannot be cited.
-// ctx: {root, realRoot, realOut, realJudgments} (the last two may be null).
+// ctx: {root, realRoot, realOut, realJudgments, foldCase} (realOut and realJudgments may be null).
 function inspectFile(ctx, rel) {
-  if (isExcluded(rel)) return "is in an excluded vendored/generated directory (or is a minified bundle)";
+  if (isExcluded(rel, { foldCase: ctx.foldCase })) return "is in an excluded vendored/generated directory (or is a minified bundle)";
   let real;
   try {
     real = resolveInRoot(ctx.root, rel);
@@ -111,7 +113,7 @@ function inspectFile(ctx, rel) {
     return /outside the repository/.test(err?.message) ? "is outside the repository root" : "cannot be resolved";
   }
   // Checked again on the real path, so a symlink into node_modules/ does not get through.
-  if (isExcluded(path.relative(ctx.realRoot, real).split(path.sep).join("/"))) {
+  if (isExcluded(path.relative(ctx.realRoot, real).split(path.sep).join("/"), { foldCase: ctx.foldCase })) {
     return "resolves into an excluded vendored/generated directory (or a minified bundle)";
   }
   const own = toolOutput(ctx, real);
@@ -123,14 +125,15 @@ function inspectFile(ctx, rel) {
   try { return lineCount(real); } catch { return "cannot be read"; }
 }
 
+// realpathSync.native: on macOS it returns the on-disk case, which the JS version does not.
 const realOrNull = (p) => {
   if (!p) return null;
-  try { return fs.realpathSync(p); } catch { return path.resolve(p); }
+  try { return fs.realpathSync.native(p); } catch { return path.resolve(p); }
 };
 
 // opts.outDir and opts.judgmentsFile: citations inside the output directory or of the
 // judgments file are refused, so a pass cannot rest on the tool's own files.
-export function validateJudgments(jf, catalog, root, evidence = [], { outDir = null, judgmentsFile = null } = {}) {
+export function validateJudgments(jf, catalog, root, evidence = [], { outDir = null, judgmentsFile = null, foldCase = FOLD_CASE } = {}) {
   const e = [];
   if (!isObj(jf)) return ["$ must be an object with keys " + JUDGMENTS_FILE_REQUIRED.join(", ")];
   keysOf(jf, "$", e, JUDGMENTS_FILE_REQUIRED, JUDGMENTS_FILE_REQUIRED);
@@ -145,7 +148,7 @@ export function validateJudgments(jf, catalog, root, evidence = [], { outDir = n
   const judgeable = catalog.controls.filter((c) => JUDGEABLE_ASSESSMENTS.includes(c.assessment)).map((c) => c.id);
   const evidenceIds = new Set(evidence.map((x) => x.id));
   const files = new Map();
-  const ctx = { root, realRoot: realOrNull(root), realOut: realOrNull(outDir), realJudgments: realOrNull(judgmentsFile) };
+  const ctx = { root, realRoot: realOrNull(root), realOut: realOrNull(outDir), realJudgments: realOrNull(judgmentsFile), foldCase };
   const seen = new Set();
 
   if (jf.judgments.length > catalog.controls.length) {

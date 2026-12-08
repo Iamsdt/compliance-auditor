@@ -6,8 +6,9 @@ import { fileURLToPath } from "node:url";
 export const SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 // Resolve `rel` under `root`; throws if the real path (symlinks followed) leaves `root`.
+// realpathSync.native returns the on-disk case on macOS, so later path comparisons see it.
 export function resolveInRoot(root, rel) {
-  const realRoot = fs.realpathSync(root);
+  const realRoot = fs.realpathSync.native(root);
   let target = path.resolve(realRoot, rel);
   let real;
   for (let hops = 0; ; hops++) {
@@ -20,11 +21,11 @@ export function resolveInRoot(root, rel) {
       existing = path.dirname(existing);
     }
     try {
-      real = path.join(fs.realpathSync(existing), ...tail);
+      real = path.join(fs.realpathSync.native(existing), ...tail);
       break;
     } catch {
       // Dangling symlink: follow its target by hand and check that instead.
-      target = path.resolve(fs.realpathSync(path.dirname(existing)), fs.readlinkSync(existing), ...tail);
+      target = path.resolve(fs.realpathSync.native(path.dirname(existing)), fs.readlinkSync(existing), ...tail);
     }
   }
   if (real !== realRoot && !real.startsWith(realRoot + path.sep)) {

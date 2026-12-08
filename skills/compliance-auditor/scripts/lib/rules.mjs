@@ -6,7 +6,7 @@
 export const SCANNER_CATEGORIES = Object.freeze({
   "ast-grep": Object.freeze(["crypto", "database_access", "data_subject_rights", "logging_errors", "personal_data_inventory"]),
   gitleaks: Object.freeze(["credentials"]),
-  jsaudit: Object.freeze(["dependencies"]),
+  "npm-audit": Object.freeze(["dependencies"]),
   eslint: Object.freeze(["input_validation"]),
   clippy: Object.freeze(["input_validation"]),
 });

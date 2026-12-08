@@ -17,7 +17,7 @@ const LANGS = ["python", "typescript", "javascript", "rust"];
 const SEVERITY = { error: "high", warning: "medium", info: "info", hint: "info" };
 
 export function appliesTo(profile) {
-  return LANGS.some((l) => (profile?.languages?.[l] ?? 0) > 0);
+  return LANGS.some((l) => (profile?.linesByLanguage?.[l] ?? 0) > 0);
 }
 
 export async function available() {

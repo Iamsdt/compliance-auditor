@@ -73,7 +73,7 @@ function hashTree(dir) {
 }
 
 const PROFILE = (root, extra = {}) => ({
-  root, languages: { python: 10 }, frameworks: [], packageManagers: [], datastores: [], gitSha: null, gitDirty: false, ...extra,
+  root, linesByLanguage: { python: 10 }, frameworks: [], packageManagers: [], datastores: [], gitSha: null, gitDirty: false, ...extra,
 });
 
 // ---------- ast-grep adapter ----------
@@ -679,7 +679,7 @@ test("build tools skipped without flag", async () => {
     fs.mkdirSync(path.join(dir, "node_modules", ".bin"), { recursive: true });
     fs.writeFileSync(path.join(dir, "node_modules", ".bin", "eslint"), "#!/bin/sh\necho should-not-run\n", { mode: 0o755 });
     fs.writeFileSync(path.join(dir, "Cargo.toml"), "[package]\nname = \"x\"\nversion = \"0.1.0\"\n");
-    const profile = PROFILE(dir, { languages: { rust: 1, typescript: 1 } });
+    const profile = PROFILE(dir, { linesByLanguage: { rust: 1, typescript: 1 } });
     const { runs } = await runScanners({ root: dir, profile, work, allowBuild: false, offline: true, scanners: [eslint, clippy] });
     for (const name of ["eslint", "clippy"]) {
       const r = runs.find((x) => x.name === name);
@@ -700,7 +700,7 @@ test("build tools record user approval when allowed", async () => {
     fs.writeFileSync(path.join(dir, "node_modules", ".bin", "eslint"),
       `#!${process.execPath}\nrequire("fs").writeFileSync(${JSON.stringify(envFile)}, JSON.stringify(Object.keys(process.env)));\n` +
       `if (process.argv.includes("--version")) console.log("v9.0.0"); else console.log("[]");\n`, { mode: 0o755 });
-    const profile = PROFILE(dir, { languages: { typescript: 1 } });
+    const profile = PROFILE(dir, { linesByLanguage: { typescript: 1 } });
     const saved = { AWS_SECRET_ACCESS_KEY: process.env.AWS_SECRET_ACCESS_KEY, GITHUB_TOKEN: process.env.GITHUB_TOKEN, NODE_OPTIONS: process.env.NODE_OPTIONS };
     process.env.AWS_SECRET_ACCESS_KEY = "not-a-real-secret";
     process.env.GITHUB_TOKEN = "not-a-real-token";
@@ -775,7 +775,7 @@ test("clippy writes no target in repo", { skip: HAVE_CLIPPY ? false : "cargo cli
   try {
     fs.cpSync(fx("rust_axum_app"), dir, { recursive: true });
     const before = hashTree(dir);
-    const profile = PROFILE(dir, { languages: { rust: 10 } });
+    const profile = PROFILE(dir, { linesByLanguage: { rust: 10 } });
     const { runs } = await runScanners({ root: dir, profile, work, allowBuild: true, offline: true, timeoutMs: 300_000, scanners: [clippy] });
     assert.equal(runs[0].consent, "user_approved");
     assert.ok(["ok", "failed", "missing"].includes(runs[0].status), runs[0].status);
@@ -801,9 +801,9 @@ test("ast-grep rules on fixture", { skip: NO_AST_GREP }, async () => {
     for (const e of evidence) assert.deepEqual(validateEvidence(e), []);
     assert.equal(new Set(evidence.map((e) => e.id)).size, evidence.length);
 
-    const ts = await runScanners({ root: fx("ts_express_app"), profile: PROFILE(fx("ts_express_app"), { languages: { typescript: 1 } }), work, allowBuild: false, offline: true, scanners: [astgrep] });
+    const ts = await runScanners({ root: fx("ts_express_app"), profile: PROFILE(fx("ts_express_app"), { linesByLanguage: { typescript: 1 } }), work, allowBuild: false, offline: true, scanners: [astgrep] });
     assert.ok(ts.evidence.some((e) => e.ruleId === "sql-concat" && e.location.path === "src/server.ts"));
-    const rs = await runScanners({ root: fx("rust_axum_app"), profile: PROFILE(fx("rust_axum_app"), { languages: { rust: 1 } }), work, allowBuild: false, offline: true, scanners: [astgrep] });
+    const rs = await runScanners({ root: fx("rust_axum_app"), profile: PROFILE(fx("rust_axum_app"), { linesByLanguage: { rust: 1 } }), work, allowBuild: false, offline: true, scanners: [astgrep] });
     assert.equal(rs.runs[0].status, "ok");
     assert.ok(rs.evidence.some((e) => e.ruleId === "sql-concat" && e.confidence === "low"));
     assert.ok(!rs.evidence.some((e) => e.ruleId === "no-erasure-endpoint"));

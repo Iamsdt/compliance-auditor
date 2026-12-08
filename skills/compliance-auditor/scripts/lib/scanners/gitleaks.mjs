@@ -6,6 +6,7 @@ import { runTool } from "../proc.mjs";
 import { INSTALL_HINTS, which } from "../tools.mjs";
 import { SKILL_DIR } from "../paths.mjs";
 import { listSourceFiles } from "../files.mjs";
+import { gitIsolationEnv } from "../git.mjs";
 import { makeRun, tail, toRelPath, evidence as mkEvidence, isDir, withTempDir } from "./common.mjs";
 
 export const name = "gitleaks";
@@ -105,10 +106,13 @@ export async function run({ root, timeoutMs = 600_000, exec = runTool, runner })
   if (!cmd) return done("missing", installHint);
   const abs = fs.realpathSync(root);
   const unsetEnv = ["GITLEAKS_CONFIG", "GITLEAKS_CONFIG_TOML"];
+  // `detect --no-git` scans the directory without git; git is cut off anyway in case a
+  // gitleaks version ever calls it (it would obey the audited repo's .git/config).
 
   try {
     return await withTempDir(abs, async (tmp) => {
-      const v = await exec({ cmd, args: ["version"], cwd: tmp, timeoutMs: 30_000, unsetEnv });
+      const env = gitIsolationEnv(path.join(tmp, "no-git"));
+      const v = await exec({ cmd, args: ["version"], cwd: tmp, timeoutMs: 30_000, unsetEnv, env });
       if (v.notFound) return done("missing", installHint);
       const version = v.code === 0 ? v.stdout.trim().replace(/^v/, "") || null : null;
 
@@ -126,7 +130,7 @@ export async function run({ root, timeoutMs = 600_000, exec = runTool, runner })
           "detect", "--no-git", "--source", link + path.sep, "--config", CONFIG, "--gitleaks-ignore-path", ignore,
           "--report-format", "json", "--report-path", report, "--redact", "--no-banner",
         ],
-        cwd: tmp, timeoutMs, unsetEnv,
+        cwd: tmp, timeoutMs, unsetEnv, env,
       });
       if (r.notFound) return done("missing", installHint);
       if (r.timedOut) return done("timeout", `gitleaks did not finish within ${Math.round(timeoutMs / 1000)} s`, [], version);

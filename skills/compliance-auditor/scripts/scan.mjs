@@ -5,20 +5,22 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { detectProject } from "./detect.mjs";
 import { validateEvidence, validateProfile, validateScannerRun } from "./lib/schema.mjs";
 import { runTool } from "./lib/proc.mjs";
 import { which } from "./lib/tools.mjs";
 import { SCANNERS } from "./lib/scanners/index.mjs";
 import { makeRun, scrubSecrets } from "./lib/scanners/common.mjs";
+import { OutDirError, prepareOutDir, ensureSubdir, writeFileSafe } from "./lib/outdir.mjs";
+import { isMain, platformCheck } from "./lib/main.mjs";
 
 const USAGE = "Usage: node scan.mjs (PATH | --repo URL) --out DIR [--allow-build] [--offline] [--list]";
 const GRACE_MS = 5_000;
 
 class UsageError extends Error {}
 
-// Run every applicable scanner; never throws for a scanner problem.
+// Run every applicable scanner; never throws for a scanner problem. Each scanner's run detail
+// is passed through the secret scrub (stderr tails can quote source lines).
 export async function runScanners({
   root, profile, work, allowBuild = false, offline = false, timeoutMs = 600_000, scanners = SCANNERS,
 }) {
@@ -46,8 +48,7 @@ export async function runScanners({
         runs.push(makeRun(s.name, "missing", { detail: avail?.detail ?? s.installHint ?? "not available", consent }));
         continue;
       }
-      const work_ = path.join(work, "scanners", s.name);
-      fs.mkdirSync(work_, { recursive: true });
+      const work_ = ensureSubdir(work, "scanners", s.name);
       result = await withTimeout(
         s.run({ root, work: work_, timeoutMs, offline, runner: avail.runner }),
         timeoutMs + GRACE_MS, s.name,
@@ -72,6 +73,7 @@ export async function runScanners({
       runs.push(makeRun(s.name, "failed", { detail: `scanner returned an invalid run record: ${errors.join(", ")}`, consent }));
       continue;
     }
+    run.detail = scrubSecrets(run.detail).text;
     runs.push(run);
     evidence.push(...kept);
   }
@@ -202,9 +204,9 @@ async function cloneRepo(url, dest) {
 
 function summary({ profile, runs, evidence, workDir }) {
   const lines = [];
-  const langs = Object.entries(profile.languages).map(([l, n]) => `${l} (${n})`).join(", ") || "none detected";
+  const langs = Object.entries(profile.linesByLanguage).map(([l, n]) => `${l} (${n} lines)`).join(", ") || "none detected";
   lines.push(`Scanned ${profile.root}`);
-  lines.push(`Languages: ${langs}`);
+  lines.push(`Lines by language: ${langs}`);
   if (profile.frameworks.length) lines.push(`Frameworks: ${profile.frameworks.join(", ")}`);
   lines.push("", "Scanner     Status    Evidence  Detail");
   for (const r of runs) {
@@ -222,6 +224,8 @@ function summary({ profile, runs, evidence, workDir }) {
 }
 
 export async function main(argv) {
+  const unsupported = platformCheck();
+  if (unsupported !== null) return unsupported;
   let opts;
   try {
     opts = parseArgs(argv);
@@ -238,37 +242,49 @@ export async function main(argv) {
   }
 
   const out = path.resolve(opts.out);
-  const workDir = path.join(out, ".work");
-  fs.mkdirSync(workDir, { recursive: true });
-
   let root;
-  if (opts.repo) {
-    root = path.join(workDir, "repo");
-    try {
-      await cloneRepo(opts.repo, root);
-    } catch (err) {
+  let workDir;
+  let profile;
+  try {
+    if (opts.repo) {
+      ({ work: workDir } = prepareOutDir(out, { checkWorkEntries: true }));
+      root = path.join(workDir, "repo");
+      try {
+        await cloneRepo(opts.repo, root);
+      } catch (err) {
+        warn(err.message);
+        return err instanceof UsageError ? 2 : 3;
+      }
+      profile = detectProject(root);
+    } else {
+      root = path.resolve(opts.path);
+      // Detect first and leave --out out of the dirty check, so the tool's own files never
+      // make the tree look dirty.
+      profile = detectProject(root, { exclude: [out] });
+      ({ work: workDir } = prepareOutDir(out, { root, checkWorkEntries: true }));
+      const realOut = fs.realpathSync(out);
+      const realRoot = fs.realpathSync(root);
+      if (realOut === realRoot || realOut.startsWith(realRoot + path.sep)) {
+        warn(`warning: --out ${out} is inside the audited repository; reports and work files will be written there`);
+      }
+    }
+  } catch (err) {
+    if (err instanceof OutDirError) {
       warn(err.message);
-      return err instanceof UsageError ? 2 : 3;
+      return 2;
     }
-  } else {
-    root = path.resolve(opts.path);
-    const realOut = fs.realpathSync(out);
-    const realRoot = fs.realpathSync(root);
-    if (realOut === realRoot || realOut.startsWith(realRoot + path.sep)) {
-      warn(`warning: --out ${out} is inside the audited repository; reports and work files will be written there`);
-    }
+    throw err;
   }
 
-  const profile = detectProject(root);
   const perrors = validateProfile(profile);
   if (perrors.length) {
     warn(`internal error: invalid profile\n${perrors.join("\n")}`);
     return 3;
   }
   const { runs, evidence } = await runScanners({
-    root, profile, work: path.join(workDir, "scan"), allowBuild: opts.allowBuild, offline: opts.offline,
+    root, profile, work: ensureSubdir(workDir, "scan"), allowBuild: opts.allowBuild, offline: opts.offline,
   });
-  const write = (name, data) => fs.writeFileSync(path.join(workDir, name), JSON.stringify(data, null, 2) + "\n");
+  const write = (name, data) => writeFileSafe(workDir, name, JSON.stringify(data, null, 2) + "\n");
   write("profile.json", profile);
   write("evidence.json", evidence);
   write("runs.json", runs);
@@ -276,7 +292,7 @@ export async function main(argv) {
   return 0;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+if (isMain(import.meta.url)) {
   main(process.argv.slice(2)).then(
     (code) => { process.exitCode = code; },
     (err) => { warn(`internal error: ${err?.stack ?? err}`); process.exitCode = 3; },

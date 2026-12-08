@@ -20,7 +20,7 @@ const SECURITY_LINTS = new Set([
 export const CONSENT_NOTE = "compiled the crate with cargo, honouring the repo's .cargo/config.toml and rust-toolchain.toml and running build.rs and proc macros (repo code), with credentials stripped from the environment";
 
 export function appliesTo(profile) {
-  return (profile?.languages?.rust ?? 0) > 0 || (Boolean(profile?.root) && fs.existsSync(path.join(profile.root, "Cargo.toml")));
+  return (profile?.linesByLanguage?.rust ?? 0) > 0 || (Boolean(profile?.root) && fs.existsSync(path.join(profile.root, "Cargo.toml")));
 }
 
 export async function available() {

@@ -15,10 +15,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { fileURLToPath } from "node:url";
 import { validateEvidence, validateFinding, validateProfile, validateScannerRun } from "./lib/schema.mjs";
 import { loadCatalog, validateCatalog, UsageError } from "./lib/catalog.mjs";
 import { validateJudgments, MAX_JUDGMENTS_BYTES } from "./lib/judgments.mjs";
+import { OutDirError, prepareOutDir, writeFileSafe } from "./lib/outdir.mjs";
+import { isMain } from "./lib/main.mjs";
 import { matchRules, ruleTitle, highestConfidence, describeMatches, scannerGaps, gapReason } from "./lib/rules.mjs";
 
 const USAGE = "usage: node assess.mjs --framework <name> --out DIR [--root PATH] [--judgments FILE]";
@@ -189,8 +190,7 @@ function run(values) {
   const catalog = loadCatalog(values.framework);
   const catErrors = validateCatalog(catalog);
   if (catErrors.length) throw new Error(`catalog ${values.framework} is invalid:\n${catErrors.slice(0, 20).join("\n")}`);
-  const out = path.resolve(values.out);
-  const work = path.join(out, ".work");
+  const { out, work } = prepareOutDir(values.out, { create: false });
   for (const name of ["profile.json", "evidence.json"]) {
     if (!fs.existsSync(path.join(work, name))) {
       throw new UsageError(`no ${path.join(work, name)}; run scan.mjs with --out ${values.out} first`);
@@ -223,8 +223,7 @@ function run(values) {
   });
   const invalid = findings.flatMap((f) => validateFinding(f).map((err) => `${f.id}: ${err}`));
   if (invalid.length) throw new Error(`produced invalid findings:\n${invalid.join("\n")}`);
-  const file = path.join(work, `findings.${catalog.framework}.json`);
-  fs.writeFileSync(file, JSON.stringify(findings, null, 2) + "\n");
+  const file = writeFileSafe(work, `findings.${catalog.framework}.json`, JSON.stringify(findings, null, 2) + "\n");
 
   const counts = {};
   for (const f of findings) counts[f.status] = (counts[f.status] ?? 0) + 1;
@@ -248,7 +247,7 @@ export function main(argv) {
     run(values);
     return 0;
   } catch (err) {
-    if (err instanceof UsageError) {
+    if (err instanceof UsageError || err instanceof OutDirError) {
       console.error(`${err.message}\n${USAGE}`);
       return 2;
     }
@@ -257,6 +256,6 @@ export function main(argv) {
   }
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+if (isMain(import.meta.url)) {
   process.exitCode = main(process.argv.slice(2));
 }

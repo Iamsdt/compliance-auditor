@@ -1,19 +1,24 @@
 // Builds the standalone HTML report for one framework from the working files.
-// Usage: node report.mjs --framework <gdpr|soc2|dpdp|ccpa> --out DIR
+// Usage: node report.mjs --framework NAME --out DIR  (NAME: a catalog in assets/catalogs)
 // Reads DIR/.work/{profile,evidence,runs,findings.<framework>}.json, writes DIR/<name>-report.html.
 import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { fileURLToPath } from "node:url";
 import { SKILL_DIR, resolveInRoot } from "./lib/paths.mjs";
 import { collectProvenance } from "./lib/provenance.mjs";
 import { validateEvidence, validateFinding, validateProfile, validateScannerRun } from "./lib/schema.mjs";
-import { loadCatalog, validateCatalog, UsageError } from "./lib/catalog.mjs";
+import { loadCatalog, validateCatalog, listFrameworks, UsageError } from "./lib/catalog.mjs";
+import { scrubSecrets } from "./lib/scanners/common.mjs";
+import { OutDirError, prepareOutDir, writeFileSafe } from "./lib/outdir.mjs";
+import { isMain } from "./lib/main.mjs";
 
 export const DISCLAIMER = "Automated technical assessment. Not a legal opinion or certification.";
 const PLACEHOLDER = "__REPORT_DATA__";
+// Report file name per framework (naming only; the frameworks that exist are the catalogs).
 const FILE_NAMES = { gdpr: "gdpr-report.html", soc2: "soc2-report.html", dpdp: "dpdp-report.html", ccpa: "ccpa-cpra-report.html" };
-export const FRAMEWORKS = Object.freeze(Object.keys(FILE_NAMES));
+export const FRAMEWORKS = Object.freeze(listFrameworks());
+// Every name a report file can have, shipped or planned; citations of these are refused.
+export const REPORT_FILE_NAMES = Object.freeze([...new Set([...Object.values(FILE_NAMES), ...FRAMEWORKS.map((f) => `${f}-report.html`)])]);
 
 const MAX_SNIPPET_LINES = 8;
 const MAX_LINE_CHARS = 400;
@@ -26,10 +31,36 @@ const STATUS_RANK = { fail: 4, partial: 3, unknown: 2, pass: 1, not_applicable: 
 const SEVERITY_RANK = { critical: 4, high: 3, medium: 2, low: 1, info: 0 };
 
 export function reportFileName(framework) {
-  if (!Object.hasOwn(FILE_NAMES, framework)) {
+  if (!FRAMEWORKS.includes(framework)) {
     throw new UsageError(`unknown framework "${framework}"; valid: ${FRAMEWORKS.join(", ")}`);
   }
-  return FILE_NAMES[framework];
+  return Object.hasOwn(FILE_NAMES, framework) ? FILE_NAMES[framework] : `${framework}-report.html`;
+}
+
+// ---- secrets ----
+
+export const REDACTED_SECRET = "[redacted: possible secret]";
+
+// Evidence that is about a secret: its source text is never rendered.
+const isSecretEvidence = (ev) => ev.tool === "gitleaks" || ev.category === "credentials";
+
+// .env files hold live configuration; their text is never rendered (templates are fine).
+const isEnvFile = (rel) => {
+  const base = path.posix.basename(rel).toLowerCase();
+  return /^\.env(\.|$)/.test(base) && !/\.(example|sample|template|dist)$/.test(base);
+};
+
+// Every string in v passed through the built-in secret scrub (report text of any origin:
+// scanner details, agent explanations and titles, snippets).
+function scrubDeep(v) {
+  if (typeof v === "string") return scrubSecrets(v).text;
+  if (Array.isArray(v)) return v.map(scrubDeep);
+  if (v && typeof v === "object") {
+    const out = Object.create(Object.getPrototypeOf(v) === null ? null : Object.prototype);
+    for (const [k, x] of Object.entries(v)) out[k] = scrubDeep(x);
+    return out;
+  }
+  return v;
 }
 
 // ---- evidence snippets ----
@@ -67,14 +98,20 @@ const overlaps = (a, b) => a.path === b.path && a.startLine <= b.endLine && b.st
 // Report evidence entries whose cited source could not be read; they never support a pass.
 const unreadable = new WeakSet();
 
-function reportEvidence(finding, evById, root) {
+// secretLocs: locations of all secret evidence in the run. A cited range that overlaps one
+// (from any tool or from the agent) is shown redacted, never read from disk.
+function reportEvidence(finding, evById, root, secretLocs = []) {
   const linked = finding.evidenceIds.map((id) => evById.get(id)).filter((e) => e && e.location);
   const used = new Set();
   const out = [];
   const push = (loc, ev) => {
     const fromScan = ev && typeof ev.snippet === "string" && ev.snippet !== "";
     const at = fromScan ? ev.location : loc;
-    const { snippet, endLine, missing } = fromScan ? clipSnippet(ev.snippet, at.startLine, at.endLine) : readSnippet(root, at);
+    const secret = (ev && isSecretEvidence(ev)) || isEnvFile(at.path) || secretLocs.some((s) => overlaps(s, at));
+    let { snippet, endLine, missing } = secret
+      ? { snippet: REDACTED_SECRET, endLine: at.endLine }
+      : fromScan ? clipSnippet(ev.snippet, at.startLine, at.endLine) : readSnippet(root, at);
+    snippet = scrubSecrets(snippet).text;
     if (out.some((e) => e.path === at.path && e.start_line === at.startLine)) return;
     out.push({
       path: at.path, start_line: at.startLine, end_line: endLine, snippet,
@@ -133,11 +170,12 @@ export function buildReportData({ catalog, findings, evidence = [], profile, run
     }
   }
   const evById = new Map(evidence.map((e) => [e.id, e]));
+  const secretLocs = evidence.filter((e) => e.location && isSecretEvidence(e)).map((e) => e.location);
 
   const reportFindings = findings.map((f) => ({
     id: f.id, control_id: f.controlId, severity: f.severity, status: f.status, title: f.title,
     explanation: f.explanation, recommendation: f.recommendation, confidence: f.confidence,
-    provenance: f.provenance, evidence: reportEvidence(f, evById, profile.root),
+    provenance: f.provenance, evidence: reportEvidence(f, evById, profile.root, secretLocs),
     missing_org_evidence: [...new Set(f.missingOrgEvidence)],
   }));
 
@@ -175,19 +213,21 @@ export function buildReportData({ catalog, findings, evidence = [], profile, run
     limitations.push("Findings with low confidence or AI-inference provenance should be confirmed by an engineer before action.");
   }
 
-  return {
+  return scrubDeep({
     meta: {
       framework: catalog.framework,
       framework_title: catalog.title,
       project: path.basename(path.resolve(profile.root)),
-      repo: profile.root,
+      // The directory name only: an absolute path would put the user's home and login name
+      // into a report that is meant to be shared.
+      repo: path.basename(path.resolve(profile.root)),
       commit: profile.gitSha ?? "",
       git_dirty: profile.gitSha ? profile.gitDirty : false,
       assessed_at: isoSeconds(prov.assessedAt),
       skill_version: prov.skillVersion,
       catalog_version: prov.catalogVersion ?? catalog.version,
       ruleset_version: prov.rulesetVersion,
-      languages: { ...profile.languages },
+      languages: { ...profile.linesByLanguage },
       frameworks: [...profile.frameworks],
       datastores: [...profile.datastores],
       build_tools_ran: prov.buildToolsRan,
@@ -201,7 +241,7 @@ export function buildReportData({ catalog, findings, evidence = [], profile, run
     findings: reportFindings,
     org_evidence,
     limitations,
-  };
+  });
 }
 
 // Embeds data at the single placeholder. "<" is escaped so no string can close the
@@ -244,6 +284,7 @@ export function writeReport({ framework, out, catalog = null }) {
   const name = reportFileName(framework);
   const work = path.join(out, ".work");
   if (!fs.existsSync(work)) throw new UsageError(`no working directory ${work}; run scan.mjs with --out ${out} first`);
+  prepareOutDir(out, { create: false });
   const profile = readJson(path.join(work, "profile.json"), "profile");
   const profileErrors = validateProfile(profile);
   if (profileErrors.length) throw new UsageError(profileErrors.map((e) => `profile.json ${e}`).join("\n"));
@@ -257,9 +298,7 @@ export function writeReport({ framework, out, catalog = null }) {
   const prov = collectProvenance({ runs, catalog });
   const data = buildReportData({ catalog, findings, evidence, profile, runs, prov });
   const template = fs.readFileSync(path.join(SKILL_DIR, "assets", "report-template.html"), "utf8");
-  const file = path.join(out, name);
-  fs.writeFileSync(file, renderReport(template, data));
-  return file;
+  return writeFileSafe(path.resolve(out), name, renderReport(template, data));
 }
 
 // ---- CLI ----
@@ -299,13 +338,10 @@ function main(argv) {
     return 0;
   } catch (e) {
     console.error(e.message);
-    return e instanceof UsageError ? 2 : 3;
+    return e instanceof UsageError || e instanceof OutDirError ? 2 : 3;
   }
 }
 
-function isMain() {
-  try {
-    return fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url));
-  } catch { return false; }
+if (isMain(import.meta.url)) {
+  try { process.exitCode = main(process.argv.slice(2)); } catch (e) { console.error(`internal error: ${e?.stack ?? e}`); process.exitCode = 3; }
 }
-if (isMain()) process.exitCode = main(process.argv.slice(2));

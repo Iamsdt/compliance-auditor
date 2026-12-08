@@ -346,5 +346,23 @@ test("disclaimer check needs the page script to render meta.disclaimer", () => {
   const out = makeOut(fixture);
   const file = path.join(out, "gdpr-report.html");
   fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/text:\s*M\.disclaimer/g, "text:''"));
-  has(checkRun(out, fixture), /neither contains the disclaimer nor renders meta\.disclaimer/);
+  has(checkRun(out, fixture), /does not render meta\.disclaimer/);
+});
+
+test("M12: disclaimer check needs the static disclaimer text", () => {
+  const fixture = makeFixture();
+  const out = makeOut(fixture);
+  const file = path.join(out, "gdpr-report.html");
+  const html = fs.readFileSync(file, "utf8");
+  const i = html.indexOf('<script type="application/json"');
+  fs.writeFileSync(file, html.slice(0, i).split(DISCLAIMER).join("x") + html.slice(i));
+  has(checkRun(out, fixture), /no static disclaimer text/);
+});
+
+test("C3: a report containing a secret is rejected", () => {
+  const fixture = makeFixture();
+  const out = makeOut(fixture);
+  const file = path.join(out, "gdpr-report.html");
+  fs.appendFileSync(file, "<!-- AKIAJKLMNPQRSTUVWXY7 -->\n");
+  has(checkRun(out, fixture), /AWS access key/);
 });

@@ -14,7 +14,7 @@ const script = path.join(here, "..", "skills", "compliance-auditor", "scripts", 
 
 test("detects python fastapi", () => {
   const p = detectProject(fx("py_fastapi_app"));
-  assert.ok("python" in p.languages);
+  assert.ok("python" in p.linesByLanguage);
   assert.ok(p.frameworks.includes("fastapi"));
   assert.ok(p.datastores.includes("postgresql"));
   assert.ok(p.packageManagers.includes("pip"));
@@ -25,13 +25,13 @@ test("detects ts express", () => {
   const p = detectProject(fx("ts_express_app"));
   assert.ok(p.packageManagers.includes("npm"));
   assert.ok(p.frameworks.includes("express"));
-  assert.ok("typescript" in p.languages);
+  assert.ok("typescript" in p.linesByLanguage);
   assert.ok(p.datastores.includes("postgresql"));
 });
 
 test("detects rust axum", () => {
   const p = detectProject(fx("rust_axum_app"));
-  assert.ok("rust" in p.languages);
+  assert.ok("rust" in p.linesByLanguage);
   assert.ok(p.frameworks.includes("axum"));
   assert.ok(p.frameworks.includes("sqlx"));
   assert.ok(p.packageManagers.includes("cargo"));
@@ -54,8 +54,8 @@ test("vendored dirs ignored", () => {
     for (let i = 0; i < 3; i++) fs.writeFileSync(path.join(dir, `m${i}.py`), "x = 1\n");
     fs.writeFileSync(path.join(dir, "bundle.min.js"), "var a=1;");
     const p = detectProject(dir);
-    assert.ok(!("javascript" in p.languages));
-    assert.ok("python" in p.languages);
+    assert.ok(!("javascript" in p.linesByLanguage));
+    assert.ok("python" in p.linesByLanguage);
     assert.deepEqual(listSourceFiles(dir).sort(), ["m0.py", "m1.py", "m2.py"]);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });

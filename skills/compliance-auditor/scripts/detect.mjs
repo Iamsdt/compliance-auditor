@@ -1,9 +1,9 @@
 // Project detection. Usage: node detect.mjs PATH  (prints the profile JSON)
 import fs from "node:fs";
 import path from "node:path";
-import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import { listSourceFiles, isExcluded } from "./lib/files.mjs";
+import { gitState } from "./lib/git.mjs";
+import { isMain, platformCheck } from "./lib/main.mjs";
 import { validateProfile } from "./lib/schema.mjs";
 
 export { listSourceFiles, isExcluded };
@@ -45,7 +45,10 @@ const LOCKFILES = {
   "Cargo.lock": "cargo", "poetry.lock": "poetry", "Pipfile.lock": "pipenv", "uv.lock": "uv",
 };
 
-const read = (root, rel) => fs.readFileSync(path.join(root, rel), "utf8");
+// File text, or "" when the file cannot be read (an archive may hold mode-000 files).
+const read = (root, rel) => {
+  try { return fs.readFileSync(path.join(root, rel), "utf8"); } catch { return ""; }
+};
 
 // Dependency names declared in one manifest.
 function manifestDeps(root, rel) {
@@ -79,13 +82,9 @@ function manifestDeps(root, rel) {
   return { names, lines };
 }
 
-function git(root, args) {
-  try {
-    return execFileSync("git", ["-C", root, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
-  } catch { return null; }
-}
-
-export function detectProject(root) {
+// opts.exclude: absolute paths left out of the git dirty check (the tool's own --out dir).
+// Git is read through lib/git.mjs, which never runs a program named by the repo's git config.
+export function detectProject(root, { exclude = [] } = {}) {
   const absRoot = path.resolve(root);
   const files = listSourceFiles(absRoot);
 
@@ -132,12 +131,12 @@ export function detectProject(root) {
     }
   }
 
-  const sha = git(absRoot, ["rev-parse", "HEAD"]);
-  const dirty = sha ? (git(absRoot, ["status", "--porcelain", "--", "."]) ?? "") !== "" : false;
+  const { sha, dirty } = gitState(absRoot, { exclude });
 
   const profile = {
     root: absRoot,
-    languages: Object.fromEntries(Object.entries(languages).sort((a, b) => b[1] - a[1])),
+    // Lines of code per language (not file counts).
+    linesByLanguage: Object.fromEntries(Object.entries(languages).sort((a, b) => b[1] - a[1])),
     frameworks: [...frameworks].sort(),
     packageManagers: [...managers].sort(),
     datastores: [...datastores].sort(),
@@ -148,6 +147,8 @@ export function detectProject(root) {
 }
 
 export function main(argv) {
+  const unsupported = platformCheck();
+  if (unsupported !== null) return unsupported;
   const target = argv[0];
   if (!target || argv.length > 1 || target.startsWith("-")) {
     console.error("Usage: node detect.mjs PATH");
@@ -167,6 +168,6 @@ export function main(argv) {
   return 0;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  process.exitCode = main(process.argv.slice(2));
+if (isMain(import.meta.url)) {
+  try { process.exitCode = main(process.argv.slice(2)); } catch (err) { console.error(`internal error: ${err?.stack ?? err}`); process.exitCode = 3; }
 }
