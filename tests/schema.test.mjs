@@ -1,0 +1,98 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import {
+  STATUS, SEVERITY, CONFIDENCE, PROVENANCE, EVIDENCE_CATEGORY, SCANNER_STATUS, CONSENT,
+  validateLocation, validateEvidence, validateProfile, validateScannerRun, validateFinding, evidenceId,
+} from "../skills/compliance-auditor/scripts/lib/schema.mjs";
+import { resolveInRoot } from "../skills/compliance-auditor/scripts/lib/paths.mjs";
+
+const loc = { path: "src/a.js", startLine: 1, endLine: 2 };
+const evidence = () => ({
+  id: "EV-0123456789", tool: "semgrep", ruleId: "r1", category: "crypto", location: loc,
+  message: "m", snippet: null, severity: "high", confidence: "high", provenance: "scanner",
+});
+
+test("enums are frozen with exact values", () => {
+  assert.deepEqual([...STATUS], ["pass", "fail", "partial", "unknown", "not_applicable"]);
+  assert.deepEqual([...SEVERITY], ["critical", "high", "medium", "low", "info"]);
+  assert.deepEqual([...CONFIDENCE], ["high", "medium", "low"]);
+  assert.deepEqual([...PROVENANCE], ["scanner", "source_inspection", "ai_inference"]);
+  assert.deepEqual([...SCANNER_STATUS], ["ok", "missing", "failed", "timeout", "skipped"]);
+  assert.deepEqual([...CONSENT], ["not_needed", "user_approved", "declined"]);
+  assert.equal(EVIDENCE_CATEGORY.length, 14);
+  for (const e of [STATUS, SEVERITY, CONFIDENCE, PROVENANCE, EVIDENCE_CATEGORY, SCANNER_STATUS, CONSENT]) {
+    assert.ok(Object.isFrozen(e));
+  }
+});
+
+test("evidence id is stable", () => {
+  const a = evidenceId({ tool: "semgrep", ruleId: "r1", path: "a.js", startLine: 3 });
+  assert.equal(a, evidenceId({ tool: "semgrep", ruleId: "r1", path: "a.js", startLine: 3 }));
+  assert.match(a, /^EV-[0-9a-f]{10}$/);
+  assert.notEqual(a, evidenceId({ tool: "semgrep", ruleId: "r1", path: "a.js", startLine: 4 }));
+});
+
+test("valid objects produce no errors", () => {
+  assert.deepEqual(validateLocation(loc), []);
+  assert.deepEqual(validateEvidence(evidence()), []);
+  assert.deepEqual(validateEvidence({ ...evidence(), location: null, snippet: "x" }), []);
+  assert.deepEqual(validateProfile({
+    root: "/r", languages: { js: 10 }, frameworks: [], packageManagers: ["npm"], datastores: [], gitSha: null, gitDirty: false,
+  }), []);
+  assert.deepEqual(validateScannerRun({
+    name: "semgrep", version: null, status: "ok", detail: "", evidenceCount: 0, consent: "not_needed",
+  }), []);
+  assert.deepEqual(validateFinding({
+    id: "F1", framework: "gdpr", controlId: "C1", severity: "low", status: "pass", evidence: [loc],
+    evidenceIds: ["EV-0123456789"], explanation: "e", recommendation: "r", confidence: "high",
+    provenance: "scanner", missingOrgEvidence: [],
+  }), []);
+});
+
+test("unknown keys rejected", () => {
+  const errs = validateEvidence({ ...evidence(), extra: 1 });
+  assert.ok(errs.some((e) => e.includes("$.extra")), errs.join("\n"));
+  assert.ok(validateLocation({ ...loc, x: 1 }).length > 0);
+});
+
+test("wrong types and enum values rejected with json path", () => {
+  const errs = validateEvidence({ ...evidence(), severity: "huge", location: { ...loc, startLine: "1" } });
+  assert.ok(errs.some((e) => e.startsWith("$.severity")));
+  assert.ok(errs.some((e) => e.startsWith("$.location.startLine")));
+  assert.ok(validateFinding({}).length > 0);
+});
+
+test("location rejects absolute path", () => {
+  assert.ok(validateLocation({ ...loc, path: "/etc/passwd" }).length > 0);
+  assert.ok(validateLocation({ ...loc, path: "C:/x" }).length > 0);
+});
+
+test("location rejects parent traversal", () => {
+  assert.ok(validateLocation({ ...loc, path: "../x" }).length > 0);
+  assert.ok(validateLocation({ ...loc, path: "a/../../x" }).length > 0);
+  assert.ok(validateLocation({ ...loc, path: "a\\b" }).length > 0);
+});
+
+test("end line >= start line >= 1", () => {
+  assert.ok(validateLocation({ ...loc, startLine: 5, endLine: 4 }).length > 0);
+  assert.ok(validateLocation({ ...loc, startLine: 0, endLine: 1 }).length > 0);
+  assert.deepEqual(validateLocation({ ...loc, startLine: 5, endLine: 5 }), []);
+});
+
+test("resolveInRoot rejects symlink escape", () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), "ca-"));
+  const root = path.join(base, "root");
+  const outside = path.join(base, "outside");
+  fs.mkdirSync(root);
+  fs.mkdirSync(outside);
+  fs.writeFileSync(path.join(outside, "s.txt"), "x");
+  fs.writeFileSync(path.join(root, "ok.txt"), "x");
+  fs.symlinkSync(outside, path.join(root, "link"));
+  assert.ok(resolveInRoot(root, "ok.txt").endsWith("ok.txt"));
+  assert.throws(() => resolveInRoot(root, "link/s.txt"), /outside/);
+  assert.throws(() => resolveInRoot(root, "../outside/s.txt"), /outside/);
+  fs.rmSync(base, { recursive: true });
+});

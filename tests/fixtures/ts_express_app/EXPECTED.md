@@ -1,0 +1,7 @@
+# ts_express_app planted issues
+
+- JWT signed with a hard-coded secret and no expiry (`src/server.ts`); token returned in the body and set in a cookie without flags.
+- No rate limiting on `POST /login`.
+- SQL built by string concatenation (`src/server.ts`).
+- `users` table with email and password columns (`src/db.ts`).
+- Detection: typescript, express, postgresql, npm. `node_modules/.bin/eslint` is a stub that tests never run (it is git-ignored by the repo `.gitignore`; force-add if needed).
