@@ -156,9 +156,15 @@ export function withShadowGit(root, fn) {
   }
 }
 
+// The copy keeps the source's mtime: git treats index entries whose file mtime is not older than
+// the index itself as "racy" and compares their content. A fresh mtime on the copied index would
+// turn that off, and a same-size edit made in the same second as the last `git add` would read as
+// clean (seen on macOS, where git compares whole seconds).
 function copyRegular(src, dest) {
   const st = lstat(src);
-  if (st?.isFile() && st.size <= MAX_INDEX) fs.copyFileSync(src, dest);
+  if (!st?.isFile() || st.size > MAX_INDEX) return;
+  fs.copyFileSync(src, dest);
+  fs.utimesSync(dest, st.atime, st.mtime);
 }
 
 // Repo-relative paths under root (tracked plus untracked, not ignored), or null.
