@@ -1,7 +1,7 @@
 {
   "framework": "soc2",
   "title": "SOC 2 Trust Services Criteria (AICPA 2017 TSC, revised points of focus 2022)",
-  "version": "soc2-2026.12.1",
+  "version": "soc2-2026.12.2",
   "scopeNote": "A code audit covers only a slice of SOC 2: the Trust Services Criteria for which the repository can give evidence. This report is not a SOC 2 report and not a substitute for one; only a licensed CPA firm can issue a SOC 2 report after examining how the controls are designed and, for a Type 2 report, how they operated over a period. A pass here means only that the repository shows no gap for the questions asked; it does not mean the criterion is met. This catalog does not assess CC6.4, CC6.5, CC9.1, Processing Integrity (PI1) or Privacy (P1-P8), and groups CC1-CC5 as one organizational item.",
   "controls": [
     {
@@ -15,7 +15,7 @@
       "orgEvidenceRequired": true,
       "agentQuestions": [],
       "rules": [],
-      "remediation": "Keep the documents an auditor will ask for: code of conduct, organization chart and security roles, board or management oversight, a yearly risk assessment including fraud risk, security policies that staff acknowledge, and records of control monitoring and how deficiencies were fixed.",
+      "remediation": "Keep the documents an auditor will ask for: code of conduct, organization chart and security roles, board or management oversight, a periodic (commonly yearly) risk assessment including fraud risk (CC3.3), security policies that staff are usually asked to acknowledge, and records of control monitoring and how deficiencies were fixed.",
       "defaultSeverity": "medium"
     },
     {
@@ -23,7 +23,7 @@
       "title": "Logical access, authentication and encryption of data",
       "reference": "CC6.1",
       "referenceUrl": "https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022",
-      "summary": "The system should restrict access to protected data and functions through authentication and authorization, manage credentials for software and infrastructure, protect encryption keys and encrypt data at rest where the risk calls for it. Code can show how users are authenticated, how routes are authorized, how secrets and passwords are handled and whether queries are safe.",
+      "summary": "The system should restrict access to protected data and functions through authentication and authorization, manage credentials for software and infrastructure, protect encryption keys and encrypt data at rest where the risk calls for it. Code can show how users are authenticated, how routes are authorized, how secrets and passwords are handled and whether queries are safe (injection flaws also bear on CC7.1 and CC8.1). The 2022 point of focus \"Restricts Access to and Use of Confidential Information\" is where leaking personal data or other confidential values into logs is assessed.",
       "evidenceCategories": [
         "authn_authz",
         "credentials",
@@ -37,7 +37,7 @@
       "agentQuestions": [
         "Do all routes that read or change protected data require authentication (middleware, dependency, guard or decorator), and which routes are left open on purpose?",
         "Is authorization checked per record or per role, so a caller cannot read or change another user's or tenant's data by changing an id?",
-        "Are passwords stored with bcrypt, scrypt or Argon2, and are sessions or tokens signed, given an expiry and invalidated on logout?",
+        "Are passwords stored with a slow, salted hash (for example bcrypt, scrypt or Argon2), and are sessions or tokens signed, given an expiry and invalidated on logout?",
         "Are secrets, API keys and signing or encryption keys read from the environment or a secret manager, with no real values in code, config files or examples?",
         "Is sensitive data encrypted at rest (column encryption, encrypted storage settings in config or infrastructure code), or stored in plain text?"
       ],
@@ -62,9 +62,17 @@
           },
           "status": "fail",
           "severity": "critical"
+        },
+        {
+          "when": {
+            "check": "pii-log"
+          },
+          "status": "partial",
+          "severity": "medium",
+          "overridable": false
         }
       ],
-      "remediation": "Put authentication on every non-public route by default and check ownership or role for each record. Hash passwords with bcrypt, scrypt or Argon2 and use SHA-256 or better elsewhere. Use parameterized queries. Remove committed secrets, rotate them and load them from the environment or a secret manager. Encrypt sensitive data at rest and keep keys out of the repository.",
+      "remediation": "Put authentication on every non-public route by default and check ownership or role for each record. Store passwords with a slow, salted password hash (for example bcrypt, scrypt or Argon2) and avoid broken hashes such as MD5 or SHA-1 for security purposes; SOC 2 names no algorithm, these are common practice. Use parameterized queries. Remove committed secrets, rotate them and load them from the environment or a secret manager. Encrypt sensitive data at rest where the risk assessment calls for it and keep keys out of the repository. Keep confidential values out of logs and API responses.",
       "defaultSeverity": "high"
     },
     {
@@ -144,7 +152,7 @@
       "title": "Preventing unauthorized or malicious software",
       "reference": "CC6.8",
       "referenceUrl": "https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022",
-      "summary": "The organization should prevent or detect unauthorized or malicious software. For a code repository this mostly means supply-chain hygiene: locked and verified dependencies, pinned build actions and images, and no code fetched and run at build time from unchecked sources. Antivirus and endpoint controls are outside the repository.",
+      "summary": "The organization should prevent or detect and act upon unauthorized or malicious software. For a code repository the relevant part is mostly supply-chain hygiene (this catalog's reading of the points of focus on restricting installed software and scanning outside assets): locked and verified dependencies, pinned build actions and images, and no code fetched and run at build time from unchecked sources. Antivirus and endpoint controls are outside the repository.",
       "evidenceCategories": [
         "dependencies"
       ],
@@ -194,7 +202,7 @@
       "title": "Security monitoring and audit logging",
       "reference": "CC7.2",
       "referenceUrl": "https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022",
-      "summary": "System components should be monitored for unusual activity that may be a security event, which needs logs of security-relevant actions and a way to analyze them. Code can show whether logins, permission changes and admin actions are logged; whether anyone reviews or alerts on those logs is outside the repository.",
+      "summary": "System components should be monitored for anomalies that may indicate malicious acts, natural disasters or errors, and anomalies analyzed to decide whether they are security events. In practice this relies on logs of security-relevant actions and a way to analyze them. Code can show whether logins, permission changes and admin actions are logged; whether anyone reviews or alerts on those logs is outside the repository.",
       "evidenceCategories": [
         "logging_errors",
         "authn_authz"
@@ -224,7 +232,7 @@
       "orgEvidenceRequired": true,
       "agentQuestions": [],
       "rules": [],
-      "remediation": "Write an incident response plan with roles, severity levels, escalation and customer communication, test it at least yearly, and keep records and post-incident reviews of real incidents.",
+      "remediation": "Write an incident response plan with roles, severity levels, escalation and customer communication, test it periodically (auditors commonly expect at least yearly), and keep records and post-incident reviews of real incidents.",
       "defaultSeverity": "medium"
     },
     {
@@ -257,7 +265,7 @@
       "orgEvidenceRequired": true,
       "agentQuestions": [],
       "rules": [],
-      "remediation": "Keep a vendor inventory (the third-party APIs and SDKs found in the code are a starting point), review each critical vendor's SOC 2 report or security questionnaire yearly, and keep contracts with security and confidentiality terms.",
+      "remediation": "Keep a vendor inventory (the third-party APIs and SDKs found in the code are a starting point), review each critical vendor's SOC 2 report or security questionnaire periodically (commonly yearly), and keep contracts with security and confidentiality terms.",
       "defaultSeverity": "medium"
     },
     {
@@ -265,7 +273,7 @@
       "title": "Availability: capacity, backups and recovery",
       "reference": "A1.1, A1.2, A1.3",
       "referenceUrl": "https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022",
-      "summary": "Applies only when the Availability category is in scope. Capacity should be monitored, data backed up and recovery infrastructure in place, and recovery plans tested. Infrastructure code may show backup settings, but whether backups run and restores are tested needs organizational evidence.",
+      "summary": "Applies only when the Availability category is in scope. Capacity should be monitored and evaluated; environmental protections, backup processes and recovery infrastructure maintained and monitored; and recovery plan procedures tested. Infrastructure code may show backup settings, but whether backups run and restores are tested needs organizational evidence.",
       "evidenceCategories": [
         "database_access",
         "file_storage"
@@ -274,38 +282,29 @@
       "orgEvidenceRequired": true,
       "agentQuestions": [],
       "rules": [],
-      "remediation": "Monitor capacity, schedule and monitor backups of databases and stored files, keep recovery infrastructure, and test restores and the recovery plan at least yearly with written results.",
+      "remediation": "Monitor capacity, schedule and monitor backups of databases and stored files, keep recovery infrastructure and environmental protections, and test restores and the recovery plan periodically (commonly yearly) with written results.",
       "defaultSeverity": "medium"
     },
     {
       "id": "SOC2-C1.1",
-      "title": "Identifying and protecting confidential information",
+      "title": "Identifying and retaining confidential information",
       "reference": "C1.1",
       "referenceUrl": "https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022",
-      "summary": "Applies only when the Confidentiality category is in scope. Confidential information should be identified when received or created and protected for as long as it is kept. Code can show which fields are treated as sensitive and whether they leak into logs or API responses.",
+      "summary": "Applies only when the Confidentiality category is in scope. Confidential information should be identified when received or created, given a retention period, and protected from erasure or destruction during that period. Code can show which fields are marked confidential and whether retention is defined. Keeping confidential values out of logs and API responses is access and use restriction, assessed under CC6.1.",
       "evidenceCategories": [
         "sensitive_data",
         "personal_data_inventory",
-        "logging_errors",
-        "crypto"
+        "retention"
       ],
       "assessment": "agent",
       "orgEvidenceRequired": false,
       "agentQuestions": [
         "Are confidential fields (customer data, personal data, financial data, secrets) marked or grouped in models or schemas, for example with a classification, a separate table or field-level encryption?",
-        "Are confidential fields kept out of logs, error messages and analytics events?",
-        "Do API responses return only the fields the caller needs, or whole database rows including confidential columns?"
+        "Is a retention period defined for each class of confidential data (config, schema, documentation or code comments)?",
+        "Is confidential data protected from accidental erasure or destruction during its retention period (backups, delete protection, soft delete, restricted delete permissions)?"
       ],
-      "rules": [
-        {
-          "when": {
-            "check": "pii-log"
-          },
-          "status": "partial",
-          "severity": "medium"
-        }
-      ],
-      "remediation": "Classify confidential data in the data model, encrypt or mask the most sensitive fields, use response schemas that leave confidential columns out, and stop writing confidential values to logs.",
+      "rules": [],
+      "remediation": "Classify confidential data in the data model, define how long each class is kept, and protect it from accidental deletion during that period (backups, delete protection).",
       "defaultSeverity": "medium"
     },
     {

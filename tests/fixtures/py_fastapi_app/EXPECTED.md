@@ -15,7 +15,7 @@
 Lines for other frameworks: run check-run with `--frameworks` so the lines for frameworks the run did not ask for are skipped. Without `--frameworks` every line is checked.
 
 - control SOC2-CC6.1 app/security.py
-- control SOC2-C1.1 app/main.py
+- control SOC2-CC6.1 app/main.py
 - control DPDP-8.5 app/security.py
 - control DPDP-12 app/main.py
 - control CCPA-1798.100e app/security.py

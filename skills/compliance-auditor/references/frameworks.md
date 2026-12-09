@@ -15,7 +15,7 @@
 | Id | Framework | Status in 0.2.1 | Report file |
 |---|---|---|---|
 | `gdpr` | EU General Data Protection Regulation (2016/679) | **Available** (catalog `gdpr-2026.12.2`, v0) | `gdpr-report.html` |
-| `soc2` | SOC 2 Trust Services Criteria (AICPA 2017 TSC, revised points of focus 2022), code-level slice only | **Available** (catalog `soc2-2026.12.1`, v0) | `soc2-report.html` |
+| `soc2` | SOC 2 Trust Services Criteria (AICPA 2017 TSC, revised points of focus 2022), code-level slice only | **Available** (catalog `soc2-2026.12.2`, v0) | `soc2-report.html` |
 | `dpdp` | India Digital Personal Data Protection Act 2023 and Rules 2025 | **Available** (catalog `dpdp-2026.12.1`, v0) | `dpdp-report.html` |
 | `ccpa` | California CCPA as amended by CPRA (Civ. Code 1798.100 et seq., 11 CCR 7000 et seq.) | **Available** (catalog `ccpa-2026.12.1`, v0) | `ccpa-cpra-report.html` |
 
@@ -84,7 +84,7 @@ Judging rules:
 
 SOC 2 is an attestation by a licensed CPA firm, which examines how the controls are designed and,
 for a Type 2 report, how they operated over a period. A code audit covers only a slice of it: the
-Security criteria where the repository gives evidence (access control, encryption, boundary
+Security criteria, plus Confidentiality (C1) when in scope, where the repository gives evidence (access control, encryption, boundary
 protection, supply chain, vulnerability detection, logging, change management). It cannot produce
 or replace a SOC 2 report. A `pass` here means only that the repository shows no gap for the
 questions asked; it does not mean the criterion is met. Most criteria are organizational and come
@@ -99,7 +99,7 @@ criterion's id.
 | Id | Title | Assessed by | Scanner rules |
 |---|---|---|---|
 | SOC2-CC1-CC5 | Governance, risk assessment, monitoring and policies | organizational | none |
-| SOC2-CC6.1 | Logical access, authentication and encryption of data | agent | `weak-hash`, `sql-concat` fail; credentials fail (critical) |
+| SOC2-CC6.1 | Logical access, authentication and encryption of data | agent | `weak-hash`, `sql-concat` fail; credentials fail (critical); `pii-log` partial |
 | SOC2-CC6.2-CC6.3 | Granting, reviewing and removing user access | organizational | none |
 | SOC2-CC6.6 | Protection at the system boundary | agent | none |
 | SOC2-CC6.7 | Encryption in transit and control of data movement | agent | `tls-verify-disabled` fail (overridable) |
@@ -110,7 +110,7 @@ criterion's id.
 | SOC2-CC8.1 | Change management | agent (org evidence required) | none |
 | SOC2-CC9.2 | Vendor and business partner risk | organizational | none |
 | SOC2-A1.1-A1.3 | Availability: capacity, backups and recovery | organizational | none |
-| SOC2-C1.1 | Identifying and protecting confidential information | agent | `pii-log` partial |
+| SOC2-C1.1 | Identifying and retaining confidential information | agent | none |
 | SOC2-C1.2 | Disposal of confidential information | agent | none |
 
 Judging rules:

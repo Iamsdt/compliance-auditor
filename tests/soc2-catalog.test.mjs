@@ -43,7 +43,7 @@ const CRITERION = /^(CC[1-9]\.[1-9]|A1\.[1-3]|C1\.[12]|PI1\.[1-5]|P[1-8]\.[1-9])
 
 test("soc2 catalog is valid", () => {
   assert.equal(catalog.framework, "soc2");
-  assert.equal(catalog.version, "soc2-2026.12.1");
+  assert.equal(catalog.version, "soc2-2026.12.2");
   assert.deepEqual(validateCatalog(catalog), []);
   assert.ok(catalog.controls.length >= 8 && catalog.controls.length <= 14, `${catalog.controls.length} controls`);
 });
@@ -97,7 +97,9 @@ test("rule-backed controls reference checks and categories that exist", () => {
   assert.equal(rule("SOC2-CC6.1", "sql-concat").status, "fail");
   assert.equal(rule("SOC2-CC6.1", "credentials").severity, "critical");
   assert.equal(rule("SOC2-CC7.1", "dependencies").status, "partial");
-  assert.equal(rule("SOC2-C1.1", "pii-log").status, "partial");
+  assert.equal(rule("SOC2-CC6.1", "pii-log").status, "partial");
+  assert.ok(!rule("SOC2-CC6.1", "pii-log").overridable, "pii-log is not overridable");
+  assert.equal(rule("SOC2-C1.1", "pii-log"), undefined, "C1.1 has no pii-log rule");
   assert.deepEqual(rule("SOC2-CC6.7", "tls-verify-disabled"), { when: { check: "tls-verify-disabled" }, status: "fail", severity: "high", overridable: true });
   assert.ok(byId("SOC2-CC6.7").agentQuestions.some((q) => /tls-verify-disabled matches .* only in tests.*never runs against production/.test(q)), "CC6.7 asks whether matches are test-only");
 });
