@@ -36,14 +36,28 @@ const CONTEXT_CHECKS = Object.freeze({
   "no-erasure-endpoint": Object.freeze({
     source: "route-inventory",
     heading: "Routes searched (listed as context, not violations):",
+    reportHeading: "Routes searched (not violations)",
     listLabel: "Routes:",
   }),
   "tracker-without-gpc": Object.freeze({
     source: "tracker-sdk",
     heading: "Trackers found (listed as context, not violations):",
+    reportHeading: "Trackers found (not violations)",
     listLabel: "Trackers:",
   }),
 });
+
+export const GENERIC_CONTEXT_HEADING = "Context (not violations)";
+
+// Report heading for a finding's context evidence, from the scanner ruleIds the context locations
+// link to. One kind of known context gets its specific heading; mixed, unknown or unlinked context
+// (e.g. an agent judgment marking a location as context) keeps the generic one.
+export function contextHeading(ruleIds) {
+  const labels = new Set(ruleIds.map((id) =>
+    Object.values(CONTEXT_CHECKS).find((spec) => spec.source === id)?.reportHeading ?? null));
+  const [only] = labels;
+  return labels.size === 1 && only ? only : GENERIC_CONTEXT_HEADING;
+}
 
 const CONFIDENCE_RANK = { low: 0, medium: 1, high: 2 };
 const MAX_LISTED = 20;

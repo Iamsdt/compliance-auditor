@@ -200,7 +200,8 @@ test("context role reaches the report data and the template renders the context 
   const html = renderReport(template(), data);
   assert.match(html, /"role":"context"/);
   assert.match(html, /class:"ctx-tag",text:"context"/);
-  assert.match(html, /text:"Context \(not violations\)"/);
+  assert.match(html, /text:f\.context_heading\|\|"Context \(not violations\)"/);
+  assert.equal(data.findings[0].context_heading, "Context (not violations)");
   assert.match(html, /e\.role!=="context"/);
   assert.ok(!/innerHTML/.test(html));
   // a context-only finding never makes a pass
@@ -208,6 +209,27 @@ test("context role reaches the report data and the template renders the context 
     findings: [finding({ controlId: "GDPR-25", status: "pass", evidence: [{ path: "app/users.py", startLine: 3, endLine: 3, role: "context" }], evidenceIds: [] })],
   });
   assert.equal(only.controls.find((c) => c.id === "GDPR-25").status, "unknown");
+});
+
+test("context heading follows the kind of linked context evidence", () => {
+  const ctxEv = (id, ruleId, line) => ({
+    id, tool: "ast-grep", ruleId, category: "consent", location: { path: "app/users.py", startLine: line, endLine: line },
+    message: "m", snippet: "x", severity: "info", confidence: "high", provenance: "scanner",
+  });
+  const ev = [ctxEv("EV-route00000", "route-inventory", 3), ctxEv("EV-trackr0000", "tracker-sdk", 5)];
+  const heading = (ids, lines) => build({
+    evidence: ev,
+    findings: [finding({
+      controlId: "GDPR-17", status: "partial", evidenceIds: ids,
+      evidence: lines.map((l) => ({ path: "app/users.py", startLine: l, endLine: l, role: "context" })),
+    })],
+  }).findings[0].context_heading;
+  assert.equal(heading(["EV-route00000"], [3]), "Routes searched (not violations)");
+  assert.equal(heading(["EV-trackr0000"], [5]), "Trackers found (not violations)");
+  assert.equal(heading(["EV-route00000", "EV-trackr0000"], [3, 5]), "Context (not violations)");
+  assert.equal(heading([], [3]), "Context (not violations)");
+  const html = renderReport(template(), build({ evidence: ev, findings: [finding({ evidenceIds: ["EV-route00000"], evidence: [{ path: "app/users.py", startLine: 3, endLine: 3, role: "context" }] })] }));
+  assert.match(html, /"context_heading":"Routes searched \(not violations\)"/);
 });
 
 test("report escapes hostile content", () => {

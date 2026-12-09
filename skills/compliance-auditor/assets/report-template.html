@@ -690,7 +690,7 @@ sortedF.forEach(function(f){
     h("h4",{text:"Why it matters"}), h("p",{text:f.explanation}),
     h("h4",{text:"Evidence"}),
     evOf(f).length ? evOf(f).map(codeBlock) : h("p",{class:"muted",text:"No code evidence. This control depends on records the organization holds."}),
-    ctxOf(f).length ? [h("h4",{text:"Context (not violations)"}), h("p",{class:"muted",text:"Listed for orientation only: code that was searched or is related. These locations are not violations."}), ctxOf(f).map(codeBlock)] : null,
+    ctxOf(f).length ? [h("h4",{text:f.context_heading||"Context (not violations)"}), h("p",{class:"muted",text:"Listed for orientation only: code that was searched or is related. These locations are not violations."}), ctxOf(f).map(codeBlock)] : null,
     h("h4",{text:"Recommendation"}), h("div",{class:"rec"}, h("p",{text:f.recommendation})),
     f.missing_org_evidence.length ? [h("h4",{text:"Missing organizational evidence"}), h("ul",{class:"checklist"}, f.missing_org_evidence.map(function(t){ return h("li",{}, s("svg",{width:16,height:16,viewBox:"0 0 16 16",fill:"none",stroke:"var(--text-3)","stroke-width":"1.5","aria-hidden":"true",style:"flex:none;margin-top:3px"}, s("rect",{x:2.5,y:2.5,width:11,height:11,rx:3})), h("span",{text:t})); }))] : null,
     h("div",{class:"chips"},

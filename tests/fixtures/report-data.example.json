@@ -188,6 +188,7 @@
           "role": "evidence"
         }
       ],
+      "context_heading": "Context (not violations)",
       "missing_org_evidence": []
     },
     {
@@ -211,6 +212,7 @@
           "role": "evidence"
         }
       ],
+      "context_heading": "Context (not violations)",
       "missing_org_evidence": [
         "Incident record showing the key was rotated and CloudTrail was reviewed"
       ]
@@ -236,6 +238,7 @@
           "role": "evidence"
         }
       ],
+      "context_heading": "Context (not violations)",
       "missing_org_evidence": []
     },
     {
@@ -259,6 +262,7 @@
           "role": "evidence"
         }
       ],
+      "context_heading": "Context (not violations)",
       "missing_org_evidence": []
     },
     {
@@ -282,6 +286,7 @@
           "role": "evidence"
         }
       ],
+      "context_heading": "Context (not violations)",
       "missing_org_evidence": []
     },
     {
@@ -305,6 +310,7 @@
           "role": "evidence"
         }
       ],
+      "context_heading": "Context (not violations)",
       "missing_org_evidence": []
     },
     {
@@ -328,6 +334,7 @@
           "role": "evidence"
         }
       ],
+      "context_heading": "Context (not violations)",
       "missing_org_evidence": [
         "Documented procedure for handling erasure requests and applicable medical-record retention exceptions"
       ]
@@ -362,6 +369,7 @@
           "role": "evidence"
         }
       ],
+      "context_heading": "Context (not violations)",
       "missing_org_evidence": []
     },
     {
@@ -385,6 +393,7 @@
           "role": "evidence"
         }
       ],
+      "context_heading": "Context (not violations)",
       "missing_org_evidence": []
     },
     {
@@ -408,6 +417,7 @@
           "role": "evidence"
         }
       ],
+      "context_heading": "Context (not violations)",
       "missing_org_evidence": [
         "Approved data retention schedule per data category"
       ]
@@ -433,6 +443,7 @@
           "role": "evidence"
         }
       ],
+      "context_heading": "Context (not violations)",
       "missing_org_evidence": [
         "Data processing agreement and hosting region for the error-tracking vendor"
       ]
@@ -448,6 +459,7 @@
       "confidence": "high",
       "provenance": "ai_inference",
       "evidence": [],
+      "context_heading": "Context (not violations)",
       "missing_org_evidence": [
         "Lawful-basis register covering each processing purpose",
         "Art. 9(2) condition for health data",
@@ -465,6 +477,7 @@
       "confidence": "high",
       "provenance": "source_inspection",
       "evidence": [],
+      "context_heading": "Context (not violations)",
       "missing_org_evidence": [
         "Record of processing activities (ROPA)",
         "List of processors and sub-processors",

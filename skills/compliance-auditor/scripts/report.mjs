@@ -8,6 +8,7 @@ import { SKILL_DIR, resolveInRoot } from "./lib/paths.mjs";
 import { collectProvenance } from "./lib/provenance.mjs";
 import { validateEvidence, validateFinding, validateProfile, validateScannerRun } from "./lib/schema.mjs";
 import { loadCatalog, validateCatalog, listFrameworks, UsageError } from "./lib/catalog.mjs";
+import { contextHeading } from "./lib/rules.mjs";
 import { scrubSecrets } from "./lib/scanners/common.mjs";
 import { OutDirError, prepareOutDir, writeFileSafe } from "./lib/outdir.mjs";
 import { isMain } from "./lib/main.mjs";
@@ -173,12 +174,16 @@ export function buildReportData({ catalog, findings, evidence = [], profile, run
   const evById = new Map(evidence.map((e) => [e.id, e]));
   const secretLocs = evidence.filter((e) => e.location && isSecretEvidence(e)).map((e) => e.location);
 
-  const reportFindings = findings.map((f) => ({
-    id: f.id, control_id: f.controlId, severity: f.severity, status: f.status, title: f.title,
-    explanation: f.explanation, recommendation: f.recommendation, confidence: f.confidence,
-    provenance: f.provenance, evidence: reportEvidence(f, evById, profile.root, secretLocs),
-    missing_org_evidence: [...new Set(f.missingOrgEvidence)],
-  }));
+  const reportFindings = findings.map((f) => {
+    const evidence = reportEvidence(f, evById, profile.root, secretLocs);
+    return {
+      id: f.id, control_id: f.controlId, severity: f.severity, status: f.status, title: f.title,
+      explanation: f.explanation, recommendation: f.recommendation, confidence: f.confidence,
+      provenance: f.provenance, evidence,
+      context_heading: contextHeading(evidence.filter((e) => e.role === "context").map((e) => e.rule_id)),
+      missing_org_evidence: [...new Set(f.missingOrgEvidence)],
+    };
+  });
 
   const controls = catalog.controls.map((c) => {
     const list = reportFindings.filter((f) => f.control_id === c.id);
