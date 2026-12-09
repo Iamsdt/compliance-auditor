@@ -56,8 +56,11 @@ jobs:
       - name: semgrep finds the logged email in the FastAPI fixture
         shell: bash
         run: |
-          O="$RUNNER_TEMP/scan"
-          node skills/compliance-auditor/scripts/scan.mjs tests/fixtures/py_fastapi_app --out "$O"
+          # Semgrep's default ignore list skips test/ and tests/ paths, so scan a copy of the
+          # fixture outside tests/, as a real project would be.
+          A="$RUNNER_TEMP/app"; O="$RUNNER_TEMP/scan"
+          cp -R tests/fixtures/py_fastapi_app "$A"
+          node skills/compliance-auditor/scripts/scan.mjs "$A" --out "$O"
           node -e '
             const fs = require("fs"), w = process.argv[1];
             const run = JSON.parse(fs.readFileSync(w + "/runs.json", "utf8")).find((r) => r.name === "semgrep");
@@ -67,6 +70,11 @@ jobs:
               && e.location && e.location.path === "app/main.py" && e.location.startLine === 21);
             if (!hit) { console.error("no semgrep pii-log evidence at app/main.py:21"); process.exit(1); }
           ' "$O/.work"
+      - name: "Diagnostic: does a scan root under tests/ lose semgrep results?"
+        shell: bash
+        run: |
+          O="$RUNNER_TEMP/scan-in-tests"
+          node skills/compliance-auditor/scripts/scan.mjs tests/fixtures/py_fastapi_app --out "$O" | grep '^semgrep'
       - name: Tests, with the semgrep tests not skipped
         shell: bash
         run: |
