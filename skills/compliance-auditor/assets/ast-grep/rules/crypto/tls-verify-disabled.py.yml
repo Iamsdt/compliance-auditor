@@ -4,17 +4,25 @@ severity: warning
 message: TLS certificate verification switched off
 # Only HTTP-client TLS settings. `verify=False` on other calls (jwt.decode, form.save,
 # Signer.loads) is not a TLS setting and must not match.
-# Covered: verify=False passed to requests./httpx./aiohttp./urllib3. calls; to methods of an
-# object named *session / *client; to methods of ANY variable assigned in an enclosing scope
-# (function or module, matched as "an ancestor contains the assignment") from requests.Session(),
-# requests.session(), httpx.Client(...) or httpx.AsyncClient(...), also `with ... as s`;
-# `<that variable>.verify = False`; bare Client(...) / AsyncClient(...) only when the file has
-# `from httpx import Client|AsyncClient`; urllib3 cert_reqs=CERT_NONE; aiohttp.TCPConnector
+# Covered: verify=False passed to requests./httpx./aiohttp./urllib3. calls; to the same calls
+# through an aliased import (`import requests as rq; rq.get(...)`, `rq.Session().post(...)`,
+# `hx.Client(...)`); to bare requests functions from `from requests import get|post|put|patch|
+# delete|head|options|request` (also `as` aliases); to methods of an object named *session /
+# *client; to methods of ANY variable that is an HTTP client by one of these routes (an enclosing
+# scope contains it): assigned (or `with ... as`) from requests.Session(), requests.session(),
+# httpx.Client(...), httpx.AsyncClient(...), the same through an aliased module (rq.Session()), or
+# a class imported from requests/httpx (`from requests import Session as S; S()`); or a function
+# parameter type-annotated with one of those (requests.Session, httpx.Client, httpx.AsyncClient,
+# rq.Session, or a from-imported / aliased Session|Client|AsyncClient);
+# `<that variable>.verify = False`; bare/aliased Client(...) / AsyncClient(...) only when imported
+# from httpx in this file; urllib3 cert_reqs=CERT_NONE; aiohttp.TCPConnector
 # (verify_ssl|ssl)=False; ssl._create_unverified_context(); ctx.check_hostname = False;
 # ctx.verify_mode = ssl.CERT_NONE.
-# Limits: no data flow. A session that is built elsewhere (passed in, returned by a factory, a
-# bare `Client()` or an aliased import) is only caught through the *session / *client name.
-# `ssl=False` is only matched on aiohttp.TCPConnector, not on aiohttp request calls.
+# Limits: no data flow. A session that is built elsewhere (returned by a factory, an unannotated
+# parameter, an attribute of another object) is only caught through the *session / *client name.
+# Parameters count only when type-annotated; string/forward-reference annotations are not read.
+# Import aliases are matched file-wide and shadowing is not tracked. `ssl=False` is only matched
+# on aiohttp.TCPConnector, not on aiohttp request calls.
 rule:
   any:
     # verify=False on a call to an HTTP library or to a session/client method
@@ -46,7 +54,7 @@ rule:
               kind: import_from_statement
               stopBy: end
               regex: '(?s)^from\s+httpx\s+import\b.*\b(Client|AsyncClient)\b'
-    # verify=False on a method of a variable assigned from requests.Session() / httpx.Client()
+    # verify=False on a method of a variable that matches utils.client-source
     - all:
         - kind: keyword_argument
         - has: {field: name, regex: '^verify$'}
@@ -63,32 +71,96 @@ rule:
             stopBy: end
             has:
               stopBy: end
-              any:
-                - pattern: $S = requests.Session()
-                - pattern: $S = requests.session()
-                - pattern: $S = httpx.Client($$$)
-                - pattern: $S = httpx.AsyncClient($$$)
-                - pattern: "with requests.Session() as $S: $$$"
-                - pattern: "with httpx.Client($$$) as $S: $$$"
-                - pattern: "async with httpx.AsyncClient($$$) as $S: $$$"
+              matches: client-source
     # session.verify = False on a session-like name
     - all:
         - pattern: $S.verify = False
         - has:
             field: left
             has: {field: object, regex: '(?i)(session|client)$'}
-    # ... or on a variable assigned from requests.Session() / httpx.Client()
+    # ... or on a variable that matches utils.client-source
     - all:
         - pattern: $S.verify = False
         - inside:
             stopBy: end
             has:
               stopBy: end
+              matches: client-source
+    # verify=False on a call through an aliased module: `import requests as rq; rq.get(...)`,
+    # `rq.Session().post(...)`, `hx.Client(...)`
+    - all:
+        - kind: keyword_argument
+        - has: {field: name, regex: '^verify$'}
+        - has: {field: value, kind: "false"}
+        - inside:
+            kind: argument_list
+            inside:
+              kind: call
+              has:
+                field: function
+                kind: attribute
+                any:
+                  - has: {field: object, kind: identifier, pattern: $M}
+                  - has:
+                      field: object
+                      kind: call
+                      has:
+                        field: function
+                        kind: attribute
+                        has: {field: object, pattern: $M}
+        - inside:
+            kind: module
+            stopBy: end
+            has:
+              stopBy: end
+              matches: module-alias
+    # verify=False on a bare function imported from requests: `from requests import get`
+    - all:
+        - kind: keyword_argument
+        - has: {field: name, regex: '^verify$'}
+        - has: {field: value, kind: "false"}
+        - inside:
+            kind: argument_list
+            inside:
+              kind: call
+              has: {field: function, kind: identifier, pattern: $F}
+        - inside:
+            kind: module
+            stopBy: end
+            has:
+              stopBy: end
               any:
-                - pattern: $S = requests.Session()
-                - pattern: $S = requests.session()
-                - pattern: $S = httpx.Client($$$)
-                - pattern: $S = httpx.AsyncClient($$$)
+                - all:
+                    - kind: identifier
+                    - pattern: $F
+                    - regex: '^(get|post|put|patch|delete|head|options|request)$'
+                    - inside:
+                        stopBy: end
+                        kind: import_from_statement
+                        has: {field: module_name, regex: '^requests$'}
+                - all:
+                    - kind: aliased_import
+                    - has: {field: alias, pattern: $F}
+                    - has: {field: name, regex: '^(get|post|put|patch|delete|head|options|request)$'}
+                    - inside:
+                        kind: import_from_statement
+                        has: {field: module_name, regex: '^requests$'}
+    # verify=False passed to a client class imported (maybe aliased) from requests/httpx
+    - all:
+        - kind: keyword_argument
+        - has: {field: name, regex: '^verify$'}
+        - has: {field: value, kind: "false"}
+        - inside:
+            kind: argument_list
+            inside:
+              kind: call
+              has: {field: function, kind: identifier, pattern: $C}
+        - inside:
+            kind: module
+            stopBy: end
+            has:
+              stopBy: end
+              matches: client-class-import
     # urllib3 cert_reqs=CERT_NONE
     - all:
         - kind: keyword_argument
@@ -112,6 +184,109 @@ rule:
     - pattern: ssl._create_unverified_context($$$)
     - pattern: $CTX.verify_mode = ssl.CERT_NONE
     - pattern: $CTX.check_hostname = False
+utils:
+  # An import that binds $M to requests/httpx/aiohttp/urllib3: `import requests as rq`
+  module-alias:
+    all:
+      - kind: aliased_import
+      - has: {field: name, regex: '^(requests|httpx|aiohttp|urllib3)$'}
+      - has: {field: alias, pattern: $M}
+      - inside:
+          kind: import_statement
+  # Same, restricted to the libraries that have Session/Client classes
+  session-module-alias:
+    all:
+      - kind: aliased_import
+      - has: {field: name, regex: '^(requests|httpx)$'}
+      - has: {field: alias, pattern: $M}
+      - inside:
+          kind: import_statement
+  # An import that binds $C to requests.Session / httpx.Client / httpx.AsyncClient:
+  # `from httpx import Client`, `from requests import Session as S`
+  client-class-import:
+    any:
+      - all:
+          - kind: identifier
+          - pattern: $C
+          - regex: '^(Session|Client|AsyncClient)$'
+          - inside:
+              stopBy: end
+              kind: import_from_statement
+              has: {field: module_name, regex: '^(requests|httpx)$'}
+      - all:
+          - kind: aliased_import
+          - has: {field: alias, pattern: $C}
+          - has: {field: name, regex: '^(Session|Client|AsyncClient)$'}
+          - inside:
+              kind: import_from_statement
+              has: {field: module_name, regex: '^(requests|httpx)$'}
+  # A node that binds $S to an HTTP client/session object
+  client-source:
+    any:
+      - pattern: $S = requests.Session()
+      - pattern: $S = requests.session()
+      - pattern: $S = httpx.Client($$$)
+      - pattern: $S = httpx.AsyncClient($$$)
+      - pattern: "with requests.Session() as $S: $$$"
+      - pattern: "with httpx.Client($$$) as $S: $$$"
+      - pattern: "async with httpx.AsyncClient($$$) as $S: $$$"
+      # created through an aliased module
+      - all:
+          - any:
+              - pattern: $S = $M.Session()
+              - pattern: $S = $M.session()
+              - pattern: $S = $M.Client($$$)
+              - pattern: $S = $M.AsyncClient($$$)
+              - pattern: "with $M.Session() as $S: $$$"
+              - pattern: "with $M.Client($$$) as $S: $$$"
+              - pattern: "async with $M.AsyncClient($$$) as $S: $$$"
+          - inside:
+              kind: module
+              stopBy: end
+              has:
+                stopBy: end
+                matches: session-module-alias
+      # created through an imported (maybe aliased) class
+      - all:
+          - any:
+              - pattern: $S = $C($$$)
+              - pattern: "with $C($$$) as $S: $$$"
+              - pattern: "async with $C($$$) as $S: $$$"
+          - inside:
+              kind: module
+              stopBy: end
+              has:
+                stopBy: end
+                matches: client-class-import
+      # parameter annotated with the client type
+      - all:
+          - any:
+              - kind: typed_parameter
+                has: {kind: identifier, pattern: $S}
+              - kind: typed_default_parameter
+                has: {field: name, pattern: $S}
+          - has:
+              field: type
+              kind: type
+              any:
+                - regex: '^(requests|httpx)\.(Session|Client|AsyncClient)$'
+                - all:
+                    - has: {kind: attribute, has: {field: object, pattern: $M}}
+                    - regex: '\.(Session|Client|AsyncClient)$'
+                    - inside:
+                        kind: module
+                        stopBy: end
+                        has:
+                          stopBy: end
+                          matches: session-module-alias
+                - all:
+                    - has: {kind: identifier, pattern: $C}
+                    - inside:
+                        kind: module
+                        stopBy: end
+                        has:
+                          stopBy: end
+                          matches: client-class-import
 metadata:
   check: tls-verify-disabled
   category: crypto
