@@ -54,7 +54,7 @@ Check this repo against the SOC 2 security criteria
 Run a GDPR compliance audit and list what evidence is still missing
 ```
 
-Optional scanners improve coverage: `gitleaks`, and `Semgrep` (experimental: not yet verified end to end). `osv-scanner` and `cargo-audit` are planned. The default rule engine is [ast-grep](https://ast-grep.github.io), run through `npx`, so no Python is needed.
+Optional scanners improve coverage: `gitleaks`, and `Semgrep` (experimental: its PII-to-log rules are checked end to end in CI for Python and TypeScript). `osv-scanner` and `cargo-audit` are planned. The default rule engine is [ast-grep](https://ast-grep.github.io), run through `npx`, so no Python is needed.
 
 **Prerequisites:** Node.js 22 or newer. Optional scanners: `gitleaks`, `semgrep` (experimental). npm audit runs when npm and a `package-lock.json` are present. Nothing else to install.
 
@@ -67,7 +67,7 @@ Optional scanners improve coverage: `gitleaks`, and `Semgrep` (experimental: not
 - Python, TypeScript/JavaScript and Rust at first release.
 - Scanners can miss issues or report false positives, and the agent's reading can be wrong. Have an engineer confirm findings.
 - Linux and macOS only. Windows is not supported in v0.2.x (the scripts exit with a message; WSL works).
-- Semgrep support is experimental: it has not yet produced a verified end-to-end run, so treat its results (or its absence) with care.
+- Semgrep support is experimental: CI checks its PII-to-log rules end to end on small Python and TypeScript samples only. Semgrep skips `test/` and `tests/` folders by default.
 - The control catalogs are a community draft and have not had a legal review.
 
 ## Supported frameworks

@@ -65,11 +65,16 @@ not install anything without their go-ahead.
 | Scanner | Adds | Install hint |
 |---|---|---|
 | ast-grep | Default rules: weak hashes, SQL built by string concatenation, PII in logs, PII fields, routes and erasure inference | Needs Node 22+ with `npx`; downloaded on first run |
-| semgrep (experimental: no verified end-to-end run yet) | PII-to-log data-flow rules for Python and JS/TS | `pipx install semgrep`, or have `uvx` or `docker` on PATH (the pinned version is fetched) |
+| semgrep (experimental: checked end to end in CI on small Python and TypeScript samples) | PII-to-log data-flow rules for Python and JS/TS | `pipx install semgrep`, or have `uvx` or `docker` on PATH (the pinned version is fetched) |
 | gitleaks | Hard-coded secrets | gitleaks 8.x: https://github.com/gitleaks/gitleaks#installing |
 | npm-audit | Known-vulnerable npm dependencies (`package-lock.json` only) | Comes with npm |
 | eslint | Security lint rules from the project's own ESLint setup | Project's `node_modules/.bin/eslint` (any program the repo commits there); needs `--allow-build` |
 | clippy | Security-related Rust lints | `rustup component add clippy`; needs `--allow-build` |
+
+Semgrep skips `test/` and `tests/` folders by default, so PII logged only in test code is not
+reported by it. Auditing a subfolder of a larger git repository that sits under a `tests/` path
+(for example `repo/tests/fixtures/app`) makes Semgrep skip every file: it reports `ok` with 0
+findings. Audit the repository root, or a copy outside `tests/`.
 
 osv-scanner and cargo-audit are planned (M2). This version does not run them; installing them has
 no effect on the report.

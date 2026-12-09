@@ -70,11 +70,22 @@ jobs:
               && e.location && e.location.path === "app/main.py" && e.location.startLine === 21);
             if (!hit) { console.error("no semgrep pii-log evidence at app/main.py:21"); process.exit(1); }
           ' "$O/.work"
-      - name: "Diagnostic: does a scan root under tests/ lose semgrep results?"
+      - name: semgrep finds PII logged from TypeScript
         shell: bash
         run: |
-          O="$RUNNER_TEMP/scan-in-tests"
-          node skills/compliance-auditor/scripts/scan.mjs tests/fixtures/py_fastapi_app --out "$O" | grep '^semgrep'
+          A="$RUNNER_TEMP/tsapp"; O="$RUNNER_TEMP/tsscan"
+          mkdir -p "$A/src"
+          printf '%s\n' 'export function f(user: any, logger: any) {' \
+            '  console.log("signup", user.email);' \
+            '  logger.info({ phone: user.phone });' \
+            '  console.log("ok", user.id);' '}' > "$A/src/a.ts"
+          node skills/compliance-auditor/scripts/scan.mjs "$A" --out "$O"
+          node -e '
+            const fs = require("fs"), w = process.argv[1];
+            const ev = JSON.parse(fs.readFileSync(w + "/evidence.json", "utf8"));
+            const lines = ev.filter((e) => e.tool === "semgrep" && e.ruleId === "pii-log").map((e) => e.location.startLine).sort();
+            if (JSON.stringify(lines) !== "[2,3]") { console.error("semgrep pii-log lines:", JSON.stringify(lines)); process.exit(1); }
+          ' "$O/.work"
       - name: Tests, with the semgrep tests not skipped
         shell: bash
         run: |

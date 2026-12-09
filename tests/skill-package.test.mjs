@@ -84,7 +84,7 @@ test("I1: the v0.2.0 docs claim the four shipped frameworks and no unshipped sca
   assert.doesNotMatch(workflow, /only GDPR ships|Only GDPR is\s+(>\s+)?available|not released yet/);
   assert.doesNotMatch(workflow, /only checked by\s+a built-in pattern scrub/);
   assert.doesNotMatch(workflow, /Tested on a Rust project/, "M7");
-  // M10: Semgrep has no verified end-to-end run yet, so it is labelled experimental.
+  // M10: Semgrep is checked end to end only on small CI samples, so it stays labelled experimental.
   assert.match(frontmatter, /^compatibility:.*semgrep \(experimental\)/m);
   assert.match(prereq, /semgrep`? \(experimental\)/);
 });
