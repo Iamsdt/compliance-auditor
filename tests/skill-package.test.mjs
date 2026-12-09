@@ -43,7 +43,7 @@ test("skill frontmatter valid", () => {
   assert.ok(keys.description.length <= 1024, `description is ${keys.description.length} chars`);
   assert.match(keys.description, /Use when/);
   assert.equal(keys.license, "Apache-2.0");
-  assert.match(frontmatter, /^metadata:\n {2}version: "0\.2\.1"$/m);
+  assert.match(frontmatter, /^metadata:\n {2}version: "0\.2\.2"$/m);
 });
 
 test("I1: the v0.2.0 docs claim the four shipped frameworks and no unshipped scanners", () => {
@@ -166,13 +166,13 @@ test("marketplace names match", () => {
   assert.equal(market.plugins.length, 1);
   const entry = market.plugins[0];
   assert.equal(entry.name, "compliance-auditor");
-  assert.equal(entry.version, "0.2.1");
-  // M5: one version string for the skill, the plugin and the release tag (v0.2.1).
+  assert.equal(entry.version, "0.2.2");
+  // M5: one version string for the skill, the plugin and the release tag (v0.2.2).
   const skillMd = fs.readFileSync(SKILL_MD, "utf8");
-  assert.match(skillMd, /^  version: "0.2.1"$/m, "SKILL.md metadata.version matches the marketplace entry");
+  assert.match(skillMd, /^  version: "0.2.2"$/m, "SKILL.md metadata.version matches the marketplace entry");
   assert.match(skillMd, /^name: compliance-auditor$/m, "a root SKILL.md needs an explicit name");
   const readme = fs.readFileSync(path.join(ROOT, "README.md"), "utf8");
-  assert.match(readme, /`@v0\.2\.1` to pin a version/, "README pin example matches the release");
+  assert.match(readme, /`@v0\.2\.2` to pin a version/, "README pin example matches the release");
   assert.doesNotMatch(JSON.stringify(market) + skillMd, /alpha/i);
   assert.equal(entry.author?.name, "Iamsdt");
   assert.equal(entry.license, "Apache-2.0");

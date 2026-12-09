@@ -96,7 +96,7 @@ const runs = () => [
 ];
 
 const prov = () => ({
-  skillVersion: "0.2.1", catalogVersion: "gdpr-2026.12", rulesetVersion: "rules-0123456789",
+  skillVersion: "0.2.2", catalogVersion: "gdpr-2026.12", rulesetVersion: "rules-0123456789",
   scanners: [{ name: "ast-grep", version: "0.51.3" }], buildToolsRan: true,
   gitSha: null, gitDirty: false, assessedAt: "2026-12-08T14:32:10.000Z",
 });
@@ -306,7 +306,7 @@ test("renderReport rejects a template without exactly one placeholder", () => {
 
 test("report contains provenance", () => {
   const data = build();
-  assert.equal(data.meta.skill_version, "0.2.1");
+  assert.equal(data.meta.skill_version, "0.2.2");
   assert.equal(data.meta.catalog_version, "gdpr-2026.12");
   assert.equal(data.meta.ruleset_version, "rules-0123456789");
   assert.equal(data.meta.commit, "");
@@ -321,7 +321,7 @@ test("report contains provenance", () => {
 
 test("collectProvenance reads skill version and versions", () => {
   const p0 = collectProvenance({ runs: runs(), catalog: catalog() });
-  assert.equal(p0.skillVersion, "0.2.1");
+  assert.equal(p0.skillVersion, "0.2.2");
   assert.equal(p0.catalogVersion, "gdpr-2026.12");
   assert.equal(typeof p0.rulesetVersion, "string");
   assert.equal(p0.buildToolsRan, true);

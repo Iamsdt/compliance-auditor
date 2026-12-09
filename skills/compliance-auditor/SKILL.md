@@ -4,7 +4,7 @@ description: Audits a codebase against GDPR, SOC 2, India DPDP or California CCP
 license: Apache-2.0
 compatibility: Requires Node.js 22+. Optional - gitleaks, semgrep (experimental).
 metadata:
-  version: "0.2.1"
+  version: "0.2.2"
 ---
 
 # Compliance Auditor
