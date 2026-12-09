@@ -227,6 +227,9 @@ select{padding:8px 28px 8px 11px;border-radius:9px;border:1px solid var(--border
 .ev-h{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:8px 12px;background:var(--surface-2);border-bottom:1px solid var(--border);font-size:12.5px}
 .ev-h .path{font-family:var(--mono);font-weight:600;word-break:break-all}
 .ev-h .tool{color:var(--text-3)}
+.ev.ctx{background:transparent;border-style:dashed;opacity:.85}
+.ev.ctx .ev-h{background:transparent}
+.ctx-tag{display:inline-block;font:600 10.5px/1 var(--sans,inherit);letter-spacing:.07em;text-transform:uppercase;color:var(--text-3);border:1px solid var(--border);border-radius:999px;padding:2px 7px;margin-right:8px}
 .code{margin:0;overflow-x:auto;font:12.5px/1.65 var(--mono);padding:8px 0;tab-size:4}
 .code .ln{display:grid;grid-template-columns:48px 1fr}
 .code .ln:hover{background:var(--code-line)}
@@ -663,10 +666,13 @@ function jumpTo(id){ var el = document.getElementById(id); if (el) el.scrollInto
 function codeBlock(ev){
   var lines = ev.snippet.split("\n"), pre = h("pre",{class:"code",tabindex:"0","aria-label":"Code from "+ev.path});
   lines.forEach(function(t,i){ pre.appendChild(h("div",{class:"ln"}, h("span",{class:"no",text:String(ev.start_line+i)}), h("span",{class:"tx",text:t}))); });
-  return h("div",{class:"ev"},
-    h("div",{class:"ev-h"}, h("span",{class:"path",text:ev.path+":"+ev.start_line+(ev.end_line!==ev.start_line?"-"+ev.end_line:"")}),
+  var ctx = ev.role === "context";
+  return h("div",{class:ctx ? "ev ctx" : "ev"},
+    h("div",{class:"ev-h"}, h("span",{},ctx ? h("span",{class:"ctx-tag",text:"context"}) : null, h("span",{class:"path",text:ev.path+":"+ev.start_line+(ev.end_line!==ev.start_line?"-"+ev.end_line:"")})),
       h("span",{class:"tool",text:ev.tool+(ev.rule_id && ev.rule_id!=="-" ? " · "+ev.rule_id : "")})), pre);
 }
+function evOf(f){ return f.evidence.filter(function(e){ return e.role!=="context"; }); }
+function ctxOf(f){ return f.evidence.filter(function(e){ return e.role==="context"; }); }
 var SEV_RANK = {critical:0,high:1,medium:2,low:3,info:4};
 var sortedF = F.slice().sort(function(a,b){ return SEV_RANK[a.severity]-SEV_RANK[b.severity] || a.id.localeCompare(b.id); });
 var cards = dict();
@@ -678,12 +684,13 @@ sortedF.forEach(function(f){
   var head = h("button",{class:"f-head",type:"button","aria-expanded":"false","aria-controls":bodyId,onclick:function(){ toggle(f.id); }},
     h("span",{}, h("span",{class:"f-top"}, sevBadge(f.severity), statusBadge(f.status), h("span",{class:"f-id",text:f.id}), h("span",{class:"chip"}, c.id)),
       h("span",{class:"f-title",text:f.title}),
-      h("span",{class:"f-sub",text:c.reference+" · "+c.title+(f.evidence.length? " · "+f.evidence[0].path+":"+f.evidence[0].start_line : " · no code evidence")})),
+      h("span",{class:"f-sub",text:c.reference+" · "+c.title+(evOf(f).length? " · "+evOf(f)[0].path+":"+evOf(f)[0].start_line : " · no code evidence")})),
     s("svg",{class:"chev",width:18,height:18,viewBox:"0 0 16 16",fill:"none",stroke:"currentColor","stroke-width":"1.6","stroke-linecap":"round","stroke-linejoin":"round","aria-hidden":"true"}, s("path",{d:"M4 6l4 4 4-4"})));
   var body = h("div",{class:"f-body",id:bodyId,role:"region","aria-label":f.title},
     h("h4",{text:"Why it matters"}), h("p",{text:f.explanation}),
     h("h4",{text:"Evidence"}),
-    f.evidence.length ? f.evidence.map(codeBlock) : h("p",{class:"muted",text:"No code evidence. This control depends on records the organization holds."}),
+    evOf(f).length ? evOf(f).map(codeBlock) : h("p",{class:"muted",text:"No code evidence. This control depends on records the organization holds."}),
+    ctxOf(f).length ? [h("h4",{text:"Context (not violations)"}), h("p",{class:"muted",text:"Listed for orientation only: code that was searched or is related. These locations are not violations."}), ctxOf(f).map(codeBlock)] : null,
     h("h4",{text:"Recommendation"}), h("div",{class:"rec"}, h("p",{text:f.recommendation})),
     f.missing_org_evidence.length ? [h("h4",{text:"Missing organizational evidence"}), h("ul",{class:"checklist"}, f.missing_org_evidence.map(function(t){ return h("li",{}, s("svg",{width:16,height:16,viewBox:"0 0 16 16",fill:"none",stroke:"var(--text-3)","stroke-width":"1.5","aria-hidden":"true",style:"flex:none;margin-top:3px"}, s("rect",{x:2.5,y:2.5,width:11,height:11,rx:3})), h("span",{text:t})); }))] : null,
     h("div",{class:"chips"},

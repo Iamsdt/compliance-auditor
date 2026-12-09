@@ -156,6 +156,19 @@ export function evidenceProblem(fixtureDir, e) {
 
 const citesFile = (e, file) => e.path === file || e.path.startsWith(file.replace(/\/$/, "") + "/");
 
+const isContext = (e) => e?.role === "context";
+
+// Does finding f back an expected control line (optionally citing `file`)? Rows with role "context"
+// (routes searched, trackers found) do not count as evidence. The one exception, by decision: the
+// finding of an inferred absence (provenance "scanner", status fail/partial) is itself the claim,
+// and its context rows are what locate it, so context counts there. For example GDPR-17, DPDP-12
+// and CCPA-1798.105 are backed through the routes that cite app/main.py. Context never backs a pass.
+export function backsExpected(f, fixtureDir, file) {
+  const inferred = f.provenance === "scanner";
+  return (f.evidence ?? []).some((e) => (!isContext(e) || inferred) &&
+    !evidenceProblem(fixtureDir, e) && (!file || citesFile(e, file)));
+}
+
 export function checkReport(name, data, fixtureDir) {
   const problems = [];
   if (!data || !Array.isArray(data.controls) || !Array.isArray(data.findings)) {
@@ -170,7 +183,7 @@ export function checkReport(name, data, fixtureDir) {
   for (const c of data.controls) {
     if (c.status !== "pass") continue;
     const located = data.findings.some((f) => f.control_id === c.id && f.status === "pass" &&
-      (f.evidence ?? []).some((e) => !evidenceProblem(fixtureDir, e)));
+      (f.evidence ?? []).some((e) => !isContext(e) && !evidenceProblem(fixtureDir, e)));
     if (!located) problems.push(`${name}: control ${c.id} is pass without evidence that has a file path and line range`);
     if (c.org_evidence_required) problems.push(`${name}: control ${c.id} needs organizational evidence but is pass (cap is partial)`);
   }
@@ -252,7 +265,7 @@ export function checkRun(outDir, fixtureDir, expectedPath = null, { frameworks =
         problems.push(`${r.name}: expected control ${id} to be fail or partial, got ${c.status}`);
       }
       const backed = r.data.findings.some((f) => f.control_id === id && (f.status === "fail" || f.status === "partial") &&
-        (f.evidence ?? []).some((e) => !evidenceProblem(fixtureDir, e) && (!file || citesFile(e, file))));
+        backsExpected(f, fixtureDir, file));
       if (!backed) {
         problems.push(`${r.name}: expected control ${id} has no fail or partial finding with valid evidence` + (file ? ` citing ${file}` : ""));
       }

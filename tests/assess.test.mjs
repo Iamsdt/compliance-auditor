@@ -272,12 +272,29 @@ test("no-erasure-endpoint finding cites the routes searched, capped, never as vi
   assert.equal(f[0].status, "partial");
   assert.equal(f[0].provenance, "scanner");
   assert.equal(f[0].evidence.length, 20);
-  assert.deepEqual(f[0].evidence[0], { path: "app/users.py", startLine: 1, endLine: 1 });
+  assert.deepEqual(f[0].evidence[0], { path: "app/users.py", startLine: 1, endLine: 1, role: "context" });
+  assert.ok(f[0].evidence.every((e) => e.role === "context"), "every attached routes/trackers row is context");
   assert.deepEqual(f[0].evidenceIds, [noErasure.id, ...routes.slice(0, 20).map((r) => r.id)]);
   assert.match(f[0].explanation, /Routes searched \(listed as context, not violations\)/);
   assert.match(f[0].explanation, /app\/users\.py:1: HTTP route GET \/r0/);
   assert.doesNotMatch(f[0].explanation, /GET \/r20/);
   assert.deepEqual(validateFinding(f[0]), []);
+});
+
+test("context items carry role context; real evidence items do not", () => {
+  const root = tmpRepo();
+  const real = { ...route(0), ruleId: "no-erasure-endpoint", id: "EV-real000000", location: { path: "app/users.py", startLine: 40, endLine: 41 } };
+  const f = byControl(run(root, null, { evidence: [real, route(1), route(2)] }), "GDPR-17")[0];
+  const matched = f.evidence.find((e) => e.startLine === 40);
+  assert.ok(matched && !("role" in matched), "scanner match location has no role (absent means evidence)");
+  const ctx = f.evidence.filter((e) => e.startLine !== 40);
+  assert.equal(ctx.length, 2);
+  assert.ok(ctx.every((e) => e.role === "context"));
+  assert.deepEqual(validateFinding(f), []);
+  // judgment-sourced locations are plain evidence
+  const j = judgment({ controlId: "GDPR-25" });
+  const g = byControl(run(root, file([j]), { evidence: [] }), "GDPR-25")[0];
+  assert.ok(g.evidence.length > 0 && g.evidence.every((e) => !("role" in e)));
 });
 
 test("no-erasure-endpoint with zero routes has no locations; routes alone never make a finding or pass", () => {
@@ -329,7 +346,8 @@ test("tracker-without-gpc finding cites the trackers found, capped, never as vio
   assert.equal(f[0].status, "partial");
   assert.equal(f[0].confidence, "low", "confidence comes from the inference, not the high-confidence trackers");
   assert.equal(f[0].evidence.length, 20);
-  assert.deepEqual(f[0].evidence[0], { path: "app/users.py", startLine: 1, endLine: 1 });
+  assert.deepEqual(f[0].evidence[0], { path: "app/users.py", startLine: 1, endLine: 1, role: "context" });
+  assert.ok(f[0].evidence.every((e) => e.role === "context"), "every attached routes/trackers row is context");
   assert.deepEqual(f[0].evidenceIds, [noGpc.id, ...trackers.slice(0, 20).map((t) => t.id)]);
   assert.match(f[0].explanation, /Trackers found \(listed as context, not violations\)/);
   assert.doesNotMatch(f[0].explanation, /Routes searched/);

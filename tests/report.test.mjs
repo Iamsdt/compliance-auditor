@@ -96,7 +96,7 @@ const runs = () => [
 ];
 
 const prov = () => ({
-  skillVersion: "0.2.0", catalogVersion: "gdpr-2026.12", rulesetVersion: "rules-0123456789",
+  skillVersion: "0.2.1", catalogVersion: "gdpr-2026.12", rulesetVersion: "rules-0123456789",
   scanners: [{ name: "ast-grep", version: "0.51.3" }], buildToolsRan: true,
   gitSha: null, gitDirty: false, assessedAt: "2026-12-08T14:32:10.000Z",
 });
@@ -183,6 +183,33 @@ test("report is self contained", () => {
   for (const u of urls) assert.equal(u, "http://www.w3.org/2000/svg", `unexpected URL outside data: ${u}`);
 });
 
+test("context role reaches the report data and the template renders the context tag safely", () => {
+  const data = build({
+    findings: [finding({
+      id: "F-007", controlId: "GDPR-17", status: "partial",
+      evidence: [
+        { path: "app/security.py", startLine: 4, endLine: 4 },
+        { path: "app/users.py", startLine: 3, endLine: 3, role: "context" },
+      ],
+      evidenceIds: [],
+    })],
+  });
+  const ev = data.findings[0].evidence;
+  assert.equal(ev.find((e) => e.path === "app/security.py").role, "evidence");
+  assert.equal(ev.find((e) => e.path === "app/users.py").role, "context");
+  const html = renderReport(template(), data);
+  assert.match(html, /"role":"context"/);
+  assert.match(html, /class:"ctx-tag",text:"context"/);
+  assert.match(html, /text:"Context \(not violations\)"/);
+  assert.match(html, /e\.role!=="context"/);
+  assert.ok(!/innerHTML/.test(html));
+  // a context-only finding never makes a pass
+  const only = build({
+    findings: [finding({ controlId: "GDPR-25", status: "pass", evidence: [{ path: "app/users.py", startLine: 3, endLine: 3, role: "context" }], evidenceIds: [] })],
+  });
+  assert.equal(only.controls.find((c) => c.id === "GDPR-25").status, "unknown");
+});
+
 test("report escapes hostile content", () => {
   const root = tmpRepo();
   const hostileName = "<img src=x onerror=alert(1)>.py";
@@ -257,7 +284,7 @@ test("renderReport rejects a template without exactly one placeholder", () => {
 
 test("report contains provenance", () => {
   const data = build();
-  assert.equal(data.meta.skill_version, "0.2.0");
+  assert.equal(data.meta.skill_version, "0.2.1");
   assert.equal(data.meta.catalog_version, "gdpr-2026.12");
   assert.equal(data.meta.ruleset_version, "rules-0123456789");
   assert.equal(data.meta.commit, "");
@@ -272,7 +299,7 @@ test("report contains provenance", () => {
 
 test("collectProvenance reads skill version and versions", () => {
   const p0 = collectProvenance({ runs: runs(), catalog: catalog() });
-  assert.equal(p0.skillVersion, "0.2.0");
+  assert.equal(p0.skillVersion, "0.2.1");
   assert.equal(p0.catalogVersion, "gdpr-2026.12");
   assert.equal(typeof p0.rulesetVersion, "string");
   assert.equal(p0.buildToolsRan, true);
@@ -377,7 +404,7 @@ test("evidence joined from scan and read from repo", () => {
   const f1 = data.findings.find((f) => f.id === "F-001");
   assert.deepEqual(f1.evidence, [{
     path: "app/security.py", start_line: 4, end_line: 4,
-    snippet: "    return hashlib.md5(p.encode()).hexdigest()", tool: "ast-grep", rule_id: "weak-hash",
+    snippet: "    return hashlib.md5(p.encode()).hexdigest()", tool: "ast-grep", rule_id: "weak-hash", role: "evidence",
   }]);
   const f2 = data.findings.find((f) => f.id === "F-002");
   assert.equal(f2.evidence[0].tool, "agent");

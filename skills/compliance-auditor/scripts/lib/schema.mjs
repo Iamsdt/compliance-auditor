@@ -9,6 +9,7 @@ export const SEVERITY = freeze(["critical", "high", "medium", "low", "info"]);
 export const CONFIDENCE = freeze(["high", "medium", "low"]);
 export const PROVENANCE = freeze(["scanner", "source_inspection", "ai_inference"]);
 export const SCANNER_STATUS = freeze(["ok", "missing", "failed", "timeout", "skipped"]);
+export const EVIDENCE_ROLE = freeze(["evidence", "context"]);
 export const CONSENT = freeze(["not_needed", "user_approved", "declined"]);
 export const EVIDENCE_CATEGORY = freeze([
   "authn_authz", "credentials", "crypto", "sensitive_data", "logging_errors",
@@ -61,6 +62,17 @@ const checkLocation = (v, p, e) => {
   }
 };
 
+// A finding's cited location. `role` is optional (absent means "evidence"); "context" marks a
+// location listed for orientation only (routes searched, trackers found), never as a violation.
+const findingLocation = (v, p, e) => {
+  if (isObj(v) && Object.hasOwn(v, "role")) {
+    oneOf(EVIDENCE_ROLE)(v.role, `${p}.role`, e);
+    const { role, ...rest } = v;
+    return checkLocation(rest, p, e);
+  }
+  checkLocation(v, p, e);
+};
+
 const evidenceShape = shape({
   id: str, tool: str, ruleId: str, category: oneOf(EVIDENCE_CATEGORY),
   location: nullable(checkLocation), message: str, snippet: nullable(str),
@@ -76,7 +88,7 @@ const scannerRunShape = shape({
 });
 const findingShape = shape({
   id: str, framework: str, controlId: str, title: str, severity: oneOf(SEVERITY), status: oneOf(STATUS),
-  evidence: arrayOf(checkLocation), evidenceIds: arrayOf(str), explanation: str, recommendation: str,
+  evidence: arrayOf(findingLocation), evidenceIds: arrayOf(str), explanation: str, recommendation: str,
   confidence: oneOf(CONFIDENCE), provenance: oneOf(PROVENANCE), missingOrgEvidence: arrayOf(str),
 });
 

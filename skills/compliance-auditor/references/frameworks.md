@@ -12,7 +12,7 @@
 
 ## Available frameworks
 
-| Id | Framework | Status in 0.2.0 | Report file |
+| Id | Framework | Status in 0.2.1 | Report file |
 |---|---|---|---|
 | `gdpr` | EU General Data Protection Regulation (2016/679) | **Available** (catalog `gdpr-2026.12.2`, v0) | `gdpr-report.html` |
 | `soc2` | SOC 2 Trust Services Criteria (AICPA 2017 TSC, revised points of focus 2022), code-level slice only | **Available** (catalog `soc2-2026.12.1`, v0) | `soc2-report.html` |

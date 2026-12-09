@@ -43,7 +43,7 @@ test("skill frontmatter valid", () => {
   assert.ok(keys.description.length <= 1024, `description is ${keys.description.length} chars`);
   assert.match(keys.description, /Use when/);
   assert.equal(keys.license, "Apache-2.0");
-  assert.match(frontmatter, /^metadata:\n {2}version: "0\.2\.0"$/m);
+  assert.match(frontmatter, /^metadata:\n {2}version: "0\.2\.1"$/m);
 });
 
 test("I1: the v0.2.0 docs claim the four shipped frameworks and no unshipped scanners", () => {
@@ -152,32 +152,72 @@ test("documented commands use real flags", () => {
   assert.ok(commands >= 10, `only ${commands} documented script commands found`);
 });
 
+function readMarketplace() {
+  return JSON.parse(fs.readFileSync(path.join(ROOT, ".claude-plugin", "marketplace.json"), "utf8"));
+}
+
+// The plugin is the skill directory itself: the marketplace entry points its relative-path
+// source at skills/compliance-auditor, and the entry carries the manifest fields. A SKILL.md at
+// the plugin root with no skills/ directory and no `skills` key loads as one skill.
 test("marketplace names match", () => {
-  const market = JSON.parse(fs.readFileSync(path.join(ROOT, ".claude-plugin", "marketplace.json"), "utf8"));
-  const plugin = JSON.parse(fs.readFileSync(path.join(ROOT, ".claude-plugin", "plugin.json"), "utf8"));
+  const market = readMarketplace();
   assert.equal(market.name, "compliance-auditor");
   assert.equal(market.owner?.name, "Iamsdt");
   assert.equal(market.plugins.length, 1);
   const entry = market.plugins[0];
   assert.equal(entry.name, "compliance-auditor");
-  assert.equal(plugin.name, "compliance-auditor");
-  assert.equal(plugin.version, "0.2.0");
-  // M5: one version string for the skill, the plugin and the release tag (v0.2.0).
-  const skillMd = fs.readFileSync(path.join(ROOT, "skills", "compliance-auditor", "SKILL.md"), "utf8");
-  assert.match(skillMd, /^  version: "0.2.0"$/m, "SKILL.md metadata.version matches plugin.json");
+  assert.equal(entry.version, "0.2.1");
+  // M5: one version string for the skill, the plugin and the release tag (v0.2.1).
+  const skillMd = fs.readFileSync(SKILL_MD, "utf8");
+  assert.match(skillMd, /^  version: "0.2.1"$/m, "SKILL.md metadata.version matches the marketplace entry");
+  assert.match(skillMd, /^name: compliance-auditor$/m, "a root SKILL.md needs an explicit name");
   const readme = fs.readFileSync(path.join(ROOT, "README.md"), "utf8");
-  assert.match(readme, /`@v0\.2\.0` to pin a version/, "README pin example matches the release");
-  assert.doesNotMatch(JSON.stringify(plugin) + JSON.stringify(market) + skillMd, /alpha/i);
-  assert.equal(plugin.author?.name, "Iamsdt");
-  assert.equal(plugin.license, "Apache-2.0");
-  assert.equal(plugin.repository, "https://github.com/Iamsdt/compliance-auditor");
-  // The plugin source must expose this skill at skills/compliance-auditor/SKILL.md.
+  assert.match(readme, /`@v0\.2\.1` to pin a version/, "README pin example matches the release");
+  assert.doesNotMatch(JSON.stringify(market) + skillMd, /alpha/i);
+  assert.equal(entry.author?.name, "Iamsdt");
+  assert.equal(entry.license, "Apache-2.0");
+  assert.equal(entry.repository, "https://github.com/Iamsdt/compliance-auditor");
+  // The source is the one copy of the skill, the same directory `npx skills add` installs.
+  assert.equal(entry.source, "./skills/compliance-auditor");
+  assert.equal(fs.realpathSync(path.resolve(ROOT, entry.source)), fs.realpathSync(SKILL_DIR));
+  // No second manifest: the entry is the manifest. A .claude-plugin/plugin.json inside the skill
+  // would also make an `npx skills add` copy under ~/.claude/skills load as a plugin.
+  assert.ok(!fs.existsSync(path.join(ROOT, ".claude-plugin", "plugin.json")), "root plugin.json is stale");
+  assert.ok(!fs.existsSync(path.join(SKILL_DIR, ".claude-plugin")), "skill dir must not hold a plugin manifest");
+  assert.ok(!fs.existsSync(path.join(SKILL_DIR, "skills")), "a skills/ dir would stop the root SKILL.md loading");
+});
+
+// A plugin install copies the whole source directory into every user's plugin cache, so it must
+// hold only what the skill runs: no tests, evals, docs or fixtures (fixtures carry injection text,
+// a fake key and an executable stub). Symlinks are resolved and must stay inside the source.
+test("plugin source ships only the skill", () => {
+  const entry = readMarketplace().plugins[0];
   assert.equal(typeof entry.source, "string");
-  const pluginRoot = path.resolve(ROOT, entry.source);
-  assert.ok(pluginRoot === ROOT || pluginRoot.startsWith(ROOT + path.sep), "plugin source must be inside the repo");
-  const skill = path.join(pluginRoot, "skills", "compliance-auditor", "SKILL.md");
-  assert.ok(fs.existsSync(skill), `${entry.source} does not contain skills/compliance-auditor/SKILL.md`);
-  assert.equal(fs.realpathSync(skill), fs.realpathSync(SKILL_MD));
+  const root = fs.realpathSync(path.resolve(ROOT, entry.source));
+  assert.ok(root.startsWith(fs.realpathSync(ROOT) + path.sep), "plugin source must be inside the repo");
+  assert.notEqual(root, fs.realpathSync(ROOT), "plugin source must not be the repo root");
+  const banned = new Set(["tests", "test", "evals", "docs", "fixtures", "node_modules", ".git", ".github"]);
+  const seen = new Set();
+  let files = 0;
+  const walk = (dir) => {
+    const real = fs.realpathSync(dir);
+    if (seen.has(real)) return;
+    seen.add(real);
+    for (const d of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, d.name);
+      const rel = path.relative(root, p);
+      assert.ok(!banned.has(d.name.toLowerCase()), `plugin source contains ${rel}`);
+      assert.doesNotMatch(d.name, /fixture/i, `plugin source contains ${rel}`);
+      const target = fs.realpathSync(p);
+      assert.ok(target === root || target.startsWith(root + path.sep), `${rel} resolves outside the plugin source: ${target}`);
+      const st = fs.statSync(p);
+      if (st.isDirectory()) walk(p);
+      else files++;
+    }
+  };
+  walk(root);
+  assert.ok(fs.existsSync(path.join(root, "SKILL.md")));
+  assert.ok(files > 10, `only ${files} files in the plugin source`);
 });
 
 test("I4: CI covers macOS, gitleaks and a symlinked skill directory", () => {

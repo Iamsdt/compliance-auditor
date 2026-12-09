@@ -6,7 +6,7 @@
 ![Agent Skill](https://img.shields.io/badge/Agent%20Skill-agentskills.io-6f42c1)
 ![Status: in development](https://img.shields.io/badge/status-in%20development-orange)
 
-> 🚧 **Under active development. Current release: v0.2.0. Star/watch to follow.**
+> 🚧 **Under active development. Current release: v0.2.1. Star/watch to follow.**
 > GDPR, SOC 2 (code-level slice), India DPDP and CCPA/CPRA. Linux and macOS only. Expect false positives and false negatives; have an engineer confirm every finding.
 
 `compliance-auditor` is an open [Agent Skill](https://agentskills.io) for compliance checking in code. You install it into your AI coding agent (Claude Code, OpenAI Codex, Gemini CLI, Cursor and others). Then you ask for an audit. The agent detects your languages and frameworks, runs scanners (read-only; your project's own build tools, ESLint and cargo clippy, run only with your consent), reads the code for controls that scanners can't decide, maps the evidence to framework controls, and writes the reports into `compliance-reports/`.
@@ -34,7 +34,7 @@ npx skills add Iamsdt/compliance-auditor -a codex
 npx skills add Iamsdt/compliance-auditor -a cursor
 ```
 
-Options: `-a <agent>` to target one agent, `-g` to install globally, `@v0.2.0` to pin a version.
+Options: `-a <agent>` to target one agent, `-g` to install globally, `@v0.2.1` to pin a version.
 
 **Claude Code plugin:**
 
@@ -66,7 +66,7 @@ Optional scanners improve coverage: `gitleaks`, and `Semgrep` (experimental: not
 - Code-level checks only. Policies, contracts, vendor reviews and training show up as Unknown, with the evidence you still need to provide.
 - Python, TypeScript/JavaScript and Rust at first release.
 - Scanners can miss issues or report false positives, and the agent's reading can be wrong. Have an engineer confirm findings.
-- Linux and macOS only. Windows is not supported in v0.2.0 (the scripts exit with a message; WSL works).
+- Linux and macOS only. Windows is not supported in v0.2.x (the scripts exit with a message; WSL works).
 - Semgrep support is experimental: it has not yet produced a verified end-to-end run, so treat its results (or its absence) with care.
 - The control catalogs are a community draft and have not had a legal review.
 

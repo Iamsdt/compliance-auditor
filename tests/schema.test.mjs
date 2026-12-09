@@ -52,6 +52,25 @@ test("valid objects produce no errors", () => {
   }), []);
 });
 
+test("finding evidence role: optional, evidence or context only", () => {
+  const base = {
+    id: "F1", framework: "gdpr", controlId: "C1", title: "t", severity: "low", status: "fail", evidence: [],
+    evidenceIds: [], explanation: "e", recommendation: "r", confidence: "high", provenance: "scanner", missingOrgEvidence: [],
+  };
+  const withRole = (role) => ({ ...base, evidence: [role === undefined ? { ...loc } : { ...loc, role }] });
+  assert.deepEqual(validateFinding(withRole(undefined)), []);
+  assert.deepEqual(validateFinding(withRole("evidence")), []);
+  assert.deepEqual(validateFinding(withRole("context")), []);
+  const bad = validateFinding(withRole("violation"));
+  assert.ok(bad.some((m) => m.startsWith("$.evidence[0].role must be one of evidence | context")), bad.join("\n"));
+  assert.ok(validateFinding(withRole(null)).some((m) => /role must be one of/.test(m)));
+  // other location rules still apply alongside a role
+  assert.ok(validateFinding({ ...base, evidence: [{ ...loc, role: "context", path: "/abs" }] }).some((m) => /repo-relative/.test(m)));
+  assert.ok(validateFinding({ ...base, evidence: [{ ...loc, extra: 1 }] }).some((m) => /unknown key/.test(m)));
+  // a bare location (validateLocation) takes no role
+  assert.ok(validateLocation({ ...loc, role: "context" }).some((m) => /unknown key/.test(m)));
+});
+
 test("finding requires a string title", () => {
   const f = {
     id: "F1", framework: "gdpr", controlId: "C1", title: "MD5 password hash", severity: "low", status: "fail",

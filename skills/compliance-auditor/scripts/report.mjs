@@ -116,6 +116,7 @@ function reportEvidence(finding, evById, root, secretLocs = []) {
     out.push({
       path: at.path, start_line: at.startLine, end_line: endLine, snippet,
       tool: ev ? ev.tool : "agent", rule_id: ev ? ev.ruleId || "-" : "-",
+      role: loc.role === "context" ? "context" : "evidence",
     });
     if (missing) unreadable.add(out.at(-1));
   };
@@ -138,7 +139,7 @@ function controlStatus(control, list) {
   let status = worst(list.map((f) => f.status), STATUS_RANK) ?? "unknown";
   if (status === "pass") {
     const located = list.some((f) => f.status === "pass" &&
-      f.evidence.some((e) => e.path && e.start_line >= 1 && !unreadable.has(e)));
+      f.evidence.some((e) => e.role !== "context" && e.path && e.start_line >= 1 && !unreadable.has(e)));
     if (!located) status = "unknown"; // no pass without a readable cited file and line range
     else if (control.orgEvidenceRequired) status = "partial";
   }

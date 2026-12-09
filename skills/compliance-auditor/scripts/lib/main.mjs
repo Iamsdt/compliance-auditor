@@ -16,7 +16,7 @@ export function isMain(metaUrl, argv1 = process.argv[1]) {
   }
 }
 
-export const UNSUPPORTED_PLATFORM = "Windows is not supported in 0.2.0; use Linux or macOS (WSL works).";
+export const UNSUPPORTED_PLATFORM = "Windows is not supported in 0.2.x; use Linux or macOS (WSL works).";
 
 // Prints the platform message and returns exit code 2 on Windows, else null.
 export function platformCheck(platform = process.platform) {

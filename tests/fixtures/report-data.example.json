@@ -184,7 +184,8 @@
           "end_line": 47,
           "snippet": "import hashlib\n\ndef hash_password(password: str) -> str:\n    # legacy scheme, kept for backwards compatibility\n    return hashlib.md5(password.encode()).hexdigest()\n\ndef verify_password(plain: str, hashed: str) -> bool:",
           "tool": "bandit",
-          "rule_id": "B324"
+          "rule_id": "B324",
+          "role": "evidence"
         }
       ],
       "missing_org_evidence": []
@@ -206,7 +207,8 @@
           "end_line": 15,
           "snippet": "import boto3\n\ns3 = boto3.client(\n    \"s3\",\n    aws_access_key_id=\"AKIA****************\",\n    aws_secret_access_key=\"****************************************\",\n)",
           "tool": "gitleaks",
-          "rule_id": "aws-access-token"
+          "rule_id": "aws-access-token",
+          "role": "evidence"
         }
       ],
       "missing_org_evidence": [
@@ -230,7 +232,8 @@
           "end_line": 92,
           "snippet": "@router.get(\"/patients/search\")\nasync def search_patients(q: str, db: Session = Depends(get_db)):\n    sql = f\"SELECT id, full_name, dob FROM patients WHERE full_name ILIKE '%{q}%'\"\n    rows = db.execute(text(sql)).fetchall()\n    return [dict(r._mapping) for r in rows]",
           "tool": "ast-grep",
-          "rule_id": "py-sql-fstring"
+          "rule_id": "py-sql-fstring",
+          "role": "evidence"
         }
       ],
       "missing_org_evidence": []
@@ -252,7 +255,8 @@
           "end_line": 63,
           "snippet": "python-multipart==0.0.9  # CVE-2024-53981, fixed in 0.0.18",
           "tool": "pip-audit",
-          "rule_id": "CVE-2024-53981"
+          "rule_id": "CVE-2024-53981",
+          "role": "evidence"
         }
       ],
       "missing_org_evidence": []
@@ -274,7 +278,8 @@
           "end_line": 21,
           "snippet": "export function saveSession(tokens: Tokens) {\n  localStorage.setItem(\"access_token\", tokens.access);\n  localStorage.setItem(\"refresh_token\", tokens.refresh);\n  scheduleRefresh(tokens.expiresIn);\n}",
           "tool": "manual review",
-          "rule_id": "-"
+          "rule_id": "-",
+          "role": "evidence"
         }
       ],
       "missing_org_evidence": []
@@ -296,7 +301,8 @@
           "end_line": 56,
           "snippet": "logger.info(\"login attempt for %s\", payload.email)\nlogger.info(\"reset requested for %s\", user.email)\nBAD = \"</script><b>x</b> <img src=x onerror=alert(1)> {{ 7*7 }}\"\nlogger.debug(\"fixture: %s\", BAD)\nreturn {\"ok\": True}",
           "tool": "ast-grep",
-          "rule_id": "py-log-pii-email"
+          "rule_id": "py-log-pii-email",
+          "role": "evidence"
         }
       ],
       "missing_org_evidence": []
@@ -318,7 +324,8 @@
           "end_line": 27,
           "snippet": "@router.post(\"/users\", status_code=201)\n# ...\n@router.get(\"/users/{user_id}\")\n# ...\n@router.patch(\"/users/{user_id}\")\n# no @router.delete route is defined in this module",
           "tool": "manual review",
-          "rule_id": "-"
+          "rule_id": "-",
+          "role": "evidence"
         }
       ],
       "missing_org_evidence": [
@@ -342,7 +349,8 @@
           "end_line": 76,
           "snippet": "const { name, email, password, consent } = form;\nif (!consent) return setError(\"Please accept the privacy notice\");\nawait api.post(\"/auth/register\", { name, email, password });",
           "tool": "manual review",
-          "rule_id": "-"
+          "rule_id": "-",
+          "role": "evidence"
         },
         {
           "path": "backend/app/schemas/auth.py",
@@ -350,7 +358,8 @@
           "end_line": 14,
           "snippet": "class RegisterRequest(BaseModel):\n    name: str\n    email: EmailStr\n    password: str",
           "tool": "manual review",
-          "rule_id": "-"
+          "rule_id": "-",
+          "role": "evidence"
         }
       ],
       "missing_org_evidence": []
@@ -372,7 +381,8 @@
           "end_line": 23,
           "snippet": "@router.get(\"/users/me/export\")\ndef export_me(user: User = Depends(current_user)):\n    return {\n        \"profile\": serialize(user),\n        \"settings\": serialize(user.settings),\n    }",
           "tool": "manual review",
-          "rule_id": "-"
+          "rule_id": "-",
+          "role": "evidence"
         }
       ],
       "missing_org_evidence": []
@@ -394,7 +404,8 @@
           "end_line": 35,
           "snippet": "class AppointmentNote(Base):\n    __tablename__ = \"appointment_notes\"\n    id = Column(UUID, primary_key=True)\n    body = Column(Text, nullable=False)\n    created_at = Column(DateTime, default=utcnow)  # no expires_at / retention policy",
           "tool": "manual review",
-          "rule_id": "-"
+          "rule_id": "-",
+          "role": "evidence"
         }
       ],
       "missing_org_evidence": [
@@ -418,7 +429,8 @@
           "end_line": 12,
           "snippet": "initErrorTracker({\n  dsn: import.meta.env.VITE_ERROR_DSN,\n  sendDefaultPii: true,\n});\nsetUser({ id: user.id, email: user.email });",
           "tool": "ai review",
-          "rule_id": "-"
+          "rule_id": "-",
+          "role": "evidence"
         }
       ],
       "missing_org_evidence": [

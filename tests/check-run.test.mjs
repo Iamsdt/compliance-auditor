@@ -6,7 +6,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { renderReport } from "../skills/compliance-auditor/scripts/report.mjs";
-import { checkRun, parseExpected, writeSnapshot, extractReportData, DISCLAIMER, FRAMEWORK_REPORTS } from "../evals/check-run.mjs";
+import { checkRun, backsExpected, parseExpected, writeSnapshot, extractReportData, DISCLAIMER, FRAMEWORK_REPORTS } from "../evals/check-run.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, "..");
@@ -476,4 +476,22 @@ test("every scenario's automatic check pins the frameworks it asks for", () => {
       assert.match(cmd, new RegExp(`--frameworks ${want[f.slice(0, 2)]}\``), `${f}: ${cmd}`);
     }
   }
+});
+
+test("context rows never back a pass; an inferred absence is backed by its context", () => {
+  const fixture = makeFixture();
+  const ctx = (over = {}) => ev({ role: "context", ...over });
+  // GDPR-25 is pass and only has a context row: not backed.
+  const data = makeData();
+  data.findings[2].evidence = [ctx()];
+  has(checkRun(makeOut(fixture, data), fixture), /GDPR-25 is pass without evidence/);
+  // a real row next to the context row keeps the pass
+  data.findings[2].evidence = [ctx(), ev()];
+  assert.ok(!checkRun(makeOut(fixture, data), fixture).some((p) => /GDPR-25 is pass/.test(p)));
+  // expected-control backing: context counts only on a scanner-provenance inference
+  const inferred = { ...makeData().findings[0], provenance: "scanner", evidence: [ctx()] };
+  assert.equal(backsExpected(inferred, fixture, "app/a.py"), true);
+  assert.equal(backsExpected({ ...inferred, provenance: "ai_inference" }, fixture, "app/a.py"), false);
+  assert.equal(backsExpected({ ...inferred, provenance: "source_inspection" }, fixture, null), false);
+  assert.equal(backsExpected({ ...inferred, evidence: [ctx({ path: "app/missing.py" })] }, fixture, null), false);
 });

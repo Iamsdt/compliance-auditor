@@ -45,11 +45,15 @@ function dedupeLocations(locs) {
 
 function scannerFinding(framework, control, { rule, key, items, context = [], contextMore = 0 }) {
   const cited = [...items, ...context];
+  const asLocation = (ev, role) => ({ ...ev.location, ...(role ? { role } : {}) });
   return {
     id: `F-${control.id}-rule-${key}`,
     framework, controlId: control.id, title: ruleTitle(rule, control),
     severity: rule.severity, status: rule.status,
-    evidence: dedupeLocations(cited.filter((ev) => ev.location).map((ev) => ({ ...ev.location }))),
+    evidence: dedupeLocations([
+      ...items.filter((ev) => ev.location).map((ev) => asLocation(ev)),
+      ...context.filter((ev) => ev.location).map((ev) => asLocation(ev, "context")),
+    ]),
     evidenceIds: cited.map((ev) => ev.id),
     explanation: describeMatches(rule, items, context, contextMore),
     recommendation: control.remediation,
