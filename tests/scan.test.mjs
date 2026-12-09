@@ -280,6 +280,21 @@ test("both absence inferences can fire together", () => {
   assert.deepEqual(out.map((e) => e.ruleId).sort(), ["no-erasure-endpoint", "tracker-without-gpc"]);
 });
 
+test("ai without disclosure inferred only when no AI disclosure is seen", () => {
+  const sdk = ev("ai-sdk", 2, "ai_systems", "AI model SDK in use (record it in the AI system inventory)");
+  const [a, ...rest] = astgrep.deriveAbsence([sdk]);
+  assert.equal(rest.length, 0);
+  assert.equal(a.ruleId, "ai-without-disclosure");
+  assert.equal(a.category, "ai_systems");
+  assert.equal(a.confidence, "low");
+  assert.equal(a.location, null);
+  assert.match(a.message, /Heuristic/);
+  assert.match(a.message, /AI SDKs: app\/main\.py:2$/);
+  assert.deepEqual(validateEvidence(a), []);
+  assert.deepEqual(astgrep.deriveAbsence([sdk, ev("ai-disclosure", 7, "ai_systems")]), []);
+  assert.deepEqual(astgrep.deriveAbsence([ev("ai-disclosure", 7, "ai_systems")]), []);
+});
+
 // ---------- rules ----------
 
 test("generated rule copies up to date", () => {
@@ -296,7 +311,7 @@ test("ast-grep rule tests pass", { skip: NO_AST_GREP }, () => {
 
 test("rule metadata uses known categories", () => {
   const CHECKS = ["weak-hash", "pii-field", "pii-log", "sql-concat", "delete-route", "route-inventory",
-    "tls-verify-disabled", "gpc-signal", "tracker-sdk", "opt-out-link"];
+    "tls-verify-disabled", "gpc-signal", "tracker-sdk", "opt-out-link", "ai-sdk", "ai-disclosure"];
   const files = [];
   const walk = (d) => {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
@@ -967,4 +982,93 @@ test("gitleaks exit 1 without a report keeps the stderr tail in the detail", asy
     assert.match(run.detail, /gitleaks stderr: .*failed to load config/);
     assert.equal(run.version, "8.28.0");
   } finally { rm(dir); }
+});
+
+// ---------- tracker context, end to end ----------
+
+test("ccpa tracker-without-gpc finding lists the tracker SDK as context in the report", { skip: NO_AST_GREP, timeout: 600_000 }, async () => {
+  const out = tmp("out-");
+  try {
+    const root = fx("ts_express_app");
+    const run = (script, args) => {
+      const r = spawnSync(process.execPath, [path.join(repoRoot, "skills", "compliance-auditor", "scripts", script), ...args], { encoding: "utf8", timeout: 300_000 });
+      assert.equal(r.status, 0, `${script}: ${r.stderr}`);
+    };
+    run("scan.mjs", [root, "--out", out, "--offline"]);
+    run("assess.mjs", ["--framework", "ccpa", "--root", root, "--out", out]);
+    run("report.mjs", ["--framework", "ccpa", "--out", out]);
+
+    const work = path.join(out, ".work");
+    const evidence = JSON.parse(fs.readFileSync(path.join(work, "evidence.json"), "utf8"));
+    const tracker = evidence.find((e) => e.ruleId === "tracker-sdk" && e.location.path === "src/analytics.ts");
+    assert.ok(tracker, "tracker-sdk evidence in src/analytics.ts");
+    assert.ok(!evidence.some((e) => e.ruleId === "gpc-signal"));
+
+    const findings = JSON.parse(fs.readFileSync(path.join(work, "findings.ccpa.json"), "utf8"));
+    const finding = findings.find((f) => f.id.endsWith("-rule-tracker-without-gpc"));
+    assert.ok(finding, "tracker-without-gpc finding");
+    const ctx = finding.evidence.filter((e) => e.role === "context");
+    assert.deepEqual(ctx.map((e) => `${e.path}:${e.startLine}`), [`${tracker.location.path}:${tracker.location.startLine}`]);
+    assert.ok(finding.evidenceIds.includes(tracker.id), "context evidence links to the tracker-sdk item");
+
+    const html = fs.readFileSync(path.join(out, "ccpa-cpra-report.html"), "utf8");
+    const data = JSON.parse(html.match(/<script type="application\/json"[^>]*>([\s\S]*?)<\/script>/)[1]);
+    const f = data.findings.find((x) => x.id === finding.id);
+    assert.equal(f.context_heading, "Trackers found (not violations)");
+    assert.ok(html.includes("Trackers found (not violations)"));
+  } finally { rm(out); }
+});
+
+// ---------- python tracker, end to end ----------
+
+test("python tracker import infers tracker-without-gpc unless Sec-GPC is read", { skip: NO_AST_GREP }, async () => {
+  const scan = async (src) => {
+    const dir = tmp();
+    const work = tmp("work-");
+    try {
+      fs.writeFileSync(path.join(dir, "app.py"), src);
+      const { evidence } = await runScanners({
+        root: dir, profile: PROFILE(dir), work, allowBuild: false, offline: true, scanners: [astgrep],
+      });
+      return evidence;
+    } finally { rm(dir); rm(work); }
+  };
+  const tracked = await scan("import posthog\n\ndef track(user):\n    posthog.capture(user.id, 'seen')\n");
+  assert.ok(tracked.some((e) => e.ruleId === "tracker-sdk"), JSON.stringify(tracked));
+  assert.ok(tracked.some((e) => e.ruleId === "tracker-without-gpc"));
+  const honored = await scan("import posthog\n\ndef track(request, user):\n    if request.headers.get('Sec-GPC') == '1':\n        return\n    posthog.capture(user.id, 'seen')\n");
+  assert.ok(honored.some((e) => e.ruleId === "tracker-sdk"));
+  assert.ok(honored.some((e) => e.ruleId === "gpc-signal"));
+  assert.ok(!honored.some((e) => e.ruleId === "tracker-without-gpc"));
+});
+
+// ---------- AI SDK without disclosure, end to end ----------
+
+test("openai import infers ai-without-disclosure unless an AI disclosure string exists", { skip: NO_AST_GREP }, async () => {
+  const scan = async (files) => {
+    const dir = tmp();
+    const work = tmp("work-");
+    try {
+      for (const [name, src] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), src);
+      const { evidence } = await runScanners({
+        root: dir, profile: PROFILE(dir), work, allowBuild: false, offline: true, scanners: [astgrep],
+      });
+      return evidence;
+    } finally { rm(dir); rm(work); }
+  };
+  const app = "from openai import OpenAI\n\nclient = OpenAI()\n\ndef answer(q):\n    return client.responses.create(model='m', input=q).output_text\n";
+  const bare = await scan({ "app.py": app });
+  const sdk = bare.find((e) => e.ruleId === "ai-sdk");
+  assert.ok(sdk, JSON.stringify(bare));
+  assert.equal(sdk.category, "ai_systems");
+  assert.equal(sdk.severity, "info");
+  assert.equal(sdk.location.path, "app.py");
+  const inferred = bare.find((e) => e.ruleId === "ai-without-disclosure");
+  assert.ok(inferred, "ai-without-disclosure inference");
+  assert.match(inferred.message, /AI SDKs: app\.py:1$/);
+
+  const disclosed = await scan({ "app.py": app, "ui.py": "BANNER = 'You are chatting with an AI assistant.'\n" });
+  assert.ok(disclosed.some((e) => e.ruleId === "ai-sdk"));
+  assert.ok(disclosed.some((e) => e.ruleId === "ai-disclosure" && e.location.path === "ui.py"));
+  assert.ok(!disclosed.some((e) => e.ruleId === "ai-without-disclosure"));
 });

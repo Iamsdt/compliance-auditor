@@ -49,6 +49,7 @@ test("all catalogs valid", () => {
   const checks = ruleChecks();
   checks.add("no-erasure-endpoint"); // derived by the ast-grep adapter, no YAML
   checks.add("tracker-without-gpc"); // derived by the ast-grep adapter, no YAML
+  checks.add("ai-without-disclosure"); // derived by the ast-grep adapter, no YAML
   assert.ok(listFrameworks().includes("gdpr"));
   for (const fw of listFrameworks()) {
     const c = loadCatalog(fw);
@@ -165,7 +166,7 @@ test("scopeNote is an optional non-empty string of bounded length", () => {
 });
 
 test("catalogs whose scope a code audit cannot settle carry a scope note", () => {
-  for (const fw of ["ccpa", "soc2", "dpdp"]) {
+  for (const fw of ["ccpa", "soc2", "dpdp", "iso27701", "euaiact"]) {
     if (!listFrameworks().includes(fw)) continue;
     const c = loadCatalog(fw);
     assert.equal(typeof c.scopeNote, "string", fw);

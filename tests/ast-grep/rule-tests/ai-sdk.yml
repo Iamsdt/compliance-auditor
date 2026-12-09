@@ -1,0 +1,88 @@
+id: ai-sdk-ts
+valid:
+  - "import { ai } from './ai';"
+  - "import helper from '@/ai';"
+  - "import x from 'ai-utils';"
+  - "import x from 'openai-helpers';"
+  - "const mode = 'ai';"
+  - "const label = 'openai';"
+  - "// uses AI from openai here\nconst a = 1;"
+  - "jest.mock('openai');"
+  - "export const provider = 'ollama';"
+invalid:
+  - "import OpenAI from 'openai';"
+  - "import Anthropic from '@anthropic-ai/sdk';"
+  - "import { GoogleGenAI } from '@google/genai';"
+  - "import { generateText } from 'ai';"
+  - "import { openai } from '@ai-sdk/openai';"
+  - "import { ChatOpenAI } from '@langchain/openai';"
+  - "import { BedrockRuntimeClient } from '@aws-sdk/client-bedrock-runtime';"
+  - "export * from 'ai/rsc';"
+  - "const { HfInference } = require('@huggingface/inference');"
+  - "const ollama = await import('ollama');"
+  - "const r = await fetch('https://api.openai.com/v1/chat/completions', opts);"
+---
+id: ai-sdk-tsx
+valid:
+  - "import { Chat } from './ai/chat';"
+  - "const a = <div className='ai'>x</div>;"
+invalid:
+  - "import { useChat } from 'ai/react';"
+  - "import { useChat } from '@ai-sdk/react';"
+---
+id: ai-sdk-js
+valid:
+  - "const ai = require('./ai');"
+  - "const x = require('openai-like');"
+invalid:
+  - "const OpenAI = require('openai');"
+  - "import Replicate from 'replicate';"
+  - "const url = `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`;"
+---
+id: ai-sdk-py
+valid:
+  - "import os, json"
+  - "from .openai import client"
+  - "from . import ai"
+  - "import openai_utils"
+  - "from app.anthropic_helpers import ask"
+  - "import ai"
+  - "# import openai\nx = 1"
+  - "s3 = boto3.client('s3')"
+  - "MODE = 'bedrock-runtime'"
+invalid:
+  - "import openai"
+  - "from openai import OpenAI"
+  - "import anthropic"
+  - "from anthropic import Anthropic"
+  - "from google import genai"
+  - "import google.generativeai as genai"
+  - "from google.cloud import aiplatform"
+  - "import vertexai"
+  - "from mistralai import Mistral"
+  - "import cohere"
+  - "from transformers import pipeline"
+  - "from huggingface_hub import InferenceClient"
+  - "from langchain_openai import ChatOpenAI"
+  - "from langchain.chains import LLMChain"
+  - "from llama_index.core import VectorStoreIndex"
+  - "import ollama"
+  - "import replicate"
+  - "from llama_cpp import Llama"
+  - "import os, openai"
+  - "client = boto3.client('bedrock-runtime')"
+  - "URL = 'https://api.anthropic.com/v1/messages'"
+---
+id: ai-sdk-rs
+valid:
+  - "use std::collections::HashMap;"
+  - "use crate::openai::Client;"
+  - "let s = \"async_openai\";"
+  - "mod ollama;"
+invalid:
+  - "use async_openai::{Client, types::CreateChatCompletionRequestArgs};"
+  - "use ollama_rs::Ollama;"
+  - "pub use llama_cpp_2::model::LlamaModel;"
+  - "fn f() { let c = async_openai::Client::new(); }"
+  - "extern crate async_openai;"
+  - "const URL: &str = \"https://api.openai.com/v1/responses\";"

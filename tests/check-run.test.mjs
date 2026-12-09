@@ -495,3 +495,17 @@ test("context rows never back a pass; an inferred absence is backed by its conte
   assert.equal(backsExpected({ ...inferred, provenance: "source_inspection" }, fixture, null), false);
   assert.equal(backsExpected({ ...inferred, evidence: [ctx({ path: "app/missing.py" })] }, fixture, null), false);
 });
+
+test("ISO27701- control ids map to the iso27701 report", () => {
+  assert.equal(FRAMEWORK_REPORTS.iso27701, "iso27701-report.html");
+  const fixture = makeFixture();
+  const out = makeOut(fixture);
+  has(checkRun(out, fixture, null, { frameworks: ["iso27701"] }), /no iso27701-report\.html for requested framework iso27701/);
+});
+
+test("EUAIA- control ids map to the euaiact report (prefix is not the id)", () => {
+  assert.equal(FRAMEWORK_REPORTS.euaiact, "eu-ai-act-report.html");
+  const fixture = makeFixture();
+  const out = makeOut(fixture);
+  has(checkRun(out, fixture, null, { frameworks: ["euaiact"] }), /no eu-ai-act-report\.html for requested framework euaiact/);
+});

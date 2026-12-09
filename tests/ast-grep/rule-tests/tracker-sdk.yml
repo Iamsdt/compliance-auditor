@@ -22,3 +22,23 @@ valid:
   - "const pg = require('pg');"
 invalid:
   - "const mixpanel = require('mixpanel-browser');"
+---
+id: tracker-sdk-py
+valid:
+  - "import analytics"
+  - "from analytics import track"
+  - "import os, json"
+  - "from app.mixpanel_helpers import send"
+  - "import posthog_utils"
+  - "from segment_utils import analytics"
+invalid:
+  - "import posthog"
+  - "import mixpanel as mp"
+  - "from mixpanel import Mixpanel"
+  - "from posthog import Posthog"
+  - "import os, amplitude"
+  - "from amplitude import Amplitude, BaseEvent"
+  - "import segment.analytics as analytics"
+  - "from segment import analytics"
+  - "from rudderstack.analytics import Client"
+  - "from facebook_business.adobjects.serverside.event import Event"

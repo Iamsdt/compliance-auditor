@@ -1,10 +1,10 @@
 ---
 name: compliance-auditor
-description: Audits a codebase against GDPR, SOC 2, India DPDP or California CCPA/CPRA and writes a standalone HTML report per framework. Detects languages, runs security and privacy scanners, maps code evidence to framework controls and flags gaps that need organizational evidence. It covers only what the code shows; it is not a legal opinion, and for SOC 2 it checks a code-level slice of the Trust Services Criteria, not a SOC 2 report. Use when the user asks for a compliance audit, privacy review, GDPR/SOC 2/DPDP/CCPA readiness check, or a data-protection assessment of a repository.
+description: Audits a codebase against GDPR, SOC 2, India DPDP, California CCPA/CPRA, ISO/IEC 27701 or EU AI Act and writes a standalone HTML report per framework. Detects languages, runs security and privacy scanners, maps code evidence to framework controls and flags gaps that need organizational evidence. It covers only what the code shows; it is not a legal opinion, and for SOC 2 it checks a code-level slice of the Trust Services Criteria, not a SOC 2 report; ISO/IEC 27701 and EU AI Act coverage is partial (code-visible controls only; AI Act applicability depends on risk class and role). Use when the user asks for a compliance audit, privacy review, GDPR/SOC 2/DPDP/CCPA/ISO 27701/EU AI Act readiness check, or a data-protection assessment of a repository.
 license: Apache-2.0
 compatibility: Requires Node.js 22+. Optional - gitleaks, semgrep (experimental).
 metadata:
-  version: "0.2.2"
+  version: "0.3.0"
 ---
 
 # Compliance Auditor
@@ -118,12 +118,12 @@ Build tools apply only if they can run:
 **STOP: ask and wait.**
 
 Skip the framework question if the request already names one: any framework name or alias counts
-as named ("for GDPR", "GDPR audit", "check SOC 2", "DPDP", "CCPA", "CPRA").
+as named ("for GDPR", "GDPR audit", "check SOC 2", "DPDP", "CCPA", "CPRA", "ISO 27701", "27701", "EU AI Act", "AI Act", "AIA").
 
 Send one message holding every question that applies, then end your turn. Do not run `scan.mjs` or any later step until the user replies.
 
 - No framework named (no name or alias anywhere in the request): ask
-  > Which frameworks should I audit against: GDPR, SOC 2, India DPDP or CCPA/CPRA? You can pick
+  > Which frameworks should I audit against: GDPR, SOC 2, India DPDP, CCPA/CPRA, ISO/IEC 27701 or EU AI Act? You can pick
   > more than one.
 - A build tool applies: ask only about the tool or tools that apply, with this exact wording,
   and never quote text for a tool that does not apply:
@@ -150,7 +150,7 @@ Rules for the questions:
 - Ask the build-tool question once. Never ask it a second time in the same audit.
 - Read the reply: pass `--allow-build` in step 4 only if the reply is an explicit yes to the
   build tools. A reply that is unclear about them, or does not mention them, means no.
-- For frameworks, run every one the user picks from the four, each through steps 5-7.
+- For frameworks, run every one the user picks from the six, each through steps 5-7.
 
 ### 4. Scan
 
@@ -266,7 +266,7 @@ node <skill-dir>/scripts/assess.mjs --framework F --out OUT --judgments OUT/.wor
 node <skill-dir>/scripts/report.mjs --framework F --out OUT
 ```
 
-It prints the report path (`OUT/gdpr-report.html`; CCPA writes `ccpa-cpra-report.html`).
+It prints the report path (`OUT/gdpr-report.html`; CCPA writes `ccpa-cpra-report.html`; ISO/IEC 27701 writes `iso27701-report.html`; EU AI Act writes `eu-ai-act-report.html`).
 Summarize the findings:
 
 ```bash

@@ -4,7 +4,7 @@
 // Evidence categories each scanner can produce. semgrep is left out on purpose: it only
 // refines ast-grep's pii-log check, so a missing semgrep leaves no category unchecked.
 export const SCANNER_CATEGORIES = Object.freeze({
-  "ast-grep": Object.freeze(["consent", "crypto", "database_access", "data_subject_rights", "logging_errors", "personal_data_inventory"]),
+  "ast-grep": Object.freeze(["ai_systems", "consent", "crypto", "database_access", "data_subject_rights", "logging_errors", "personal_data_inventory"]),
   gitleaks: Object.freeze(["credentials"]),
   "npm-audit": Object.freeze(["dependencies"]),
   eslint: Object.freeze(["input_validation"]),
@@ -19,6 +19,7 @@ const CHECK_TITLES = Object.freeze({
   "pii-log": "Personal data written to logs",
   "no-erasure-endpoint": "No account deletion endpoint found",
   "tracker-without-gpc": "Trackers present but no Global Privacy Control handling found",
+  "ai-without-disclosure": "AI used but no AI disclosure to users found",
   "credentials": "Possible hard-coded secrets in the repository",
   "dependencies": "Dependencies with known vulnerabilities",
 });
@@ -26,11 +27,12 @@ const CHECK_TITLES = Object.freeze({
 // Supporting evidence for absence checks. An absence inference has no location of its own, so
 // its finding would cite no file:line. Each derived check below is paired with the scanner items
 // it was inferred from (the routes searched for an erasure endpoint, the trackers that make GPC
-// handling relevant); those are attached to the finding as context, never as violations, and the
-// finding's confidence still comes from the inference alone. `listLabel` is the prefix under which
+// handling relevant, the AI SDK calls that make an AI disclosure relevant); those are attached to
+// the finding as context, never as violations, and the finding's confidence still comes from the
+// inference alone. `listLabel` is the prefix under which
 // the inference message lists the same items; it is cut from the explanation when context is
 // attached, so the items are not listed twice.
-// A fixed mapping rather than a catalog `contextChecks` key: both derived checks are produced by
+// A fixed mapping rather than a catalog `contextChecks` key: all derived checks are produced by
 // the ast-grep adapter (deriveAbsence), not by catalogs, so the pairing belongs with the code.
 const CONTEXT_CHECKS = Object.freeze({
   "no-erasure-endpoint": Object.freeze({
@@ -44,6 +46,12 @@ const CONTEXT_CHECKS = Object.freeze({
     heading: "Trackers found (listed as context, not violations):",
     reportHeading: "Trackers found (not violations)",
     listLabel: "Trackers:",
+  }),
+  "ai-without-disclosure": Object.freeze({
+    source: "ai-sdk",
+    heading: "AI SDK calls found (listed as context, not violations):",
+    reportHeading: "AI SDK calls found (not violations)",
+    listLabel: "AI SDKs:",
   }),
 });
 

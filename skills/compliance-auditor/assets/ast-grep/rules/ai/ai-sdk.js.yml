@@ -1,0 +1,29 @@
+# GENERATED from ai-sdk.ts.yml by tools/gen-rules.mjs. Do not edit; edit the .ts rule and rerun.
+id: ai-sdk-js
+language: javascript
+severity: info
+message: AI model SDK in use (record it in the AI system inventory)
+# Limits: matches the module name of an import, export-from, require() or import() of a known AI
+# model SDK package, and hard-coded hosts of model inference APIs. A local module is never matched
+# (`./ai`, `@/ai`, `ai-utils` are not the Vercel `ai` package). Not covered: `import x =
+# require(..)`, packages loaded through a variable name, SDKs wrapped by an in-house package, and
+# inference reached through a gateway or base URL set in configuration.
+rule:
+  any:
+    - kind: string
+      regex: '^.(openai|@anthropic-ai/[\w.-]+|@google/generative-ai|@google/genai|@google-cloud/vertexai|@google-cloud/aiplatform|@mistralai/mistralai|cohere-ai|@huggingface/inference|@huggingface/hub|@huggingface/transformers|@xenova/transformers|langchain|@langchain/[\w.-]+|llamaindex|@llamaindex/[\w.-]+|ollama|replicate|@aws-sdk/client-bedrock-runtime|@aws-sdk/client-bedrock-agent-runtime|@azure/openai|@azure-rest/ai-inference|ai|@ai-sdk/[\w.-]+|node-llama-cpp|groq-sdk|together-ai)(/[^"''`]*)?.$'
+      any:
+        - inside: {kind: import_statement}
+        - inside: {kind: export_statement}
+        - inside:
+            kind: arguments
+            inside:
+              kind: call_expression
+              has: {field: function, regex: '^(require|import)$'}
+    - any: [{kind: string}, {kind: template_string}]
+      regex: '(?i)(api\.openai\.com|\.openai\.azure\.com|api\.anthropic\.com|generativelanguage\.googleapis\.com|aiplatform\.googleapis\.com|api\.mistral\.ai|api\.cohere\.(ai|com)|api-inference\.huggingface\.co|router\.huggingface\.co|api\.replicate\.com|bedrock-runtime\.[a-z0-9-]+\.amazonaws\.com|api\.groq\.com|api\.together\.xyz)'
+metadata:
+  check: ai-sdk
+  category: ai_systems
+  compliance_tags: [euaiact-art50]
+  confidence: medium

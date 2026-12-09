@@ -1,0 +1,21 @@
+id: tls-verify-disabled-rs
+valid:
+  - "let c = reqwest::Client::builder().danger_accept_invalid_certs(false).build()?;"
+  - "let c = Client::builder().danger_accept_invalid_certs(flag).build()?;"
+  - "let c = Client::builder().danger_accept_invalid_hostnames(cfg.insecure).build()?;"
+  - "let c = TlsConnector::builder().danger_accept_invalid_hostnames(false).build()?;"
+  - "builder.set_verify(SslVerifyMode::PEER);"
+  - "builder.set_verify(mode);"
+  - "let c = ClientConfig::builder().with_root_certificates(roots).with_no_client_auth();"
+  - "let danger_accept_invalid_certs = true;"
+invalid:
+  - "let c = reqwest::Client::builder().danger_accept_invalid_certs(true).build()?;"
+  - "let c = Client::builder()\n    .timeout(d)\n    .danger_accept_invalid_hostnames(true)\n    .build()?;"
+  - "let b = reqwest::ClientBuilder::new().danger_accept_invalid_certs(true);"
+  - "let c = native_tls::TlsConnector::builder().danger_accept_invalid_certs(true).build()?;"
+  - "let c = TlsConnector::builder().danger_accept_invalid_hostnames(true).build()?;"
+  - "let cfg = ClientConfig::builder().dangerous().with_custom_certificate_verifier(Arc::new(NoVerify)).with_no_client_auth();"
+  - "cfg.dangerous().set_certificate_verifier(Arc::new(NoVerify));"
+  - "builder.set_verify(SslVerifyMode::NONE);"
+  - "builder.set_verify(openssl::ssl::SslVerifyMode::NONE);"
+  - "ctx.set_verify(ssl::SslVerifyMode::NONE);"

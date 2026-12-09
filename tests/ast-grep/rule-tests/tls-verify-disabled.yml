@@ -33,6 +33,14 @@ valid:
   - "def f(s: Session):\n    s.get(u, verify=False)"
   - "import foo as rq\nrq.get(u, verify=False)"
   - "import requests as rq\ndef f(form: Form):\n    form.verify = False"
+  - "def f(s: \"MySession\"):\n    s.get(u, verify=False)"
+  - "def f(s: \"requests.Session\"):\n    s.get(u, verify=True)"
+  - "def f(s: \"foo.Session\"):\n    s.get(u, verify=False)"
+  - "def f(s: \"Session\"):\n    s.get(u, verify=False)"
+  - "from foo import Session\ndef f(s: \"Session\"):\n    s.get(u, verify=False)"
+  - "import requests as rq\ndef f(s: \"rq.Foo\"):\n    s.get(u, verify=False)"
+  - "def f(s: \"rq.Session\"):\n    s.get(u, verify=False)"
+  - "def f(s: Optional[\"MySession\"] = None):\n    s.get(u, verify=False)"
 invalid:
   - "requests.get(url, verify=False)"
   - "requests.Session().post(url, json=body, verify=False)"
@@ -85,6 +93,15 @@ invalid:
   - "import requests as rq\ndef f(s: rq.Session):\n    s.get(u, verify=False)"
   - "def f(s: requests.Session):\n    s.verify = False"
   - "from httpx import Client\ndef f(c: Client):\n    c.verify = False"
+  - "def f(s: \"requests.Session\"):\n    s.get(u, verify=False)"
+  - "from requests import Session\ndef f(s: \"Session\" = None):\n    s.post(u, verify=False)"
+  - "def f(c: \"httpx.Client\"):\n    c.get(u, verify=False)"
+  - "def f(c: \"httpx.AsyncClient\"):\n    c.get(u, verify=False)"
+  - "import requests as rq\ndef f(c: \"rq.Session\"):\n    c.get(u, verify=False)"
+  - "def f(s: Optional[\"requests.Session\"] = None):\n    s.get(u, verify=False)"
+  - "def f(s: \"requests.Session | None\" = None):\n    s.get(u, verify=False)"
+  - "def f(s: 'requests.Session'):\n    s.verify = False"
+  - "from httpx import Client\ndef f(c: \"Client\"):\n    c.get(u, verify=False)"
 ---
 id: tls-verify-disabled-ts
 valid:

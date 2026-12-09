@@ -1,0 +1,20 @@
+id: tracker-sdk-py
+language: python
+severity: info
+message: Advertising, analytics or session-replay SDK or tag (check whether personal data is sold or shared through it)
+# Limits: matches import statements of server-side analytics/ad SDKs only, by package-qualified
+# module path. A bare `import analytics` (the old segment-analytics-python name) is NOT matched,
+# because a local module called analytics is far more common. Google Analytics Measurement
+# Protocol has no single canonical Python module, so it is not covered. Tracker hosts named in
+# strings or calls such as mixpanel.Mixpanel(...) without an import in the file are not seen.
+rule:
+  any:
+    - kind: import_statement
+      regex: '^import\s+((\w+(\.\w+)*(\s+as\s+\w+)?\s*,\s*)*)(segment\.analytics|mixpanel|posthog|amplitude|rudderstack\.analytics|facebook_business)(\.\w+)*(\s+as\s+\w+)?\s*(,|$)'
+    - kind: import_from_statement
+      regex: '^from\s+((mixpanel|posthog|amplitude|rudderstack\.analytics|facebook_business|segment\.analytics)(\.\w+)*\s+import\b|(segment|rudderstack)\s+import\s+(\(\s*)?([\w\s,]*,\s*)?analytics\b)'
+metadata:
+  check: tracker-sdk
+  category: personal_data_inventory
+  compliance_tags: [ccpa-1798.120, ccpa-1798.135]
+  confidence: medium

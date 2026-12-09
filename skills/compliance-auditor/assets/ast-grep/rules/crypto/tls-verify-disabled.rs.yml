@@ -1,0 +1,26 @@
+id: tls-verify-disabled-rs
+language: rust
+severity: warning
+message: TLS certificate verification switched off
+# Limits: matches the calls themselves, not how the client is built elsewhere.
+# Covered: `.danger_accept_invalid_certs(true)` and `.danger_accept_invalid_hostnames(true)`
+# (reqwest ClientBuilder, native_tls TlsConnector::builder(), any builder with those methods);
+# rustls `.dangerous().set_certificate_verifier(..)` / `.dangerous().with_custom_certificate_verifier(..)`
+# (a custom verifier replaces verification, so it is flagged whatever it does); openssl
+# `.set_verify(SslVerifyMode::NONE)` with any path prefix.
+# Not covered: a `false` or variable argument (`.danger_accept_invalid_certs(flag)`), a verify mode
+# stored in a variable first, `SSL_VERIFY_NONE` through raw openssl-sys, and `set_verify_callback`.
+rule:
+  any:
+    - pattern: $B.danger_accept_invalid_certs(true)
+    - pattern: $B.danger_accept_invalid_hostnames(true)
+    - pattern: $B.dangerous().set_certificate_verifier($$$)
+    - pattern: $B.dangerous().with_custom_certificate_verifier($$$)
+    - pattern: $B.set_verify($M)
+constraints:
+  M: {regex: '^([A-Za-z_]\w*::)*SslVerifyMode::NONE$'}
+metadata:
+  check: tls-verify-disabled
+  category: crypto
+  compliance_tags: [soc2-cc6.7, gdpr-art32]
+  confidence: high

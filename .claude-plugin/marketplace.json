@@ -8,13 +8,13 @@
     {
       "name": "compliance-auditor",
       "source": "./skills/compliance-auditor",
-      "version": "0.2.2",
-      "description": "Audits a codebase for GDPR, SOC 2 (code-level slice), India DPDP and CCPA/CPRA and writes a standalone HTML report per framework, with file:line evidence for every pass.",
+      "version": "0.3.0",
+      "description": "Audits a codebase for GDPR, SOC 2 (code-level slice), India DPDP, CCPA/CPRA, ISO/IEC 27701 and EU AI Act (both partial, code-visible controls) and writes a standalone HTML report per framework, with file:line evidence for every pass.",
       "author": { "name": "Iamsdt", "url": "https://github.com/Iamsdt" },
       "homepage": "https://github.com/Iamsdt/compliance-auditor",
       "repository": "https://github.com/Iamsdt/compliance-auditor",
       "license": "Apache-2.0",
-      "keywords": ["compliance", "gdpr", "soc2", "dpdp", "ccpa", "cpra", "privacy", "security", "audit", "agent-skill"]
+      "keywords": ["compliance", "gdpr", "soc2", "dpdp", "ccpa", "cpra", "iso27701", "eu-ai-act", "privacy", "security", "audit", "agent-skill"]
     }
   ]
 }

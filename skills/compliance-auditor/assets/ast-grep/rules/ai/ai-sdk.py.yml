@@ -1,0 +1,28 @@
+id: ai-sdk-py
+language: python
+severity: info
+message: AI model SDK in use (record it in the AI system inventory)
+# Limits: matches import statements of known AI model SDK packages by top-level module name, the
+# AWS Bedrock runtime client name passed to a call (boto3.client("bedrock-runtime")), and
+# hard-coded hosts of model inference APIs. Relative imports (`from .openai import x`) and
+# look-alike names (`openai_utils`) are not matched, but a local top-level package that shadows
+# an SDK name (a project folder called `transformers`) is. Not covered: SDKs imported through
+# importlib or a wrapper package, and inference reached through a gateway or base URL set in
+# configuration.
+rule:
+  any:
+    - kind: import_statement
+      regex: '^import\s+((\w+(\.\w+)*(\s+as\s+\w+)?\s*,\s*)*)(openai|anthropic|google\.generativeai|google\.genai|vertexai|google\.cloud\.aiplatform|mistralai|cohere|transformers|huggingface_hub|langchain|langchain_\w+|llama_index|llama_cpp|ollama|replicate|litellm|groq|together|azure\.ai\.inference|azure\.ai\.openai)(\.\w+)*(\s+as\s+\w+)?\s*(,|$)'
+    - kind: import_from_statement
+      regex: '^from\s+((openai|anthropic|google\.generativeai|google\.genai|vertexai|google\.cloud\.aiplatform|mistralai|cohere|transformers|huggingface_hub|langchain|langchain_\w+|llama_index|llama_cpp|ollama|replicate|litellm|groq|together|azure\.ai\.inference|azure\.ai\.openai)(\.\w+)*\s+import\b|google\s+import\s+(\(\s*)?([\w\s,]*,\s*)?(genai|generativeai)\b|google\.cloud\s+import\s+(\(\s*)?([\w\s,]*,\s*)?aiplatform\b|azure\.ai\s+import\s+(\(\s*)?([\w\s,]*,\s*)?(inference|openai)\b)'
+    - kind: string
+      regex: '^[a-zA-Z]*.(bedrock-runtime|bedrock-agent-runtime).$'
+      inside: {kind: argument_list}
+    - kind: string
+      regex: '(?i)(api\.openai\.com|\.openai\.azure\.com|api\.anthropic\.com|generativelanguage\.googleapis\.com|aiplatform\.googleapis\.com|api\.mistral\.ai|api\.cohere\.(ai|com)|api-inference\.huggingface\.co|router\.huggingface\.co|api\.replicate\.com|bedrock-runtime\.[a-z0-9-]+\.amazonaws\.com|api\.groq\.com|api\.together\.xyz)'
+      not: {inside: {kind: expression_statement}}
+metadata:
+  check: ai-sdk
+  category: ai_systems
+  compliance_tags: [euaiact-art50]
+  confidence: medium

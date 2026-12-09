@@ -43,22 +43,22 @@ test("skill frontmatter valid", () => {
   assert.ok(keys.description.length <= 1024, `description is ${keys.description.length} chars`);
   assert.match(keys.description, /Use when/);
   assert.equal(keys.license, "Apache-2.0");
-  assert.match(frontmatter, /^metadata:\n {2}version: "0\.2\.2"$/m);
+  assert.match(frontmatter, /^metadata:\n {2}version: "0\.3\.0"$/m);
 });
 
 test("I1: the v0.2.0 docs claim the four shipped frameworks and no unshipped scanners", () => {
   const { frontmatter, body } = readSkill();
   const { description } = topLevelKeys(frontmatter);
   // All four catalogs ship: the description names them and does not overclaim.
-  assert.match(description, /^Audits a codebase against GDPR, SOC 2, India DPDP or California CCPA\/CPRA\b/);
+  assert.match(description, /^Audits a codebase against GDPR, SOC 2, India DPDP, California CCPA\/CPRA, ISO\/IEC 27701 or EU AI Act\b/);
   assert.doesNotMatch(description, /planned|not yet available/);
   assert.match(description, /not a legal opinion/);
   assert.match(description, /not a SOC 2 report/);
   assert.doesNotMatch(description, /\b(certif|guarantee|ensures? compliance|makes? .* compliant)/i);
   // The framework question offers all four and does not say only GDPR is available.
-  assert.match(body, /Which frameworks should I audit against: GDPR, SOC 2, India DPDP or CCPA\/CPRA\?/);
+  assert.match(body, /Which frameworks should I audit against: GDPR, SOC 2, India DPDP, CCPA\/CPRA, ISO\/IEC 27701 or EU AI Act\?/);
   assert.doesNotMatch(body, /only GDPR is\s+available|only `gdpr` ships/i);
-  for (const fw of ["gdpr", "soc2", "dpdp", "ccpa"]) {
+  for (const fw of ["gdpr", "soc2", "dpdp", "ccpa", "iso27701", "euaiact"]) {
     assert.ok(fs.existsSync(path.join(SKILL_DIR, "assets", "catalogs", `${fw}.json`)), `${fw} catalog ships`);
   }
   const readme = fs.readFileSync(path.join(ROOT, "README.md"), "utf8");
@@ -69,13 +69,13 @@ test("I1: the v0.2.0 docs claim the four shipped frameworks and no unshipped sca
   assert.ok(prereq, "README has a Prerequisites line");
   assert.doesNotMatch(prereq, /osv-scanner|cargo-audit|Bandit|pip-audit/);
   // Every row of the frameworks table is marked available.
-  for (const name of ["GDPR", "SOC 2", "India DPDP", "CCPA/CPRA"]) {
+  for (const name of ["GDPR", "SOC 2", "India DPDP", "CCPA/CPRA", "ISO/IEC 27701", "EU AI Act"]) {
     const row = readme.split("\n").find((l) => l.startsWith(`| ${name} |`));
     assert.ok(row && /available/i.test(row) && !/planned/i.test(row), `${name} row is marked available`);
   }
   assert.doesNotMatch(readme, /\balpha\b/i);
   const frameworksMd = fs.readFileSync(path.join(SKILL_DIR, "references", "frameworks.md"), "utf8");
-  for (const fw of ["gdpr", "soc2", "dpdp", "ccpa"]) {
+  for (const fw of ["gdpr", "soc2", "dpdp", "ccpa", "iso27701", "euaiact"]) {
     const row = frameworksMd.split("\n").find((l) => l.startsWith(`| \`${fw}\` |`));
     assert.ok(row && /\*\*Available\*\*/.test(row), `frameworks.md row ${fw} is available`);
   }
@@ -166,13 +166,13 @@ test("marketplace names match", () => {
   assert.equal(market.plugins.length, 1);
   const entry = market.plugins[0];
   assert.equal(entry.name, "compliance-auditor");
-  assert.equal(entry.version, "0.2.2");
-  // M5: one version string for the skill, the plugin and the release tag (v0.2.2).
+  assert.equal(entry.version, "0.3.0");
+  // M5: one version string for the skill, the plugin and the release tag (v0.3.0).
   const skillMd = fs.readFileSync(SKILL_MD, "utf8");
-  assert.match(skillMd, /^  version: "0.2.2"$/m, "SKILL.md metadata.version matches the marketplace entry");
+  assert.match(skillMd, /^  version: "0.3.0"$/m, "SKILL.md metadata.version matches the marketplace entry");
   assert.match(skillMd, /^name: compliance-auditor$/m, "a root SKILL.md needs an explicit name");
   const readme = fs.readFileSync(path.join(ROOT, "README.md"), "utf8");
-  assert.match(readme, /`@v0\.2\.2` to pin a version/, "README pin example matches the release");
+  assert.match(readme, /`@v0\.3\.0` to pin a version/, "README pin example matches the release");
   assert.doesNotMatch(JSON.stringify(market) + skillMd, /alpha/i);
   assert.equal(entry.author?.name, "Iamsdt");
   assert.equal(entry.license, "Apache-2.0");
@@ -234,15 +234,16 @@ test("docs follow the catalogs after the legal review", () => {
   const fw = fs.readFileSync(path.join(SKILL_DIR, "references", "frameworks.md"), "utf8");
   const readme = fs.readFileSync(path.join(ROOT, "README.md"), "utf8");
   const skill = fs.readFileSync(SKILL_MD, "utf8");
-  for (const id of ["gdpr", "soc2", "dpdp", "ccpa"]) {
+  for (const id of ["gdpr", "soc2", "dpdp", "ccpa", "iso27701", "euaiact"]) {
     const { version, controls } = JSON.parse(fs.readFileSync(path.join(SKILL_DIR, "assets", "catalogs", `${id}.json`), "utf8"));
     assert.ok(fw.includes(`(catalog \`${version}\`, v0)`), `frameworks.md names ${version}`);
     // Every catalog control has a row in frameworks.md, and every row names a real control.
-    const rows = [...fw.matchAll(new RegExp(`^\\| (${id === "soc2" ? "SOC2" : id.toUpperCase()}-[^ |]+) \\|`, "gm"))].map((m) => m[1]);
+    const prefix = { soc2: "SOC2", euaiact: "EUAIA" }[id] ?? id.toUpperCase();
+    const rows = [...fw.matchAll(new RegExp(`^\\| (${prefix}-[^ |]+) \\|`, "gm"))].map((m) => m[1]);
     assert.deepEqual(rows.sort(), controls.map((c) => c.id).sort(), id);
   }
   assert.doesNotMatch(fw, /`no-erasure-endpoint` fail/);
-  assert.equal(fw.match(/`no-erasure-endpoint` partial \(overridable\)/g).length, 3);
+  assert.equal(fw.match(/`no-erasure-endpoint` partial \(overridable\)/g).length, 4);
   assert.match(fw, /CCPA-1798\.100e .*`weak-hash`, `sql-concat` fail; `pii-log` partial/);
   assert.match(fw, /GDPR-32 .*`pii-log` partial; credentials/);
   assert.doesNotMatch(fw, /not `fail` as in GDPR-32/);

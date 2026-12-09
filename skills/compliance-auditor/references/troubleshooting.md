@@ -135,7 +135,7 @@ nothing else in the repository is touched. Tell the user once, and suggest addin
 |---|---|---|
 | `no OUT/.work/evidence.json; run scan.mjs with --out OUT first` | Wrong `--out`, or scan not run | Use the same `--out` as the scan |
 | `--root X is not the scanned root Y (from profile.json); omit --root or pass the scanned root` (exit 2) | `--root` is not the scanned directory | Omit `--root`; it defaults to the scanned root |
-| `Unknown framework "hipaa". Valid frameworks: ccpa, dpdp, gdpr, soc2` | No catalog for that framework | Use a listed id; see [frameworks.md](frameworks.md) |
+| `Unknown framework "hipaa". Valid frameworks: ccpa, dpdp, euaiact, gdpr, iso27701, soc2` | No catalog for that framework | Use a listed id; see [frameworks.md](frameworks.md) |
 | `N problem(s) in FILE: ...` | Invalid judgments | See [judgments-format.md](judgments-format.md#validation-errors-and-fixes) |
 | `missing findings: OUT/.work/findings.gdpr.json (run scan.mjs and assess.mjs with the same --out first)` | `report.mjs` before `assess.mjs` | Run `assess.mjs` first |
-| `--framework must be one of: ccpa, dpdp, gdpr, soc2` | Bad `--framework` for `report.mjs` | Use a listed id that has findings |
+| `--framework must be one of: ccpa, dpdp, euaiact, gdpr, iso27701, soc2` | Bad `--framework` for `report.mjs` | Use a listed id that has findings |

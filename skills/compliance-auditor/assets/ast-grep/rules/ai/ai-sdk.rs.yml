@@ -1,0 +1,28 @@
+id: ai-sdk-rs
+language: rust
+severity: info
+message: AI model SDK in use (record it in the AI system inventory)
+# Limits: matches `use` and `extern crate` of known AI model SDK crates (async-openai, ollama-rs,
+# openai-api-rs, llama-cpp-2, llama_cpp, mistralrs), paths that start with one of those crate
+# names (`async_openai::Client::new()`), and hard-coded hosts of model inference APIs. Crates
+# renamed in Cargo.toml, generic HTTP clients pointed at a host held in configuration, and crates
+# with generic names (`rig`, `genai`, `anthropic`) are not matched.
+rule:
+  any:
+    - kind: use_declaration
+      regex: '^(pub(\([^)]*\))?\s+)?use\s+(::)?\{?\s*(async_openai|ollama_rs|openai_api_rs|llama_cpp_2|llama_cpp|mistralrs)\b'
+    - kind: extern_crate_declaration
+      regex: '\bcrate\s+(async_openai|ollama_rs|openai_api_rs|llama_cpp_2|llama_cpp|mistralrs)\b'
+    - any: [{kind: scoped_identifier}, {kind: scoped_type_identifier}]
+      has:
+        field: path
+        kind: identifier
+        regex: '^(async_openai|ollama_rs|openai_api_rs|llama_cpp_2|llama_cpp|mistralrs)$'
+      not: {inside: {kind: use_declaration, stopBy: end}}
+    - kind: string_literal
+      regex: '(?i)(api\.openai\.com|\.openai\.azure\.com|api\.anthropic\.com|generativelanguage\.googleapis\.com|aiplatform\.googleapis\.com|api\.mistral\.ai|api\.cohere\.(ai|com)|api-inference\.huggingface\.co|router\.huggingface\.co|api\.replicate\.com|bedrock-runtime\.[a-z0-9-]+\.amazonaws\.com|api\.groq\.com|api\.together\.xyz)'
+metadata:
+  check: ai-sdk
+  category: ai_systems
+  compliance_tags: [euaiact-art50]
+  confidence: medium

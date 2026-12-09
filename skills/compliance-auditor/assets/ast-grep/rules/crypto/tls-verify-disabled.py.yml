@@ -20,7 +20,15 @@ message: TLS certificate verification switched off
 # ctx.verify_mode = ssl.CERT_NONE.
 # Limits: no data flow. A session that is built elsewhere (returned by a factory, an unannotated
 # parameter, an attribute of another object) is only caught through the *session / *client name.
-# Parameters count only when type-annotated; string/forward-reference annotations are not read.
+# Parameters count only when type-annotated. String (forward-reference) annotations are read from
+# the annotation text: "requests.Session", "httpx.Client", "httpx.AsyncClient" (and the
+# Optional["..."] / "... | None" wrappers around them) always count; "Session" / "Client" /
+# "AsyncClient" count when the file from-imports that same name from requests/httpx (an aliased
+# from-import such as `from requests import Session as S` + "S" is NOT matched in strings);
+# "<alias>.Session|Client|AsyncClient" counts when the file has any `import requests|httpx as <x>`
+# (ast-grep cannot bind a metavariable inside a string, so the alias is not checked against <x>:
+# "foo.Session" is matched too in such a file). Not read in strings: Union[...] / "None | X" /
+# other nestings, "typing.Optional[...]" spelled as one string around a nested quote.
 # Import aliases are matched file-wide and shadowing is not tracked. `ssl=False` is only matched
 # on aiohttp.TCPConnector, not on aiohttp request calls.
 rule:
@@ -287,6 +295,58 @@ utils:
                         has:
                           stopBy: end
                           matches: client-class-import
+                # string (forward-reference) annotations
+                - regex: '^(Optional\[\s*)?[''"]\s*(requests|httpx)\.(Session|Client|AsyncClient)\s*(\|\s*None\s*)?[''"](\s*\])?$'
+                - all:
+                    - regex: '^(Optional\[\s*)?[''"]\s*[A-Za-z_]\w*\.(Session|Client|AsyncClient)\s*(\|\s*None\s*)?[''"](\s*\])?$'
+                    - inside:
+                        kind: module
+                        stopBy: end
+                        has:
+                          stopBy: end
+                          matches: session-module-alias
+                - all:
+                    - regex: '^(Optional\[\s*)?[''"]\s*Session\s*(\|\s*None\s*)?[''"](\s*\])?$'
+                    - inside:
+                        kind: module
+                        stopBy: end
+                        has:
+                          stopBy: end
+                          all:
+                            - kind: identifier
+                            - regex: '^Session$'
+                            - inside:
+                                stopBy: end
+                                kind: import_from_statement
+                                has: {field: module_name, regex: '^(requests|httpx)$'}
+                - all:
+                    - regex: '^(Optional\[\s*)?[''"]\s*Client\s*(\|\s*None\s*)?[''"](\s*\])?$'
+                    - inside:
+                        kind: module
+                        stopBy: end
+                        has:
+                          stopBy: end
+                          all:
+                            - kind: identifier
+                            - regex: '^Client$'
+                            - inside:
+                                stopBy: end
+                                kind: import_from_statement
+                                has: {field: module_name, regex: '^(requests|httpx)$'}
+                - all:
+                    - regex: '^(Optional\[\s*)?[''"]\s*AsyncClient\s*(\|\s*None\s*)?[''"](\s*\])?$'
+                    - inside:
+                        kind: module
+                        stopBy: end
+                        has:
+                          stopBy: end
+                          all:
+                            - kind: identifier
+                            - regex: '^AsyncClient$'
+                            - inside:
+                                stopBy: end
+                                kind: import_from_statement
+                                has: {field: module_name, regex: '^(requests|httpx)$'}
 metadata:
   check: tls-verify-disabled
   category: crypto

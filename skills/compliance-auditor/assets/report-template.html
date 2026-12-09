@@ -443,7 +443,7 @@ function fmtDate(iso){
 function nf(n){ return n.toLocaleString("en-US"); }
 var hasGit = !!M.commit;
 var shortSha = hasGit ? M.commit.slice(0,7) : "not a git repo";
-var FW_SHORT = {gdpr:"GDPR", soc2:"SOC 2", dpdp:"DPDP", ccpa:"CCPA/CPRA"}[M.framework] || String(M.framework).toUpperCase();
+var FW_SHORT = {gdpr:"GDPR", soc2:"SOC 2", dpdp:"DPDP", ccpa:"CCPA/CPRA", iso27701:"ISO/IEC 27701", euaiact:"EU AI Act"}[M.framework] || String(M.framework).toUpperCase();
 /* only http(s) links are rendered as links */
 function safeUrl(u){ return /^https?:\/\//i.test(String(u||"")) ? u : null; }
 

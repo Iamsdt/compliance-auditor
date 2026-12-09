@@ -104,12 +104,15 @@ Cite the hand-written source instead (the model, route or config that produces t
 - A rule with `overridable: true` is replaced by your judgment only when its status is `pass`,
   `partial` or `fail` and it has at least one `locations` entry (an `unknown` or
   `not_applicable` judgment leaves the scanner finding in place). The overridable rules are:
-  - `no-erasure-endpoint` (`partial`; GDPR-17, DPDP-12, CCPA-1798.105): override it only by
+  - `no-erasure-endpoint` (`partial`; GDPR-17, DPDP-12, CCPA-1798.105, ISO27701-A.1.3.7): override it only by
     citing the real erasure code path. A missing erasure path alone is not a `fail`; see the rule
     above.
   - `tracker-without-gpc` (`partial`; CCPA-1798.135): cite the code or repository configuration
     that reads or honors the Global Privacy Control signal.
-  - `tls-verify-disabled` (`fail`; SOC2-CC6.7): cite the matched lines and show they never reach
+  - `ai-without-disclosure` (`partial`; EUAIA-Art50): cite the UI text, template or content
+    label that tells users they are dealing with an AI system or marks AI-generated content.
+  - `tls-verify-disabled` (`fail` in SOC2-CC6.7 and ISO27701-A.1.4.10; `partial` in EUAIA-Art15,
+    where it applies only to high-risk systems): cite the matched lines and show they never reach
     production or are not a TLS setting; a `pass` also cites the production configuration that
     keeps verification on.
 

@@ -14,7 +14,7 @@ export const CONSENT = freeze(["not_needed", "user_approved", "declined"]);
 export const EVIDENCE_CATEGORY = freeze([
   "authn_authz", "credentials", "crypto", "sensitive_data", "logging_errors",
   "input_validation", "dependencies", "file_storage", "session_tokens", "database_access",
-  "personal_data_inventory", "data_subject_rights", "consent", "retention",
+  "personal_data_inventory", "data_subject_rights", "consent", "retention", "ai_systems",
 ]);
 
 // ---- field checkers: (value, path, errors) => void ----

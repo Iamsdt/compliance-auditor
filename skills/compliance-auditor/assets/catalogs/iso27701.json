@@ -1,0 +1,401 @@
+{
+  "framework": "iso27701",
+  "title": "ISO/IEC 27701:2025 Privacy information management systems (Annex A controls, code-level slice)",
+  "version": "iso27701-2026.12.1",
+  "scopeNote": "ISO/IEC 27701:2025 is a management system standard: an accredited certification body audits the whole privacy information management system (clauses 4 to 10) against the organization's Statement of Applicability. This report is not that audit and covers only the Annex A controls for which a repository can give evidence. Whether the organization acts as PII controller (Table A.1), PII processor (Table A.2) or both cannot be seen in code. A pass means only that the repository shows no gap for the questions asked.",
+  "controls": [
+    {
+      "id": "ISO27701-A.1.2.2",
+      "title": "Purposes, lawful basis and privacy impact assessment",
+      "reference": "A.1.2.2, A.1.2.3, A.1.2.6",
+      "referenceUrl": "https://www.iso.org/standard/85819.html",
+      "summary": "A PII controller should know and document why it processes each kind of PII, which legal basis applies under the laws it is subject to, and should assess the privacy impact of new or changed processing. These are decisions and documents held by the organization; code can only show which data exists and how it is used.",
+      "evidenceCategories": [
+        "personal_data_inventory"
+      ],
+      "assessment": "organizational",
+      "orgEvidenceRequired": true,
+      "agentQuestions": [],
+      "rules": [],
+      "remediation": "For each processing purpose, record the purpose, the legal basis and the reasoning behind it, and run a privacy impact assessment before new or changed processing that could affect people. Use the personal-data inventory from this scan as a starting point.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "ISO27701-A.1.2.4",
+      "title": "Consent, its withdrawal and objection to processing",
+      "reference": "A.1.2.4, A.1.2.5, A.1.3.5, A.1.3.6",
+      "referenceUrl": "https://www.iso.org/standard/85819.html",
+      "summary": "Where processing relies on consent, the controller should decide when and how consent is asked for, keep a record that it was given, and offer people a way to change or withdraw it and to object to processing. Code can show whether consent is stored, whether optional processing waits for it and whether a withdrawal path exists. Whether consent is the basis at all is an organizational fact: when it is not, judge unknown and list the documented basis in missingOrgEvidence rather than fail.",
+      "evidenceCategories": [
+        "consent",
+        "personal_data_inventory",
+        "data_subject_rights"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "Does the code store a consent record per user and purpose, with a timestamp and the version of the notice or banner that was shown?",
+        "Is there an endpoint or UI action to withdraw or change consent, and does it stop the related processing (marketing, analytics, tracking)?",
+        "Are optional analytics, advertising or tracking SDKs (see any tracker-sdk evidence) loaded only after consent is given?",
+        "Can a user object to a processing purpose such as marketing or profiling (an opt-out setting, unsubscribe link or preference flag that the code checks)?"
+      ],
+      "rules": [],
+      "remediation": "Store consent events (user, purpose, timestamp, notice version, withdrawal time), gate optional processing on them, and offer withdrawal and objection actions that are as easy to use as the opt-in.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "ISO27701-A.1.2.9",
+      "title": "Records of PII processing and PII inventory",
+      "reference": "A.1.2.9, A.2.2.7",
+      "referenceUrl": "https://www.iso.org/standard/85819.html",
+      "summary": "Controllers and processors should keep records of the PII processing they carry out: categories of PII, purposes, recipients, transfers, retention and safeguards. Code can only show which personal data fields, stores and third-party SDKs exist; the record itself is an organizational document.",
+      "evidenceCategories": [
+        "personal_data_inventory",
+        "database_access"
+      ],
+      "assessment": "organizational",
+      "orgEvidenceRequired": true,
+      "agentQuestions": [],
+      "rules": [],
+      "remediation": "Keep a register of processing that lists purposes, PII categories, recipients, transfers, retention periods and security measures, and update it when the data model changes. Use the personal-data inventory from this scan as a starting point.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "ISO27701-A.1.3.3",
+      "title": "Information provided to PII principals",
+      "reference": "A.1.3.3, A.1.3.4",
+      "referenceUrl": "https://www.iso.org/standard/85819.html",
+      "summary": "The controller should decide what people must be told about the processing of their PII (purposes, recipients, retention, their rights, contact point) and give it to them in a clear, accessible form at the right time. Code can show whether a privacy notice is linked where PII is collected; its content and accuracy need organizational review.",
+      "evidenceCategories": [
+        "personal_data_inventory",
+        "consent"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": true,
+      "agentQuestions": [
+        "Do sign-up, checkout, contact and other forms that collect PII link to a privacy notice at or before the point of collection?",
+        "Is the privacy notice in the repository (page, template, markdown), and does it name the purposes, recipients, retention periods, the rights people have and a contact point?",
+        "When the code starts a new kind of processing (a new SDK, a new data field, a new purpose), is there a way to tell existing users, such as a versioned notice or an in-app message?"
+      ],
+      "rules": [],
+      "remediation": "Link a privacy notice wherever PII is collected, keep it versioned and in step with the processing the code actually does, and notify users when purposes or recipients change.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "ISO27701-A.1.3.7",
+      "title": "Access, correction and erasure of PII",
+      "reference": "A.1.3.7, A.1.3.8, A.1.3.10, A.2.3.2",
+      "referenceUrl": "https://www.iso.org/standard/85819.html",
+      "summary": "People should be able to access, correct and erase their PII, recipients should be told of corrections and erasures, and requests should be handled in a defined way; a processor should help the controller meet these requests. A missing delete endpoint is a code gap, not proof that requests go unanswered: a documented manual or admin erasure process (a runbook, a support workflow, a database procedure) can satisfy the control. If that process is not in the repository, it needs organizational evidence: the written procedure and records of handled requests.",
+      "evidenceCategories": [
+        "data_subject_rights",
+        "personal_data_inventory",
+        "database_access"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "Is there a delete or anonymize path for a user account (DELETE route, admin command, background job), and does it reach related records, uploaded files, caches, search indexes and third-party processors?",
+        "Can a user view and correct their own PII (profile edit endpoints or forms), and are corrections passed on to systems that hold a copy?",
+        "Are erasure and correction actions protected so only the PII principal or an authorized admin can trigger them, and is the handling of each request recorded?",
+        "Are deletes hard deletes or anonymization, and do soft-deleted rows still hold identifiable data?",
+        "If there is no delete route, is erasure done instead by an admin command, a script or a documented manual process (cite it when it is in the repository; when it is not, list the written procedure and records of handled requests in missingOrgEvidence)?"
+      ],
+      "rules": [
+        {
+          "when": {
+            "check": "no-erasure-endpoint"
+          },
+          "status": "partial",
+          "severity": "high",
+          "overridable": true
+        }
+      ],
+      "remediation": "Provide authenticated correction and deletion or anonymization flows that cascade to related tables, files, caches and processors, tell recipients of the change, and record each handled request without keeping the erased data.",
+      "defaultSeverity": "high"
+    },
+    {
+      "id": "ISO27701-A.1.3.9",
+      "title": "Copy of PII processed",
+      "reference": "A.1.3.9",
+      "referenceUrl": "https://www.iso.org/standard/85819.html",
+      "summary": "On request, the controller should be able to give a person a copy of the PII it processes about them, in a usable format. The system should be able to collect and export that data for one person.",
+      "evidenceCategories": [
+        "data_subject_rights",
+        "personal_data_inventory",
+        "database_access"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "Is there an endpoint, admin command or script that exports all data held about one user?",
+        "Does the export cover every table, store and file location that holds that user's PII, not just the main user table?",
+        "Is the export restricted to the authenticated PII principal (or an authorized admin), and delivered in a structured format such as JSON or CSV?"
+      ],
+      "rules": [],
+      "remediation": "Add an authenticated export that gathers the user's data from all stores into a structured file, and keep the data inventory current so new tables are included.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "ISO27701-A.1.4.2",
+      "title": "Limiting collection and processing, and PII minimization",
+      "reference": "A.1.4.2, A.1.4.3, A.1.4.5",
+      "referenceUrl": "https://www.iso.org/standard/85819.html",
+      "summary": "Privacy by design and by default: collect only the PII that the documented purposes need, process it only for those purposes, and set objectives for keeping PII to a minimum. Schemas, forms and API responses show whether extra fields are gathered or exposed.",
+      "evidenceCategories": [
+        "personal_data_inventory",
+        "sensitive_data",
+        "database_access"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "For each PII field in models or schemas (names, emails, birth dates, addresses, ID numbers, health or biometric data), is it used by a feature, or collected just in case?",
+        "Do API responses return whole database rows, or only the fields the client needs?",
+        "Is PII reused for a purpose other than the one it was collected for (for example account data sent to analytics or advertising SDKs)?",
+        "Are privacy-relevant settings (profile visibility, marketing opt-in, tracking) off by default?"
+      ],
+      "rules": [],
+      "remediation": "Remove fields that no feature needs, add response schemas that return only required fields, keep PII out of analytics and advertising payloads unless a documented purpose covers it, and make the privacy-friendly option the default.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "ISO27701-A.1.4.6",
+      "title": "De-identification, retention, disposal and temporary files",
+      "reference": "A.1.4.6, A.1.4.7, A.1.4.8, A.1.4.9, A.2.4.2, A.2.4.3",
+      "referenceUrl": "https://www.iso.org/standard/85819.html",
+      "summary": "PII should be kept only as long as its purpose needs, then deleted or de-identified and disposed of securely; temporary files that hold PII should be removed on time. A processor should return, transfer or dispose of PII as the customer agreement says. Code should have a way to expire, anonymize or delete old PII and clean up temporary copies.",
+      "evidenceCategories": [
+        "retention",
+        "personal_data_inventory",
+        "database_access",
+        "file_storage"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "Is there a scheduled job, TTL, cron task or database policy that deletes or anonymizes old PII (users, sessions, logs, uploads)?",
+        "Do tables or models holding PII have timestamps or expiry fields (created_at, expires_at, deleted_at) that a retention rule could use, and are soft-deleted records ever purged?",
+        "Are temporary files, exports, caches and upload staging areas that hold PII deleted after use or on a schedule?",
+        "Where de-identification is used, is it real anonymization or pseudonymization (no reversible mapping kept alongside, no direct identifiers left in free-text fields)?",
+        "Are backups and log files that contain PII given a retention limit?"
+      ],
+      "rules": [],
+      "remediation": "Define a retention period per PII category, add a scheduled purge or anonymization job using stored timestamps, clean up temporary files and exports, and document the periods and disposal method in the records of processing.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "ISO27701-A.1.4.10",
+      "title": "PII transmission controls",
+      "reference": "A.1.4.10, A.2.4.4, A.3.7",
+      "referenceUrl": "https://www.iso.org/standard/85819.html",
+      "summary": "PII sent over networks or to other systems should be protected so that it reaches only the intended recipient, for example with TLS and authenticated channels. Code can show whether connections use TLS, whether certificate checks are switched off and whether transfers to other services are authenticated.",
+      "evidenceCategories": [
+        "crypto",
+        "session_tokens",
+        "file_storage"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "Do outbound HTTP clients, database URLs and message-broker connections use TLS (https, sslmode=require, tls=true), with no certificate verification switched off (verify=False, rejectUnauthorized: false, danger_accept_invalid_certs)?",
+        "Does the app force HTTPS (redirect or HSTS) and set session cookies with Secure and HttpOnly?",
+        "Are webhooks, file transfers and service-to-service calls that carry PII authenticated (signatures, mutual TLS, signed or expiring URLs)?",
+        "Are the tls-verify-disabled matches (verify=False, rejectUnauthorized: false, NODE_TLS_REJECT_UNAUTHORIZED=0, unverified SSL contexts) only in tests, fixtures or local-development code that never runs against production, or do they reach production code paths?"
+      ],
+      "rules": [
+        {
+          "when": {
+            "check": "tls-verify-disabled"
+          },
+          "status": "fail",
+          "severity": "high",
+          "overridable": true
+        }
+      ],
+      "remediation": "Use TLS for every connection that carries PII and never switch off certificate verification. Force HTTPS with HSTS, set Secure and HttpOnly on cookies, and authenticate webhooks, file transfers and service-to-service requests.",
+      "defaultSeverity": "high"
+    },
+    {
+      "id": "ISO27701-A.1.2.7",
+      "title": "Contracts with PII processors and subcontractors",
+      "reference": "A.1.2.7, A.2.5.7, A.2.5.8, A.2.5.9, A.3.10",
+      "referenceUrl": "https://www.iso.org/standard/85819.html",
+      "summary": "A controller should have a written contract with each PII processor covering the relevant controls; a processor should tell the customer which subcontractors it uses, engage them only as agreed and inform the customer of changes; supplier agreements should cover security and privacy. The code shows which third-party services receive PII, but the contracts and notices are organizational records.",
+      "evidenceCategories": [
+        "personal_data_inventory"
+      ],
+      "assessment": "organizational",
+      "orgEvidenceRequired": true,
+      "agentQuestions": [],
+      "rules": [],
+      "remediation": "Keep a list of processors and subcontractors that receive PII (the SDKs and APIs found in this scan are a starting point), sign data processing agreements with each, and keep the notices of subcontractor changes sent to customers.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "ISO27701-A.1.5.2",
+      "title": "Transfers between jurisdictions and records of disclosure",
+      "reference": "A.1.5.2, A.1.5.3, A.1.5.4, A.1.5.5, A.2.5.2, A.2.5.3, A.2.5.4",
+      "referenceUrl": "https://www.iso.org/standard/85819.html",
+      "summary": "Transfers of PII to other countries or international organizations need a documented basis, the destinations should be known and disclosed, and transfers and disclosures to third parties should be recorded. Code and configuration can show cloud regions and third-party endpoints that receive PII; the legal basis and the records themselves are organizational.",
+      "evidenceCategories": [
+        "personal_data_inventory"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": true,
+      "agentQuestions": [
+        "Which third-party APIs, SDKs and services receive PII (analytics, email, payments, support, AI or LLM providers), and where are they hosted, as far as the code and configuration show?",
+        "Do configuration or infrastructure files pin data stores and services to particular regions, or can PII land in any region?",
+        "Does the code record disclosures of PII to third parties (an audit trail of exports, shares or API calls that carry PII)?"
+      ],
+      "rules": [],
+      "remediation": "List every destination that receives PII with its country, document the transfer basis for each cross-border transfer, pin storage regions where required, and keep a record of disclosures to third parties.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "ISO27701-A.3.8",
+      "title": "Identity management, access rights and secure authentication",
+      "reference": "A.3.8, A.3.9, A.3.23",
+      "referenceUrl": "https://www.iso.org/standard/85819.html",
+      "summary": "Access to PII should be limited to identified users with the rights they need, through secure authentication. Code can show how users are authenticated, how routes are authorized, and how secrets and credentials are handled. Granting and reviewing access is an operating process outside the repository.",
+      "evidenceCategories": [
+        "authn_authz",
+        "credentials",
+        "session_tokens"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "Do all routes that read or change PII require authentication, and which routes are left open on purpose?",
+        "Is authorization checked per record or per role, so a caller cannot read or change another user's or tenant's PII by changing an id?",
+        "Are sessions or tokens signed, given an expiry and invalidated on logout, and is stronger authentication (MFA) available for admin access to PII?",
+        "Are secrets, API keys and database passwords read from the environment or a secret manager, with no real values in code, config files or examples?"
+      ],
+      "rules": [
+        {
+          "when": {
+            "category": "credentials"
+          },
+          "status": "fail",
+          "severity": "critical"
+        }
+      ],
+      "remediation": "Put authentication on every non-public route by default and check ownership or role for each record. Expire and invalidate sessions, offer MFA for privileged access, remove committed secrets, rotate them and load them from the environment or a secret manager.",
+      "defaultSeverity": "high"
+    },
+    {
+      "id": "ISO27701-A.3.25",
+      "title": "Logging of PII processing",
+      "reference": "A.3.25",
+      "referenceUrl": "https://www.iso.org/standard/85819.html",
+      "summary": "Logs should record who accessed or changed PII and when, be protected from tampering, and themselves hold no more PII than needed. Code can show whether access to PII is logged and whether personal data is written to logs unmasked; whether anyone reviews the logs is outside the repository.",
+      "evidenceCategories": [
+        "logging_errors",
+        "authn_authz"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "Are access to and changes of PII logged with who, what and when (admin views, exports, profile changes, deletions)?",
+        "Are the pii-log matches real personal data written to logs, and is PII masked, hashed or left out of log messages and error reports?",
+        "Are logs sent to a central store, protected from change or deletion by the application itself, and given a retention limit?"
+      ],
+      "rules": [
+        {
+          "when": {
+            "check": "pii-log"
+          },
+          "status": "partial",
+          "severity": "medium",
+          "overridable": false
+        }
+      ],
+      "remediation": "Add an audit log for access to and changes of PII with actor, action, target and time, mask or drop PII in application logs and error reports, send logs to a protected central store and set a retention period.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "ISO27701-A.3.26",
+      "title": "Use of cryptography",
+      "reference": "A.3.26",
+      "referenceUrl": "https://www.iso.org/standard/85819.html",
+      "summary": "Rules for using cryptography to protect PII, including key management, should be defined and applied. Code can show which hash and encryption algorithms are used, whether PII is encrypted at rest and where keys are kept.",
+      "evidenceCategories": [
+        "crypto",
+        "sensitive_data",
+        "credentials"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "Are passwords stored with a slow, salted hash (bcrypt, scrypt or Argon2), and are MD5 or SHA-1 used anywhere for security purposes?",
+        "Is sensitive PII encrypted at rest (column encryption, encrypted storage settings in config or infrastructure code), or stored in plain text?",
+        "Are encryption and signing keys kept out of the repository, and is there a way to rotate them?"
+      ],
+      "rules": [
+        {
+          "when": {
+            "check": "weak-hash"
+          },
+          "status": "fail",
+          "severity": "high"
+        }
+      ],
+      "remediation": "Replace weak hashes (MD5, SHA-1) with bcrypt, scrypt or Argon2 for passwords and SHA-256 or better elsewhere. Encrypt sensitive PII at rest where the risk calls for it, keep keys in a key management service or secret manager and plan for rotation.",
+      "defaultSeverity": "high"
+    },
+    {
+      "id": "ISO27701-A.3.27",
+      "title": "Secure development, application security and test data",
+      "reference": "A.3.27, A.3.28, A.3.29, A.3.31",
+      "referenceUrl": "https://www.iso.org/standard/85819.html",
+      "summary": "Software that processes PII should be built under secure development rules, with security and privacy requirements set for each application, sound architecture, and test data that does not expose real PII. Code can show injection flaws, known-vulnerable dependencies, security checks in CI and whether real personal data sits in fixtures or seeds.",
+      "evidenceCategories": [
+        "database_access",
+        "dependencies",
+        "input_validation"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "Are database queries parameterized everywhere, and is input that reaches PII stores validated?",
+        "Does CI run dependency vulnerability scanning and static analysis, and does a finding fail the build?",
+        "Do test fixtures, seed files or database dumps in the repository contain real-looking PII (real names, emails, phone numbers, ID numbers) rather than generated data?",
+        "Are privacy requirements visible in the design (separate stores or schemas for sensitive PII, pseudonymous identifiers between services)?"
+      ],
+      "rules": [
+        {
+          "when": {
+            "check": "sql-concat"
+          },
+          "status": "fail",
+          "severity": "high"
+        },
+        {
+          "when": {
+            "category": "dependencies"
+          },
+          "status": "partial",
+          "severity": "medium"
+        }
+      ],
+      "remediation": "Use parameterized queries, validate input, run dependency and static-analysis scans in CI and update vulnerable dependencies, and replace real PII in fixtures and seeds with generated or masked data.",
+      "defaultSeverity": "high"
+    },
+    {
+      "id": "ISO27701-A.3.11",
+      "title": "Incident management and PII breach response",
+      "reference": "A.3.11, A.3.12",
+      "referenceUrl": "https://www.iso.org/standard/85819.html",
+      "summary": "The organization should plan for incidents and respond to them, including deciding whether a PII breach has happened, notifying the customer, authorities or affected people when required, and keeping records. This is an organizational process; the repository may hold runbooks but cannot show that the process works.",
+      "evidenceCategories": [
+        "logging_errors"
+      ],
+      "assessment": "organizational",
+      "orgEvidenceRequired": true,
+      "agentQuestions": [],
+      "rules": [],
+      "remediation": "Write an incident response plan that covers PII breaches, with roles, assessment criteria, notification duties and deadlines for each jurisdiction and customer contract, test it, and keep records of incidents and notifications.",
+      "defaultSeverity": "medium"
+    }
+  ]
+}

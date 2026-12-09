@@ -16,7 +16,7 @@ import { isMain } from "./lib/main.mjs";
 export const DISCLAIMER = "Automated technical assessment. Not a legal opinion or certification.";
 const PLACEHOLDER = "__REPORT_DATA__";
 // Report file name per framework (naming only; the frameworks that exist are the catalogs).
-const FILE_NAMES = { gdpr: "gdpr-report.html", soc2: "soc2-report.html", dpdp: "dpdp-report.html", ccpa: "ccpa-cpra-report.html" };
+const FILE_NAMES = { gdpr: "gdpr-report.html", soc2: "soc2-report.html", dpdp: "dpdp-report.html", ccpa: "ccpa-cpra-report.html", iso27701: "iso27701-report.html", euaiact: "eu-ai-act-report.html" };
 export const FRAMEWORKS = Object.freeze(listFrameworks());
 // Every name a report file can have, shipped or planned; citations of these are refused.
 export const REPORT_FILE_NAMES = Object.freeze([...new Set([...Object.values(FILE_NAMES), ...FRAMEWORKS.map((f) => `${f}-report.html`)])]);

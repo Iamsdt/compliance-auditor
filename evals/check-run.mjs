@@ -21,13 +21,17 @@ import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 
 const SNAPSHOT_NAME = ".fixture-snapshot.json";
-// Report file per framework id (the id is also the lower-cased control-id prefix).
+// Report file per framework id (the id is also the lower-cased control-id prefix, except where CONTROL_PREFIX says otherwise).
 export const FRAMEWORK_REPORTS = Object.freeze({
   soc2: "soc2-report.html", gdpr: "gdpr-report.html", dpdp: "dpdp-report.html", ccpa: "ccpa-cpra-report.html",
+  iso27701: "iso27701-report.html", euaiact: "eu-ai-act-report.html",
 });
 const REPORT_FILES = Object.values(FRAMEWORK_REPORTS);
+// Control-id prefixes that are not the framework id lower-cased (EUAIA-... belongs to euaiact).
+const CONTROL_PREFIX = Object.freeze({ euaia: "euaiact" });
 const frameworkOfControl = (id) => {
-  const prefix = String(id).split("-")[0].toLowerCase();
+  const raw = String(id).split("-")[0].toLowerCase();
+  const prefix = CONTROL_PREFIX[raw] ?? raw;
   return Object.hasOwn(FRAMEWORK_REPORTS, prefix) ? prefix : null;
 };
 const OPEN_TAG = '<script type="application/json" id="report-data">';

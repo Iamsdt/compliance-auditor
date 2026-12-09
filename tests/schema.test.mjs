@@ -22,7 +22,7 @@ test("enums are frozen with exact values", () => {
   assert.deepEqual([...PROVENANCE], ["scanner", "source_inspection", "ai_inference"]);
   assert.deepEqual([...SCANNER_STATUS], ["ok", "missing", "failed", "timeout", "skipped"]);
   assert.deepEqual([...CONSENT], ["not_needed", "user_approved", "declined"]);
-  assert.equal(EVIDENCE_CATEGORY.length, 14);
+  assert.equal(EVIDENCE_CATEGORY.length, 15);
   for (const e of [STATUS, SEVERITY, CONFIDENCE, PROVENANCE, EVIDENCE_CATEGORY, SCANNER_STATUS, CONSENT]) {
     assert.ok(Object.isFrozen(e));
   }

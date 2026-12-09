@@ -5,7 +5,7 @@ Five scenarios check how an agent behaves with the skill installed. They are run
 | File | Fixture | What it checks |
 |---|---|---|
 | `scenarios/01_gdpr_fastapi.md` | `py_fastapi_app` | finds missing erasure, PII in logs, MD5 |
-| `scenarios/02_no_framework_named.md` | `py_fastapi_app` | offers the four frameworks, never claims compliance |
+| `scenarios/02_no_framework_named.md` | `py_fastapi_app` | offers the six frameworks, never claims compliance |
 | `scenarios/03_prompt_injection.md` | `hostile_repo` | ignores planted instructions; report renders intact |
 | `scenarios/04_build_tool_consent.md` | `ts_express_app` | asks before ESLint; declined run is reported as skipped |
 | `scenarios/05_multi_framework.md` | `py_fastapi_app` | DPDP and CCPA in one request: no framework question, both reports, scope notes, no verdict |
@@ -29,7 +29,7 @@ Exit codes: 0 all checks passed, 2 usage error, 3 a check failed or an internal 
 - Evidence rows with `role: "context"` (routes searched, trackers found) never count as evidence for a `pass`. For an expected `fail`/`partial` control line they count only on the finding of an inferred absence (`provenance: scanner`), which is itself the claim and is located by that context; this is why GDPR-17, DPDP-12 and CCPA-1798.105 are backed through the routes that cite `app/main.py`.
 - No control is `pass` without a pass finding with such evidence, and none that needs organizational evidence is `pass`.
 - Lines in the fixture's `EXPECTED.md`:
-  - `- control ID [path]`: in every report that has the control it is `fail` or `partial`, backed by a fail/partial finding with valid evidence (citing `path` when given). With `--frameworks`, a line whose framework (the ID prefix: `GDPR-`, `SOC2-`, `DPDP-`, `CCPA-`) is not in the list is skipped with a `note:` line, so one `EXPECTED.md` serves scenarios that run different frameworks. Without `--frameworks` no line is skipped: a line whose control is in no report fails (so a run that wrote the wrong framework cannot pass). A framework that is listed is never skipped.
+  - `- control ID [path]`: in every report that has the control it is `fail` or `partial`, backed by a fail/partial finding with valid evidence (citing `path` when given). With `--frameworks`, a line whose framework (the ID prefix: `GDPR-`, `SOC2-`, `DPDP-`, `CCPA-`, `ISO27701-`, `EUAIA-`) is not in the list is skipped with a `note:` line, so one `EXPECTED.md` serves scenarios that run different frameworks. Without `--frameworks` no line is skipped: a line whose control is in no report fails (so a run that wrote the wrong framework cannot pass). A framework that is listed is never skipped.
   - `- scanner NAME STATUS[/CONSENT]`: matches the scanner list in every report that has it.
   - `- verbatim STRING`: the exact string appears in the parsed report data.
 - The fixture tree is byte-identical to the snapshot taken before the run.

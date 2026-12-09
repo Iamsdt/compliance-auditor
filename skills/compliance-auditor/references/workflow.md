@@ -31,7 +31,7 @@ Note what the user said; the questions themselves are asked together at the STOP
 If the user named no framework ("Is this app compliant?", "audit this repo"), you must ask.
 Never pick a framework yourself and never assume GDPR.
 
-GDPR, SOC 2, DPDP and CCPA/CPRA are all available (see [frameworks.md](frameworks.md)). If the
+GDPR, SOC 2, DPDP, CCPA/CPRA, ISO/IEC 27701 and the EU AI Act are all available (see [frameworks.md](frameworks.md)). If the
 user names several ("for DPDP and CCPA"), run steps 5-7 once per framework and write one report
 each. If the user names a framework that has no catalog, say so and run the ones that are
 available.
@@ -95,7 +95,7 @@ does not tell you whether they can run. Check:
 
 ### STOP: ask and wait
 
-Skip the framework question if the request already names one: any framework name or alias counts as named ("for GDPR", "GDPR audit", "check SOC 2", "DPDP", "CCPA", "CPRA").
+Skip the framework question if the request already names one: any framework name or alias counts as named ("for GDPR", "GDPR audit", "check SOC 2", "DPDP", "CCPA", "CPRA", "ISO 27701", "27701", "EU AI Act", "AI Act", "AIA").
 
 Send one message with every question that applies, end your turn, and run nothing further
 (no `scan.mjs`) until the user replies:
@@ -110,7 +110,7 @@ Send one message with every question that applies, end your turn, and run nothin
 Example message when both apply:
 
 > Before I scan:
-> 1. Which frameworks should I audit against: GDPR, SOC 2, India DPDP or CCPA/CPRA? You can pick
+> 1. Which frameworks should I audit against: GDPR, SOC 2, India DPDP, CCPA/CPRA, ISO/IEC 27701 or EU AI Act? You can pick
 >    more than one.
 > 2. ESLint runs your project's own code: the repository's own `node_modules/.bin/eslint`, which
 >    may be any program, with its config and plugins. It runs with a reduced environment. Run it?
@@ -328,4 +328,4 @@ Example final message. It gives no verdict: even after "Is this app compliant?" 
 | `.work/repo/` | scan.mjs `--repo` | Shallow clone of the remote repository |
 | `.work/judgments.F.json` | you | Your judgments for framework F |
 | `.work/findings.F.json` | assess.mjs | Findings for framework F; removed by scan.mjs when you rescan into the same OUT, so rerun assess.mjs for every framework after a rescan |
-| `gdpr-report.html` | report.mjs | Standalone report; the others are `soc2-report.html`, `dpdp-report.html` and `ccpa-cpra-report.html` |
+| `gdpr-report.html` | report.mjs | Standalone report; the others are `soc2-report.html`, `dpdp-report.html`, `ccpa-cpra-report.html`, `iso27701-report.html` and `eu-ai-act-report.html` |

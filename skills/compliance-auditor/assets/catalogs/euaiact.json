@@ -1,0 +1,288 @@
+{
+  "framework": "euaiact",
+  "title": "EU AI Act (Regulation (EU) 2024/1689, as amended by Regulation (EU) 2026/1744), code-level slice",
+  "version": "euaiact-2026.12.1",
+  "scopeNote": "The EU AI Act (Regulation (EU) 2024/1689, as amended by Regulation (EU) 2026/1744) applies by risk class and role, which code cannot show: the use case decides whether a system is prohibited, high-risk (Annex I or III), subject only to the Article 50 transparency duties, or minimal risk, and whether the organization is its provider or deployer. High-risk controls apply only to high-risk systems, from 2 December 2027 (Annex III) or 2 August 2028 (Annex I). This report is not legal advice or a conformity assessment; a pass means only that the repository shows no gap.",
+  "controls": [
+    {
+      "id": "EUAIA-Art6",
+      "title": "AI system inventory, risk classification and role",
+      "reference": "Art. 6, Art. 3, Art. 25, Annex I, Annex III",
+      "referenceUrl": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj",
+      "summary": "Which duties of the Act apply depends on the risk class of each AI system (prohibited, high-risk under Annex I or Annex III, transparency duties under Article 50, or minimal risk) and on the organization's role for it: provider (develops it or has it developed and places it on the market or puts it into service under its own name) or deployer (uses it under its own authority). A deployer that puts its name on a high-risk system, changes its intended purpose or modifies it substantially becomes its provider (Article 25). The code can show which AI models and SDKs are used and what their output feeds; the intended purpose, the market and the role are organizational facts. Every high-risk control in this catalog depends on this classification.",
+      "evidenceCategories": [
+        "ai_systems",
+        "personal_data_inventory"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": true,
+      "agentQuestions": [
+        "Which AI models, SDKs and inference APIs does the code call (see the ai-sdk evidence), and for each one, what input does it receive and what does its output decide, rank, generate or recommend?",
+        "Is any AI output used in an Annex III area: biometric identification or categorisation, critical infrastructure, education (admission, grading, proctoring), employment (CV screening, promotion, task allocation, monitoring), access to essential services (credit scoring, insurance pricing, public benefits, emergency dispatch), law enforcement, migration, or justice and elections?",
+        "Is the AI a safety component of a product covered by the EU product laws in Annex I (machinery, medical devices, toys, vehicles, lifts, radio equipment)?",
+        "Does the organization offer the AI feature to others under its own name (provider), or only use a third-party model or service for its own purposes (deployer)? Record what the code shows and list the confirmed role in missingOrgEvidence.",
+        "Does the code only perform a narrow procedural or preparatory task, or improve the result of a human activity, without replacing a human assessment (the Article 6(3) exceptions), and does it profile natural persons (which keeps an Annex III system high-risk)?"
+      ],
+      "rules": [],
+      "remediation": "Keep a register of every AI system and model the organization provides or deploys, with its intended purpose, the people it affects, the role (provider or deployer) and the risk class with the reasoning. Start from the ai-sdk inventory in this report. Have a lawyer confirm any Annex III or Annex I classification and any reliance on the Article 6(3) exceptions, and document that assessment before the system is placed on the market or put into service.",
+      "defaultSeverity": "high"
+    },
+    {
+      "id": "EUAIA-Art4",
+      "title": "AI literacy of staff",
+      "reference": "Art. 4",
+      "referenceUrl": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj",
+      "summary": "Providers and deployers of any AI system take measures to support the AI literacy of the staff and other people who operate or use AI systems on their behalf, taking into account their knowledge, the context of use and the people affected. The duty has applied since 2 February 2025; Regulation (EU) 2026/1744 changed its wording from ensuring a sufficient level of AI literacy to supporting its development. Training records and policies are held by the organization and cannot be seen in code.",
+      "evidenceCategories": [
+        "ai_systems"
+      ],
+      "assessment": "organizational",
+      "orgEvidenceRequired": true,
+      "agentQuestions": [],
+      "rules": [],
+      "remediation": "Give the people who build, operate or use the AI systems training suited to their role (how the models behave, their limits, the risks to affected people and the organization's rules for using AI), and keep a record of who received it and when.",
+      "defaultSeverity": "low"
+    },
+    {
+      "id": "EUAIA-Art5",
+      "title": "Prohibited AI practices",
+      "reference": "Art. 5",
+      "referenceUrl": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj",
+      "summary": "Some AI practices are banned outright, for providers and deployers alike: manipulative or deceptive techniques that distort behaviour and cause significant harm, exploiting vulnerabilities due to age, disability or social or economic situation, social scoring, predicting that a person will commit a crime from profiling alone, untargeted scraping of facial images to build face recognition databases, emotion recognition in the workplace or in education (except for medical or safety reasons), biometric categorisation that infers race, political opinions, trade union membership, religion, sex life or sexual orientation, and real-time remote biometric identification in public spaces for law enforcement outside narrow exceptions. These bans apply since 2 February 2025. Regulation (EU) 2026/1744 adds a ban on AI systems that generate non-consensual intimate imagery of real people or child sexual abuse material, from 2 December 2026. Whether a practice is banned often depends on where and on whom the system is used, which the code may not show.",
+      "evidenceCategories": [
+        "ai_systems",
+        "sensitive_data",
+        "personal_data_inventory"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": true,
+      "agentQuestions": [
+        "Does the code infer emotions, attention or intent from faces, voices, keystrokes or text, and is it used on employees, job candidates, students or exam takers?",
+        "Does the code score or rank people by their social behaviour or personal traits in a way that leads to unfavourable treatment in an unrelated context, or predict that a person will commit an offence from profiling or personality traits alone?",
+        "Does the code categorise people from biometric data (face, voice, gait) to infer race, political opinions, trade union membership, religion, sex life or sexual orientation, or scrape facial images from the internet or CCTV to build a face recognition database?",
+        "Does the code use dark patterns, subliminal or deliberately manipulative techniques, or target children, people with disabilities or people in financial hardship in a way that could cause them significant harm?",
+        "Can an image or video generation feature produce sexual or intimate images of real, identifiable people without their consent, or child sexual abuse material, and what filters or safeguards does the code apply?"
+      ],
+      "rules": [],
+      "remediation": "Remove or redesign any feature that falls under a prohibited practice; these bans carry the highest fines in the Act. Where a ban depends on context (for example emotion recognition, allowed for medical or safety reasons), document the intended use and the technical and contractual limits that keep the system out of the banned context, and have that reviewed by a lawyer. For generative image or video features, add and test safeguards against intimate imagery of real people and child sexual abuse material.",
+      "defaultSeverity": "critical"
+    },
+    {
+      "id": "EUAIA-Art50",
+      "title": "Transparency for AI interaction, synthetic content and deepfakes",
+      "reference": "Art. 50",
+      "referenceUrl": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj",
+      "summary": "Applies whatever the risk class, since 2 August 2026. Providers design AI systems that interact with people (chatbots, voice agents) so that people are told they are dealing with an AI system, unless that is obvious from the context. Providers of systems that generate synthetic audio, images, video or text mark the output as artificially generated in a machine-readable, detectable way; under Regulation (EU) 2026/1744 generative systems already on the market before 2 August 2026 had until 2 December 2026 to add the marking. Deployers of emotion recognition or biometric categorisation tell the people exposed to it, and deployers who publish deepfakes, or AI-generated text on matters of public interest without human editorial review, disclose that the content is AI-generated. The information is given clearly at the latest at the first interaction or exposure. The scanner can show that an AI SDK is used and look for disclosure text; it cannot prove that a notice is missing or that the context makes it obvious.",
+      "evidenceCategories": [
+        "ai_systems"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "Where the code lets people talk or chat with an AI (chat widget, assistant, voice bot, AI-written email or support reply), does the UI tell them at or before the first interaction that they are dealing with an AI system, or is that obvious from the context?",
+        "Does generated image, audio, video or text output carry a machine-readable marking (C2PA or other content credentials, watermarking, metadata flags), or does the provider's API add one that the code keeps intact?",
+        "Are AI-generated or AI-altered images, audio or video of real people, places or events (deepfakes), and AI-generated text published on matters of public interest, labelled as AI-generated where they are shown?",
+        "If the code performs emotion recognition or biometric categorisation, are the people exposed to it told before or when it runs?",
+        "Are the ai-without-disclosure matches real gaps, or is a disclosure shown in a place the scanner did not search (a shared layout, a translation file, a server-rendered template, the provider's own UI)? Cite the disclosure to replace the inference."
+      ],
+      "rules": [
+        {
+          "when": {
+            "check": "ai-without-disclosure"
+          },
+          "status": "partial",
+          "severity": "medium",
+          "overridable": true
+        }
+      ],
+      "remediation": "Show a clear notice wherever people interact with an AI system (for example a label in the chat window and in the first message), label deepfakes and AI-generated public-interest text where they are published, and attach machine-readable provenance (C2PA content credentials or a watermark) to generated media. Keep the disclosure text in the repository so it can be reviewed, and do not strip provenance metadata from the provider's output.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "EUAIA-Art9",
+      "title": "Risk management system (high-risk systems only)",
+      "reference": "Art. 9",
+      "referenceUrl": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj",
+      "summary": "Applies only if the system is high-risk (see EUAIA-Art6), from 2 December 2027 for Annex III systems and 2 August 2028 for Annex I systems. The provider runs a documented, continuous risk management process over the system's whole life: it identifies known and foreseeable risks to health, safety and fundamental rights, including from reasonably foreseeable misuse, adopts measures against them, tests the system against defined metrics before it is placed on the market, and considers effects on children and other vulnerable groups. This is a process and its records, held by the organization.",
+      "evidenceCategories": [
+        "ai_systems"
+      ],
+      "assessment": "organizational",
+      "orgEvidenceRequired": true,
+      "agentQuestions": [],
+      "rules": [],
+      "remediation": "If the system is high-risk, set up and document a risk management process for it: a risk register covering intended use and foreseeable misuse, the measures chosen for each risk, the test plan and metrics, and a review schedule tied to post-market monitoring. If it is not high-risk, record the classification reasoning (EUAIA-Art6) instead.",
+      "defaultSeverity": "high"
+    },
+    {
+      "id": "EUAIA-Art10",
+      "title": "Data and data governance (high-risk systems only)",
+      "reference": "Art. 10",
+      "referenceUrl": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj",
+      "summary": "Applies only if the system is high-risk and its models are trained with data. Training, validation and test data sets are subject to data governance practices: documented design choices, the origin of the data and, for personal data, the original purpose of collection, preparation steps such as labelling and cleaning, an assessment of whether the data is relevant, representative and as free of errors as possible for the intended purpose, and an examination of possible biases with measures to detect and correct them. Special categories of personal data may be processed for bias detection only under the strict safeguards of Article 10(5). The repository may hold data pipelines and dataset descriptions; the data itself and its provenance records usually live elsewhere.",
+      "evidenceCategories": [
+        "ai_systems",
+        "personal_data_inventory",
+        "sensitive_data"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": true,
+      "agentQuestions": [
+        "Does the repository train, fine-tune or evaluate models, and if so where do the training, validation and test data come from (loaders, download scripts, dataset cards), and is their origin and collection purpose recorded?",
+        "Are data preparation steps (labelling, cleaning, filtering, deduplication, splitting) in code and reproducible, with the split between training, validation and test data kept apart?",
+        "Is there code or a documented step that checks the data and the model output for bias across groups of people (fairness metrics, per-group evaluation), and what is done when a gap is found?",
+        "If special categories of personal data (health, ethnicity, religion, biometric data) are used to detect bias, are they pseudonymised, access-restricted, kept apart from other data and deleted once the bias is corrected?"
+      ],
+      "rules": [],
+      "remediation": "If the system is high-risk, document each data set (source, collection purpose, preparation steps, known gaps) in a dataset card kept with the training code, add per-group evaluation to the test suite, and keep any special-category data used for bias detection separate, pseudonymised and deleted after use. If it is not high-risk, record the classification reasoning (EUAIA-Art6).",
+      "defaultSeverity": "high"
+    },
+    {
+      "id": "EUAIA-Art11",
+      "title": "Technical documentation and instructions for use (high-risk systems only)",
+      "reference": "Art. 11, Art. 13, Art. 18, Annex IV",
+      "referenceUrl": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj",
+      "summary": "Applies only if the system is high-risk. Before the system is placed on the market, the provider draws up technical documentation with the content listed in Annex IV (intended purpose, design and architecture, data, testing and metrics, human oversight measures, risk management, changes over its life), keeps it for ten years, and gives deployers instructions for use that explain the system's capabilities, limits, accuracy, oversight measures and log handling. Model cards, architecture notes or README files in the repository can be part of this documentation, but the complete file is held by the organization.",
+      "evidenceCategories": [
+        "ai_systems"
+      ],
+      "assessment": "organizational",
+      "orgEvidenceRequired": true,
+      "agentQuestions": [],
+      "rules": [],
+      "remediation": "If the system is high-risk, assemble the Annex IV technical documentation (version it alongside the code where possible: model cards, architecture and data descriptions, test reports), write instructions for use for deployers, and keep both for ten years after the system is placed on the market. If it is not high-risk, record the classification reasoning (EUAIA-Art6).",
+      "defaultSeverity": "high"
+    },
+    {
+      "id": "EUAIA-Art12",
+      "title": "Record-keeping and automatic event logs (high-risk systems only)",
+      "reference": "Art. 12, Art. 19",
+      "referenceUrl": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj",
+      "summary": "Applies only if the system is high-risk. The system must technically allow events to be recorded automatically over its whole life, so that its operation can be traced, risky situations and substantial modifications identified, and post-market monitoring carried out. Providers keep the logs under their control for at least six months, longer where other EU or national law requires (Article 19); deployers have the matching duty in Article 26(6). The code can show whether AI calls are logged, with what fields, and where the logs go; the retention period of the log store is usually set outside the repository. Logs that hold personal data are still subject to the GDPR.",
+      "evidenceCategories": [
+        "ai_systems",
+        "logging_errors",
+        "retention"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": true,
+      "agentQuestions": [
+        "Does the code record each use of the AI system automatically (timestamp, model and version, a reference to the input, the output or decision, and the user or operator involved), and is this a structured event log rather than ad hoc debug output?",
+        "Are the logs sent to a store that the application cannot alter or delete, and is a retention of at least six months configured in code or infrastructure files?",
+        "Can a logged AI output be traced back to the model version, prompt or configuration and the input data that produced it?",
+        "Do the AI logs hold more personal data than tracing needs (full prompts with names, emails or health data; see any pii-log evidence), and is that data masked or referenced by id instead?"
+      ],
+      "rules": [],
+      "remediation": "If the system is high-risk, add a structured audit log for every AI decision or output (time, model version, input reference, output, operator), send it to an append-only store with a retention of at least six months, and reference personal data by id rather than copying it into the log. If it is not high-risk, record the classification reasoning (EUAIA-Art6).",
+      "defaultSeverity": "high"
+    },
+    {
+      "id": "EUAIA-Art14",
+      "title": "Human oversight (high-risk systems only)",
+      "reference": "Art. 14",
+      "referenceUrl": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj",
+      "summary": "Applies only if the system is high-risk. The system is designed so that natural persons can oversee it while it is in use: understand its capacities and limits, watch for anomalies, stay aware of the tendency to over-rely on its output, interpret the output correctly, decide not to use it or to disregard, override or reverse it, and interrupt it through a stop button or similar procedure. For remote biometric identification, an identification must be verified by two people before any action is taken. Code can show whether such review, override and stop paths exist; who is assigned to oversight and their training are organizational facts.",
+      "evidenceCategories": [
+        "ai_systems",
+        "authn_authz"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": true,
+      "agentQuestions": [
+        "Do AI outputs that affect people (decisions, scores, rankings, generated messages) go through a human review or approval step before they take effect, or are they applied automatically?",
+        "Can an authorized operator override, correct or reverse an AI output, and is that action recorded?",
+        "Is there a way to stop or disable the AI feature quickly (feature flag, kill switch, fallback to a manual process) without a deployment?",
+        "Does the UI show reviewers the information they need to judge the output (confidence, the main inputs or reasons, known limits), rather than only a final answer?"
+      ],
+      "rules": [],
+      "remediation": "If the system is high-risk, add a review and approval step for outputs that affect people, an override that is logged, a feature flag or kill switch that stops the AI path, and UI cues that help reviewers judge the output; assign and train the people who do the oversight. If it is not high-risk, record the classification reasoning (EUAIA-Art6).",
+      "defaultSeverity": "high"
+    },
+    {
+      "id": "EUAIA-Art15",
+      "title": "Accuracy, robustness and cybersecurity (high-risk systems only)",
+      "reference": "Art. 15",
+      "referenceUrl": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj",
+      "summary": "Applies only if the system is high-risk. The system achieves an appropriate level of accuracy, robustness and cybersecurity and performs consistently over its life; the accuracy metrics are declared in the instructions for use. It is resilient to errors, faults and inconsistencies (with fallback plans), and to attempts to alter its use or output by exploiting its weaknesses, including data or model poisoning, adversarial examples and prompt injection, and attacks on its confidentiality. Hard-coded secrets, SQL built by concatenation and disabled TLS verification are security gaps the code proves, but whether this article applies depends on the classification, so these rules are partial here and the agent judges fail only for a system confirmed as high-risk.",
+      "evidenceCategories": [
+        "ai_systems",
+        "credentials",
+        "crypto",
+        "database_access",
+        "input_validation",
+        "dependencies"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": true,
+      "agentQuestions": [
+        "Is untrusted content (user input, retrieved documents, web pages, emails, tool results) kept apart from system instructions in prompts, and are AI outputs validated or escaped before they reach SQL, shell commands, HTML, file paths or tool calls?",
+        "Are accuracy or quality metrics for the model measured on a held-out or evaluation set, ideally in CI, and does a drop below a threshold block a release?",
+        "Does the code handle model errors, timeouts, empty or malformed output and provider outages with a safe fallback, rather than passing them on as results?",
+        "Are model files, training data and API keys for AI providers protected (no secrets in code, pinned and verified model downloads, access-controlled storage)?",
+        "Are the tls-verify-disabled matches only in tests, fixtures or local-development code that never runs against production, or do they reach production code paths?"
+      ],
+      "rules": [
+        {
+          "when": {
+            "category": "credentials"
+          },
+          "status": "partial",
+          "severity": "critical"
+        },
+        {
+          "when": {
+            "check": "sql-concat"
+          },
+          "status": "partial",
+          "severity": "high"
+        },
+        {
+          "when": {
+            "check": "tls-verify-disabled"
+          },
+          "status": "partial",
+          "severity": "high",
+          "overridable": true
+        }
+      ],
+      "remediation": "Fix the security findings in this report whatever the risk class. If the system is high-risk, also separate untrusted content from instructions in prompts, validate model output before it is used, add an evaluation set and accuracy threshold to CI, handle model failures with a safe fallback, pin and verify model artifacts, and declare the accuracy metrics in the instructions for use. If it is not high-risk, record the classification reasoning (EUAIA-Art6).",
+      "defaultSeverity": "high"
+    },
+    {
+      "id": "EUAIA-Art26",
+      "title": "Deployer duties and fundamental rights impact assessment (high-risk systems only)",
+      "reference": "Art. 26, Art. 27",
+      "referenceUrl": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj",
+      "summary": "Applies only to deployers of high-risk systems. A deployer uses the system according to the provider's instructions, assigns human oversight to competent people, makes sure input data it controls is relevant, monitors operation and reports serious incidents, keeps the logs under its control for at least six months, informs workers and their representatives before using the system at work, and informs people that a high-risk system is used to make or assist decisions about them. Public bodies, private entities providing public services, and deployers that assess creditworthiness or price life and health insurance also carry out a fundamental rights impact assessment before first use (Article 27). These are organizational duties and records.",
+      "evidenceCategories": [
+        "ai_systems"
+      ],
+      "assessment": "organizational",
+      "orgEvidenceRequired": true,
+      "agentQuestions": [],
+      "rules": [],
+      "remediation": "If the organization deploys a high-risk system, assign trained oversight staff, follow and keep the provider's instructions for use, monitor the system and report serious incidents, keep its logs for at least six months, inform workers and affected people, and carry out and record a fundamental rights impact assessment where Article 27 requires one. Otherwise record why these duties do not apply (EUAIA-Art6).",
+      "defaultSeverity": "high"
+    },
+    {
+      "id": "EUAIA-Art53",
+      "title": "General-purpose AI model provider duties",
+      "reference": "Art. 53, Art. 55",
+      "referenceUrl": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj",
+      "summary": "Applies only to providers of general-purpose AI models, that is organizations that train such a model and place it on the market or make it available to others (including under an open licence). Calling a third-party model through an API does not make the organization a GPAI model provider; modifying a model can, where the modification is substantial (see the Commission's guidelines on GPAI providers). Since 2 August 2025 providers keep technical documentation, give downstream providers the information they need, put in place a policy to respect EU copyright law including text and data mining opt-outs, and publish a summary of the training content; models placed on the market before that date have until 2 August 2027. Models with systemic risk carry further duties (Article 55). Most of this is documentation held by the organization; training and crawling code can be checked.",
+      "evidenceCategories": [
+        "ai_systems"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": true,
+      "agentQuestions": [
+        "Does the repository pre-train or fine-tune a general-purpose model (one that can perform a wide range of tasks) that is released or offered to others, or does it only call third-party models?",
+        "If the code crawls or downloads web content for training, does it honour robots.txt and other machine-readable text and data mining opt-outs, and record the sources it used?",
+        "Is there a model card or technical documentation for the model (architecture, training process, data sources, compute, evaluation results, intended and prohibited uses) in the repository?"
+      ],
+      "rules": [],
+      "remediation": "If the organization provides a general-purpose AI model, keep its technical documentation and downstream information up to date, adopt and apply a copyright policy that honours text and data mining opt-outs, and publish the training content summary using the Commission's template. If it only uses third-party models, record that in the AI inventory (EUAIA-Art6).",
+      "defaultSeverity": "medium"
+    }
+  ]
+}

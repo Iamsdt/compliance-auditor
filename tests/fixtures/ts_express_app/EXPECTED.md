@@ -4,6 +4,7 @@
 - No rate limiting on `POST /login`.
 - SQL built by string concatenation (`src/server.ts`).
 - `users` table with email and password columns (`src/db.ts`).
+- `src/analytics.ts` loads a Segment analytics SDK (tracker) and sends the user's email with no Global Privacy Control handling: the CCPA `tracker-without-gpc` inference fires, with the SDK listed as context (heading "Trackers found (not violations)").
 - Detection: typescript, express, postgresql, npm. `node_modules/.bin/eslint` is a stub that tests never run (it is git-ignored by the repo `.gitignore`; force-add if needed).
 
 ## Checks for evals/check-run.mjs

@@ -96,7 +96,7 @@ const runs = () => [
 ];
 
 const prov = () => ({
-  skillVersion: "0.2.2", catalogVersion: "gdpr-2026.12", rulesetVersion: "rules-0123456789",
+  skillVersion: "0.3.0", catalogVersion: "gdpr-2026.12", rulesetVersion: "rules-0123456789",
   scanners: [{ name: "ast-grep", version: "0.51.3" }], buildToolsRan: true,
   gitSha: null, gitDirty: false, assessedAt: "2026-12-08T14:32:10.000Z",
 });
@@ -306,7 +306,7 @@ test("renderReport rejects a template without exactly one placeholder", () => {
 
 test("report contains provenance", () => {
   const data = build();
-  assert.equal(data.meta.skill_version, "0.2.2");
+  assert.equal(data.meta.skill_version, "0.3.0");
   assert.equal(data.meta.catalog_version, "gdpr-2026.12");
   assert.equal(data.meta.ruleset_version, "rules-0123456789");
   assert.equal(data.meta.commit, "");
@@ -321,7 +321,7 @@ test("report contains provenance", () => {
 
 test("collectProvenance reads skill version and versions", () => {
   const p0 = collectProvenance({ runs: runs(), catalog: catalog() });
-  assert.equal(p0.skillVersion, "0.2.2");
+  assert.equal(p0.skillVersion, "0.3.0");
   assert.equal(p0.catalogVersion, "gdpr-2026.12");
   assert.equal(typeof p0.rulesetVersion, "string");
   assert.equal(p0.buildToolsRan, true);
@@ -487,7 +487,7 @@ const VALID_LIST = new RegExp(escapeRe(listFrameworks().join(", ")));
 test("report file names per framework", () => {
   const frameworks = listFrameworks();
   assert.ok(frameworks.length > 0 && !frameworks.includes(NO_CATALOG));
-  const expected = { gdpr: "gdpr-report.html", soc2: "soc2-report.html", dpdp: "dpdp-report.html", ccpa: "ccpa-cpra-report.html" };
+  const expected = { gdpr: "gdpr-report.html", soc2: "soc2-report.html", dpdp: "dpdp-report.html", ccpa: "ccpa-cpra-report.html", iso27701: "iso27701-report.html", euaiact: "eu-ai-act-report.html" };
   for (const fw of frameworks) {
     assert.equal(reportFileName(fw), expected[fw] ?? `${fw}-report.html`, fw);
   }
@@ -618,4 +618,16 @@ test("M12: the disclaimer is static text in <noscript> and in the footer", () =>
   assert.ok(noscript.includes(DISCLAIMER), "noscript has no disclaimer");
   const staticFooter = /<footer[^>]*>([\s\S]*?)<\/footer>/.exec(t.replace(/<script[\s\S]*?<\/script>/g, ""))?.[1] ?? "";
   assert.ok(staticFooter.includes(DISCLAIMER), "no static footer with the disclaimer");
+});
+
+test("AI SDK context gets its own heading; mixed context keeps the generic one", async () => {
+  const { contextHeading, describeMatches, GENERIC_CONTEXT_HEADING } = await import("../skills/compliance-auditor/scripts/lib/rules.mjs");
+  assert.equal(contextHeading(["ai-sdk", "ai-sdk"]), "AI SDK calls found (not violations)");
+  assert.equal(contextHeading(["ai-sdk", "tracker-sdk"]), GENERIC_CONTEXT_HEADING);
+  const at = (p, n) => ({ path: p, startLine: n, endLine: n });
+  const inference = { ruleId: "ai-without-disclosure", location: null, message: "Heuristic inference: no disclosure. AI SDKs: a.py:1" };
+  const sdk = { ruleId: "ai-sdk", location: at("a.py", 1), message: "AI model SDK in use (record it in the AI system inventory)" };
+  const text = describeMatches({ when: { check: "ai-without-disclosure" } }, [inference], [sdk]);
+  assert.match(text, /AI SDKs: see below\./);
+  assert.match(text, /AI SDK calls found \(listed as context, not violations\):\n- a\.py:1: AI model SDK in use/);
 });

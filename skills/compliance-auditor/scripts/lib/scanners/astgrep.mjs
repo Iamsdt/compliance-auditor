@@ -80,7 +80,7 @@ const MAX_LISTED_ROUTES = 40;
 
 // Absence findings inferred from what the rules saw (no rule can match a missing thing).
 export function deriveAbsence(evidence) {
-  return [...deriveNoErasure(evidence), ...deriveNoGpc(evidence)];
+  return [...deriveNoErasure(evidence), ...deriveNoGpc(evidence), ...deriveNoAiDisclosure(evidence)];
 }
 
 // Infer "no erasure endpoint". Only when routes were found (so the routing style is
@@ -123,6 +123,27 @@ function deriveNoGpc(evidence) {
     category: "consent",
     location: null,
     message: `Heuristic inference: ${trackers.length} advertising/analytics SDK or tag reference(s) found, but no code reads the Sec-GPC header or navigator.globalPrivacyControl. A consent-management platform configured outside the repository may honor the signal, so confirm by review. Trackers: ${listed.join("; ")}${more}`,
+    snippet: null,
+    severity: "medium",
+    confidence: "low",
+    provenance: "scanner",
+  }];
+}
+
+// AI SDK calls found but no text tells users they deal with AI or marks content as AI-generated.
+function deriveNoAiDisclosure(evidence) {
+  const calls = evidence.filter((e) => e.ruleId === "ai-sdk");
+  if (calls.length === 0 || evidence.some((e) => e.ruleId === "ai-disclosure")) return [];
+  const listed = calls.slice(0, MAX_LISTED_ROUTES).map((e) => (e.location ? `${e.location.path}:${e.location.startLine}` : "?"));
+  const more = calls.length > MAX_LISTED_ROUTES ? `; and ${calls.length - MAX_LISTED_ROUTES} more` : "";
+  const ruleId = "ai-without-disclosure";
+  return [{
+    id: evidenceId({ tool: name, ruleId, path: "", startLine: 0 }),
+    tool: name,
+    ruleId,
+    category: "ai_systems",
+    location: null,
+    message: `Heuristic inference: ${calls.length} AI model SDK or inference API reference(s) found, but no code text tells users they are dealing with AI or marks content as AI-generated. The disclosure may live in HTML templates, translation files or a CMS that are not scanned, and AI used only internally may need none, so confirm by review. AI SDKs: ${listed.join("; ")}${more}`,
     snippet: null,
     severity: "medium",
     confidence: "low",
