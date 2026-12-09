@@ -1,0 +1,334 @@
+{
+  "framework": "soc2",
+  "title": "SOC 2 Trust Services Criteria (AICPA 2017 TSC, revised points of focus 2022)",
+  "version": "soc2-2026.12.1",
+  "scopeNote": "A code audit covers only a slice of SOC 2: the Trust Services Criteria for which the repository can give evidence. This report is not a SOC 2 report and not a substitute for one; only a licensed CPA firm can issue a SOC 2 report after examining how the controls are designed and, for a Type 2 report, how they operated over a period. A pass here means only that the repository shows no gap for the questions asked; it does not mean the criterion is met. This catalog does not assess CC6.4, CC6.5, CC9.1, Processing Integrity (PI1) or Privacy (P1-P8), and groups CC1-CC5 as one organizational item.",
+  "controls": [
+    {
+      "id": "SOC2-CC1-CC5",
+      "title": "Governance, risk assessment, monitoring and policies",
+      "reference": "CC1.1-CC1.5, CC2.1-CC2.3, CC3.1-CC3.4, CC4.1-CC4.2, CC5.1-CC5.3",
+      "referenceUrl": "https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022",
+      "summary": "These criteria cover the control environment, internal and external communication, risk assessment, monitoring of controls and the policies that put control activities in place. They are about how the organization is run and cannot be judged from code. A code audit covers only a small slice of SOC 2 and cannot produce or replace a SOC 2 report, which only a licensed CPA firm can issue.",
+      "evidenceCategories": [],
+      "assessment": "organizational",
+      "orgEvidenceRequired": true,
+      "agentQuestions": [],
+      "rules": [],
+      "remediation": "Keep the documents an auditor will ask for: code of conduct, organization chart and security roles, board or management oversight, a yearly risk assessment including fraud risk, security policies that staff acknowledge, and records of control monitoring and how deficiencies were fixed.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "SOC2-CC6.1",
+      "title": "Logical access, authentication and encryption of data",
+      "reference": "CC6.1",
+      "referenceUrl": "https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022",
+      "summary": "The system should restrict access to protected data and functions through authentication and authorization, manage credentials for software and infrastructure, protect encryption keys and encrypt data at rest where the risk calls for it. Code can show how users are authenticated, how routes are authorized, how secrets and passwords are handled and whether queries are safe.",
+      "evidenceCategories": [
+        "authn_authz",
+        "credentials",
+        "crypto",
+        "session_tokens",
+        "database_access",
+        "sensitive_data"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "Do all routes that read or change protected data require authentication (middleware, dependency, guard or decorator), and which routes are left open on purpose?",
+        "Is authorization checked per record or per role, so a caller cannot read or change another user's or tenant's data by changing an id?",
+        "Are passwords stored with bcrypt, scrypt or Argon2, and are sessions or tokens signed, given an expiry and invalidated on logout?",
+        "Are secrets, API keys and signing or encryption keys read from the environment or a secret manager, with no real values in code, config files or examples?",
+        "Is sensitive data encrypted at rest (column encryption, encrypted storage settings in config or infrastructure code), or stored in plain text?"
+      ],
+      "rules": [
+        {
+          "when": {
+            "check": "weak-hash"
+          },
+          "status": "fail",
+          "severity": "high"
+        },
+        {
+          "when": {
+            "check": "sql-concat"
+          },
+          "status": "fail",
+          "severity": "high"
+        },
+        {
+          "when": {
+            "category": "credentials"
+          },
+          "status": "fail",
+          "severity": "critical"
+        }
+      ],
+      "remediation": "Put authentication on every non-public route by default and check ownership or role for each record. Hash passwords with bcrypt, scrypt or Argon2 and use SHA-256 or better elsewhere. Use parameterized queries. Remove committed secrets, rotate them and load them from the environment or a secret manager. Encrypt sensitive data at rest and keep keys out of the repository.",
+      "defaultSeverity": "high"
+    },
+    {
+      "id": "SOC2-CC6.2-CC6.3",
+      "title": "Granting, reviewing and removing user access",
+      "reference": "CC6.2, CC6.3",
+      "referenceUrl": "https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022",
+      "summary": "Access to systems should be requested, approved, reviewed regularly and removed when no longer needed, following least privilege and separation of duties. Code can show which roles exist, but whether access is actually granted, reviewed and removed correctly is an operating process that needs organizational records.",
+      "evidenceCategories": [
+        "authn_authz"
+      ],
+      "assessment": "organizational",
+      "orgEvidenceRequired": true,
+      "agentQuestions": [],
+      "rules": [],
+      "remediation": "Keep access request and approval records, run periodic access reviews for production, cloud consoles, databases and the code host, remove access promptly when people leave or change role, and keep the evidence of each review.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "SOC2-CC6.6",
+      "title": "Protection at the system boundary",
+      "reference": "CC6.6",
+      "referenceUrl": "https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022",
+      "summary": "The system should protect itself against threats from outside its boundary: limit what can reach it, require stronger authentication for outside access to sensitive functions, and protect credentials sent from outside. Firewalls and network setup are usually outside the repository; code and infrastructure files can show part of it.",
+      "evidenceCategories": [
+        "authn_authz",
+        "input_validation",
+        "session_tokens"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "Are login, password reset and other public endpoints protected against brute force (rate limiting, lockout, CAPTCHA)?",
+        "Is CORS restricted to known origins instead of a wildcard with credentials, and are security headers set (helmet or equivalent)?",
+        "Do admin or internal endpoints require extra protection (separate auth, MFA, IP allowlist), or are they exposed on the public app?",
+        "If the repository holds infrastructure code (Terraform, Kubernetes, Docker Compose, cloud templates), are databases and internal services kept off public networks and are inbound ports limited?"
+      ],
+      "rules": [],
+      "remediation": "Add rate limiting and lockout to authentication endpoints, restrict CORS to known origins, set security headers, put admin functions behind stronger authentication or a private network, and keep databases and internal services off public addresses.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "SOC2-CC6.7",
+      "title": "Encryption in transit and control of data movement",
+      "reference": "CC6.7",
+      "referenceUrl": "https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022",
+      "summary": "Information should move only to authorized users and systems, and be protected while it moves, for example with TLS or other secure channels. Code can show whether connections use TLS, whether certificate checks are switched off and whether exports or file transfers are restricted.",
+      "evidenceCategories": [
+        "crypto",
+        "session_tokens",
+        "file_storage"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "Do outbound HTTP clients, database URLs and message-broker connections use TLS (https, sslmode=require, tls=true), with no certificate verification switched off (verify=False, rejectUnauthorized: false, danger_accept_invalid_certs)?",
+        "Does the app force HTTPS (redirect or HSTS) and set session cookies with Secure and HttpOnly?",
+        "Are bulk exports, downloads and file shares limited to authorized users, and are signed or expiring URLs used for stored files?",
+        "Are webhooks and service-to-service calls authenticated, for example with signatures or mutual TLS?",
+        "Are the tls-verify-disabled matches (verify=False, rejectUnauthorized: false, NODE_TLS_REJECT_UNAUTHORIZED=0, unverified SSL contexts) only in tests, fixtures or local-development code that never runs against production, or do they reach production code paths?"
+      ],
+      "rules": [
+        {
+          "when": {
+            "check": "tls-verify-disabled"
+          },
+          "status": "fail",
+          "severity": "high",
+          "overridable": true
+        }
+      ],
+      "remediation": "Use TLS for every external and internal connection and never switch off certificate verification. Force HTTPS with HSTS, set Secure and HttpOnly on cookies, restrict exports and file downloads to authorized users, and sign webhook and service-to-service requests.",
+      "defaultSeverity": "high"
+    },
+    {
+      "id": "SOC2-CC6.8",
+      "title": "Preventing unauthorized or malicious software",
+      "reference": "CC6.8",
+      "referenceUrl": "https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022",
+      "summary": "The organization should prevent or detect unauthorized or malicious software. For a code repository this mostly means supply-chain hygiene: locked and verified dependencies, pinned build actions and images, and no code fetched and run at build time from unchecked sources. Antivirus and endpoint controls are outside the repository.",
+      "evidenceCategories": [
+        "dependencies"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "Is there a committed lockfile for each package manager (package-lock.json, pnpm-lock.yaml, poetry.lock, uv.lock, Cargo.lock), and does CI install from it (npm ci, --frozen-lockfile, --locked)?",
+        "Are CI actions and base container images pinned to a commit SHA or digest rather than a moving tag such as @main or :latest?",
+        "Do build or install scripts download and run code from the network without a checksum or signature check (curl | sh, unpinned git dependencies, postinstall scripts)?",
+        "Is there automated dependency or malware checking for new packages (Dependabot, Renovate, Socket, npm audit signatures)?"
+      ],
+      "rules": [],
+      "remediation": "Commit lockfiles and install from them in CI, pin CI actions and container images to digests, verify checksums for anything downloaded at build time, and enable automated dependency update and supply-chain checks.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "SOC2-CC7.1",
+      "title": "Detecting vulnerabilities and configuration changes",
+      "reference": "CC7.1",
+      "referenceUrl": "https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022",
+      "summary": "The organization should detect configuration changes that open new weaknesses and find newly discovered vulnerabilities, for example with regular vulnerability scans. Known-vulnerable dependencies in the repository and missing security scanning in CI are code-level signs.",
+      "evidenceCategories": [
+        "dependencies",
+        "input_validation"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "Does CI run dependency vulnerability scanning (npm audit, pip-audit, cargo audit, osv-scanner, Dependabot alerts) and static analysis (CodeQL, Semgrep, ESLint security rules), and does a finding fail the build?",
+        "Is infrastructure or container configuration scanned (Checkov, tfsec, Trivy) or kept to a defined baseline in code?",
+        "Do the dependency manifests pin versions that are still maintained, or are there very old major versions of frameworks and libraries?"
+      ],
+      "rules": [
+        {
+          "when": {
+            "category": "dependencies"
+          },
+          "status": "partial",
+          "severity": "medium"
+        }
+      ],
+      "remediation": "Run dependency, static-analysis and configuration scans in CI on every change and on a schedule, fail or triage on high findings, and update vulnerable dependencies.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "SOC2-CC7.2",
+      "title": "Security monitoring and audit logging",
+      "reference": "CC7.2",
+      "referenceUrl": "https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022",
+      "summary": "System components should be monitored for unusual activity that may be a security event, which needs logs of security-relevant actions and a way to analyze them. Code can show whether logins, permission changes and admin actions are logged; whether anyone reviews or alerts on those logs is outside the repository.",
+      "evidenceCategories": [
+        "logging_errors",
+        "authn_authz"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "Are security events logged with who, what and when: successful and failed logins, password and MFA changes, permission or role changes, admin actions and access to sensitive records?",
+        "Are logs structured and sent to a central place (logging library configuration, log shipper, APM or SIEM integration), rather than only printed to the console?",
+        "Are errors and exceptions captured (error tracking, handlers that log instead of swallowing them), without leaking stack traces to clients?",
+        "Are audit logs protected from change or deletion by the application itself, and are secrets and tokens kept out of them?"
+      ],
+      "rules": [],
+      "remediation": "Add an audit log for authentication, authorization and admin events with actor, action, target and time, send logs to a central store with alerting, capture errors centrally, and keep secrets and tokens out of logs.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "SOC2-CC7.3-CC7.5",
+      "title": "Security incident evaluation, response and recovery",
+      "reference": "CC7.3, CC7.4, CC7.5",
+      "referenceUrl": "https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022",
+      "summary": "Security events should be evaluated to decide whether they are incidents, and incidents handled through a defined response program covering containment, fixing, communication and recovery. This is an organizational process; code may hold runbooks but cannot show that the process works.",
+      "evidenceCategories": [
+        "logging_errors"
+      ],
+      "assessment": "organizational",
+      "orgEvidenceRequired": true,
+      "agentQuestions": [],
+      "rules": [],
+      "remediation": "Write an incident response plan with roles, severity levels, escalation and customer communication, test it at least yearly, and keep records and post-incident reviews of real incidents.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "SOC2-CC8.1",
+      "title": "Change management",
+      "reference": "CC8.1",
+      "referenceUrl": "https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022",
+      "summary": "Changes to infrastructure, data, software and procedures should be authorized, designed, documented, tested, approved and then deployed. Repository files such as CI workflows, test suites, CODEOWNERS and versioned migrations show part of this; branch protection and review settings live on the code host and need organizational evidence. CI can run outside the repository (an external pipeline or a separate repository). When the repository has no CI configuration, judge this control unknown and list the change-management evidence needed in missingOrgEvidence; do not mark it fail for the missing files alone.",
+      "evidenceCategories": [],
+      "assessment": "agent",
+      "orgEvidenceRequired": true,
+      "agentQuestions": [
+        "Is there a CI pipeline (.github/workflows, .gitlab-ci.yml, other CI config) that runs tests and checks on every pull request or push to the main branch?",
+        "Is there an automated test suite with meaningful coverage of the main features, and does CI fail when tests fail?",
+        "Does the repository define required reviewers (CODEOWNERS, a pull request template, documented review rules), and is deployment done by the pipeline rather than by hand from a laptop?",
+        "Are database schema changes and infrastructure changes kept as versioned migrations or infrastructure code, rather than applied by hand?"
+      ],
+      "rules": [],
+      "remediation": "Run tests and checks in CI on every change, protect the main branch with required reviews and passing checks, deploy only through the pipeline, keep schema and infrastructure changes as versioned code, and document an emergency-change process.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "SOC2-CC9.2",
+      "title": "Vendor and business partner risk",
+      "reference": "CC9.2",
+      "referenceUrl": "https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022",
+      "summary": "Risks from vendors and business partners should be assessed and managed, including their security and confidentiality commitments. Code can reveal which third-party services the system calls, but the assessments and contracts are organizational records.",
+      "evidenceCategories": [],
+      "assessment": "organizational",
+      "orgEvidenceRequired": true,
+      "agentQuestions": [],
+      "rules": [],
+      "remediation": "Keep a vendor inventory (the third-party APIs and SDKs found in the code are a starting point), review each critical vendor's SOC 2 report or security questionnaire yearly, and keep contracts with security and confidentiality terms.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "SOC2-A1.1-A1.3",
+      "title": "Availability: capacity, backups and recovery",
+      "reference": "A1.1, A1.2, A1.3",
+      "referenceUrl": "https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022",
+      "summary": "Applies only when the Availability category is in scope. Capacity should be monitored, data backed up and recovery infrastructure in place, and recovery plans tested. Infrastructure code may show backup settings, but whether backups run and restores are tested needs organizational evidence.",
+      "evidenceCategories": [
+        "database_access",
+        "file_storage"
+      ],
+      "assessment": "organizational",
+      "orgEvidenceRequired": true,
+      "agentQuestions": [],
+      "rules": [],
+      "remediation": "Monitor capacity, schedule and monitor backups of databases and stored files, keep recovery infrastructure, and test restores and the recovery plan at least yearly with written results.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "SOC2-C1.1",
+      "title": "Identifying and protecting confidential information",
+      "reference": "C1.1",
+      "referenceUrl": "https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022",
+      "summary": "Applies only when the Confidentiality category is in scope. Confidential information should be identified when received or created and protected for as long as it is kept. Code can show which fields are treated as sensitive and whether they leak into logs or API responses.",
+      "evidenceCategories": [
+        "sensitive_data",
+        "personal_data_inventory",
+        "logging_errors",
+        "crypto"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "Are confidential fields (customer data, personal data, financial data, secrets) marked or grouped in models or schemas, for example with a classification, a separate table or field-level encryption?",
+        "Are confidential fields kept out of logs, error messages and analytics events?",
+        "Do API responses return only the fields the caller needs, or whole database rows including confidential columns?"
+      ],
+      "rules": [
+        {
+          "when": {
+            "check": "pii-log"
+          },
+          "status": "partial",
+          "severity": "medium"
+        }
+      ],
+      "remediation": "Classify confidential data in the data model, encrypt or mask the most sensitive fields, use response schemas that leave confidential columns out, and stop writing confidential values to logs.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "SOC2-C1.2",
+      "title": "Disposal of confidential information",
+      "reference": "C1.2",
+      "referenceUrl": "https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022",
+      "summary": "Applies only when the Confidentiality category is in scope. Confidential information should be identified for destruction at the end of its retention period and then erased. Code can show purge jobs, expiry fields and deletion paths.",
+      "evidenceCategories": [
+        "retention",
+        "file_storage",
+        "database_access"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "Is there a scheduled job, TTL or database policy that deletes confidential records, files and logs after a set period?",
+        "When a customer or record is deleted, are related rows, uploaded files, caches and search indexes removed too, or only the main row?",
+        "Are soft-deleted records purged for good at some point?"
+      ],
+      "rules": [],
+      "remediation": "Define retention periods for confidential data, add scheduled purge jobs or TTLs, make deletion cascade to related records, files and caches, and record that disposal ran.",
+      "defaultSeverity": "medium"
+    }
+  ]
+}

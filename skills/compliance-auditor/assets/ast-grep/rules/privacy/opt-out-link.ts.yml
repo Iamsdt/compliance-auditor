@@ -1,0 +1,15 @@
+id: opt-out-link-ts
+language: typescript
+severity: info
+message: '"Do Not Sell or Share" / "Your Privacy Choices" / "Limit the Use" link text (evidence of a CCPA opt-out link)'
+rule:
+  any:
+    - kind: string
+    - kind: template_string
+    - kind: jsx_text
+  regex: '(?i)(do not sell( or share)? my personal information|your (california )?privacy choices|limit the use of my sensitive personal information)'
+metadata:
+  check: opt-out-link
+  category: consent
+  compliance_tags: [ccpa-1798.135]
+  confidence: medium

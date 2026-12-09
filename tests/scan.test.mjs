@@ -254,6 +254,32 @@ test("no absence evidence without inventory", () => {
   assert.deepEqual(astgrep.deriveAbsence([ev("route-inventory", 3)]), []);
 });
 
+test("tracker without gpc inferred only when no GPC handling is seen", () => {
+  const tracker = ev("tracker-sdk", 3, "personal_data_inventory", "Advertising, analytics or session-replay SDK or tag");
+  const out = astgrep.deriveAbsence([tracker]);
+  assert.equal(out.length, 1);
+  const [a] = out;
+  assert.equal(a.ruleId, "tracker-without-gpc");
+  assert.equal(a.category, "consent");
+  assert.equal(a.confidence, "low");
+  assert.equal(a.location, null);
+  assert.match(a.message, /Heuristic/);
+  assert.match(a.message, /app\/main\.py:3/);
+  assert.deepEqual(validateEvidence(a), []);
+  // GPC is read somewhere: no inference.
+  assert.deepEqual(astgrep.deriveAbsence([tracker, ev("gpc-signal", 9, "consent")]), []);
+  // No trackers: nothing to infer, even without GPC handling.
+  assert.deepEqual(astgrep.deriveAbsence([ev("opt-out-link", 4, "consent")]), []);
+});
+
+test("both absence inferences can fire together", () => {
+  const out = astgrep.deriveAbsence([
+    ev("route-inventory", 3), ev("pii-field", 20, "personal_data_inventory"),
+    ev("tracker-sdk", 5, "personal_data_inventory"),
+  ]);
+  assert.deepEqual(out.map((e) => e.ruleId).sort(), ["no-erasure-endpoint", "tracker-without-gpc"]);
+});
+
 // ---------- rules ----------
 
 test("generated rule copies up to date", () => {
@@ -269,7 +295,8 @@ test("ast-grep rule tests pass", { skip: NO_AST_GREP }, () => {
 });
 
 test("rule metadata uses known categories", () => {
-  const CHECKS = ["weak-hash", "pii-field", "pii-log", "sql-concat", "delete-route", "route-inventory"];
+  const CHECKS = ["weak-hash", "pii-field", "pii-log", "sql-concat", "delete-route", "route-inventory",
+    "tls-verify-disabled", "gpc-signal", "tracker-sdk", "opt-out-link"];
   const files = [];
   const walk = (d) => {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {

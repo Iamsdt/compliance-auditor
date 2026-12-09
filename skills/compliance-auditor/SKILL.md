@@ -1,10 +1,10 @@
 ---
 name: compliance-auditor
-description: Audits a codebase against GDPR and writes a standalone HTML report (SOC 2, India DPDP and California CCPA/CPRA are planned, not yet available). Detects languages, runs security and privacy scanners, maps code evidence to framework controls and flags gaps that need organizational evidence. Use when the user asks for a compliance audit, privacy review, GDPR/SOC 2/DPDP/CCPA readiness check, or a data-protection assessment of a repository.
+description: Audits a codebase against GDPR, SOC 2, India DPDP or California CCPA/CPRA and writes a standalone HTML report per framework. Detects languages, runs security and privacy scanners, maps code evidence to framework controls and flags gaps that need organizational evidence. It covers only what the code shows; it is not a legal opinion, and for SOC 2 it checks a code-level slice of the Trust Services Criteria, not a SOC 2 report. Use when the user asks for a compliance audit, privacy review, GDPR/SOC 2/DPDP/CCPA readiness check, or a data-protection assessment of a repository.
 license: Apache-2.0
 compatibility: Requires Node.js 22+. Optional - gitleaks, semgrep (experimental).
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # Compliance Auditor
@@ -62,9 +62,9 @@ Full walkthrough with real output: [references/workflow.md](references/workflow.
   `ROOT` is `OUT/.work/repo`, which exists only after the clone: follow the remote order in step 3.
   `assess.mjs` reads `ROOT` from `OUT/.work/profile.json`, so you never pass it after the scan.
 - Frameworks: use the ones the user named ("GDPR", "SOC 2", ...). If the user named none (for
-  example "Is this app compliant?" or "audit this repo"), you **must ask** in step 3, even though
-  only `gdpr` ships today. Never pick one yourself and never assume GDPR. If the user named only
-  frameworks that are not available yet, say so and offer GDPR in the same question. See
+  example "Is this app compliant?" or "audit this repo"), you **must ask** in step 3. Never pick
+  one yourself and never assume GDPR. If the user named a framework that has no catalog, say so
+  and offer the available ones in the same question. Ids, aliases and per-framework rules:
   [references/frameworks.md](references/frameworks.md).
 - `OUT`: `./compliance-reports` in the current directory unless the user gave another path. If
   `OUT` is inside `ROOT`, the scripts print a warning; tell the user once and suggest adding
@@ -121,8 +121,8 @@ as named ("for GDPR", "GDPR audit", "check SOC 2", "DPDP", "CCPA", "CPRA").
 Send one message holding every question that applies, then end your turn. Do not run `scan.mjs` or any later step until the user replies.
 
 - No framework named (no name or alias anywhere in the request): ask
-  > Which frameworks should I audit against: GDPR, SOC 2, India DPDP or CCPA/CPRA? Only GDPR is
-  > available in this version; the others are coming.
+  > Which frameworks should I audit against: GDPR, SOC 2, India DPDP or CCPA/CPRA? You can pick
+  > more than one.
 - A build tool applies: ask
   > ESLint / cargo clippy run your project's own code: clippy runs `build.rs`, proc macros,
   > `.cargo/config.toml` and `rust-toolchain.toml`; ESLint runs the repository's own
@@ -139,8 +139,7 @@ Rules for the questions:
 - Ask the build-tool question once. Never ask it a second time in the same audit.
 - Read the reply: pass `--allow-build` in step 4 only if the reply is an explicit yes to the
   build tools. A reply that is unclear about them, or does not mention them, means no.
-- For frameworks, use the ones the user picks from the four. Run the ones that ship now; for the
-  others, say they are not available yet.
+- For frameworks, run every one the user picks from the four, each through steps 5-7.
 
 ### 4. Scan
 
@@ -168,7 +167,11 @@ node <skill-dir>/scripts/controls.mjs --framework F --all   # also scanner-only 
 ```
 
 The default output lists the controls you must judge (`assessment: agent`). Each has
-`agentQuestions`, `evidenceCategories` and `scannerCovers`. For each control:
+`agentQuestions`, `evidenceCategories` and `scannerCovers`; read its `summary` too, which can say
+when to judge `unknown` instead of `fail` or `not_applicable`. A top-level `scopeNote`, when
+present, says what this framework's audit cannot settle; you repeat it in step 7. Read the
+framework's section of [references/frameworks.md](references/frameworks.md) before judging. For
+each control:
 
 1. Open `OUT/.work/evidence.json`; collect items whose `category` is in `evidenceCategories`.
    They point to where to start reading.
@@ -182,13 +185,17 @@ The default output lists the controls you must judge (`assessment: agent`). Each
      prove the absence, such as the full route list).
    - `unknown`: you could not decide from the code. Prefer this over guessing.
    - `not_applicable`: the control cannot apply (for example no personal data at all). Cite the
-     code that shows it (without a location it becomes `unknown`).
+     code that shows it (without a location it becomes `unknown`). If the thing could exist
+     outside the repository (a CI pipeline, a server-side data sale), use `unknown` with
+     `missingOrgEvidence` instead; the same holds for `fail`.
 4. `scannerCovers` shows what scanner rules already decide for this control. A scanner `fail` with
    `overridable: false` stays in the report whatever you write; do not argue with it, describe the
    rest of the control. A rule with `overridable: true` is a heuristic: your judgment replaces it
-   only if your status is `pass`, `partial` or `fail` and you cite `locations`. For GDPR-17's
-   `no-erasure-endpoint` inference, override it only by citing the actual erasure code path (route,
-   command or job that deletes or anonymizes a user), or the full route list for a `fail`.
+   only if your status is `pass`, `partial` or `fail` and you cite `locations`. For the
+   `no-erasure-endpoint` inference (GDPR-17, CCPA-1798.105, DPDP-12), override it only by citing
+   the actual erasure code path (route, command or job that deletes or anonymizes a user), or the
+   full route list for a `fail`. What to cite for other overridable rules is in
+   [references/frameworks.md](references/frameworks.md).
 5. Organizational controls (`--all` shows them, `assessment: organizational`, such as GDPR-6 and
    GDPR-30) cannot be decided from code: write `unknown` with a `missingOrgEvidence` list.
 
@@ -243,7 +250,8 @@ node <skill-dir>/scripts/assess.mjs --framework F --out OUT --judgments OUT/.wor
 node <skill-dir>/scripts/report.mjs --framework F --out OUT
 ```
 
-It prints the report path (`OUT/gdpr-report.html`). Summarize the findings:
+It prints the report path (`OUT/gdpr-report.html`; CCPA writes `ccpa-cpra-report.html`).
+Summarize the findings:
 
 ```bash
 node -e 'const f=require(require("path").resolve(process.argv[1]));const s={};for(const x of f)s[x.status]=(s[x.status]||0)+1;console.log(s);const r={critical:4,high:3,medium:2,low:1,info:0};f.filter(x=>x.status==="fail").sort((a,b)=>r[b.severity]-r[a.severity]).slice(0,5).forEach(x=>console.log(x.severity,x.controlId,x.title,x.evidence.map(e=>e.path+":"+e.startLine+"-"+e.endLine).join(", ")))' OUT/.work/findings.F.json
@@ -256,7 +264,10 @@ Your final message to the user contains:
 3. The top 5 fails, worst severity first, each with control id, title and `file:line`.
 4. Limitations: scanners that were missing, failed, timed out or were declined, and the
    organizational evidence still needed.
-5. The disclaimer: "Automated technical assessment. Not a legal opinion or certification."
+5. The framework's scope note, if `controls.mjs` printed a `scopeNote` (the report shows it in
+   its summary): for example whether the CCPA covers the business, DPDP commencement dates, or
+   that a SOC 2 code audit is not a SOC 2 report.
+6. The disclaimer: "Automated technical assessment. Not a legal opinion or certification."
 
 No verdict (hard rule 5): even if the user asked "Is this compliant?", do not answer yes or no and
 do not say "compliant", "not compliant", "certified", "passes" or "fails". Say what was found per

@@ -217,6 +217,8 @@ export function buildReportData({ catalog, findings, evidence = [], profile, run
     meta: {
       framework: catalog.framework,
       framework_title: catalog.title,
+      // What a code audit against this framework cannot settle; "" when the catalog has none.
+      scope_note: typeof catalog.scopeNote === "string" ? catalog.scopeNote : "",
       project: path.basename(path.resolve(profile.root)),
       // The directory name only: an absolute path would put the user's home and login name
       // into a report that is meant to be shared.

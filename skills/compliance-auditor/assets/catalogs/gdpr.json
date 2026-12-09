@@ -1,7 +1,7 @@
 {
   "framework": "gdpr",
   "title": "General Data Protection Regulation (EU) 2016/679",
-  "version": "gdpr-2026.12",
+  "version": "gdpr-2026.12.1",
   "controls": [
     {
       "id": "GDPR-5.1e",
@@ -92,7 +92,7 @@
       "title": "Right to erasure",
       "reference": "Art. 17(1)",
       "referenceUrl": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
-      "summary": "People can ask for their personal data to be deleted when there is no overriding reason to keep it. The system needs a way to actually erase a person's data.",
+      "summary": "People can ask for their personal data to be deleted when there is no overriding reason to keep it. The system needs a way to actually erase a person's data. A missing delete endpoint is a code gap, not proof that erasure requests go unanswered: a documented manual or admin erasure process (a runbook, a support workflow, a database procedure) can satisfy the right. If that process is not in the repository, it needs organizational evidence: the written procedure and records of handled requests.",
       "evidenceCategories": [
         "data_subject_rights",
         "personal_data_inventory",
@@ -104,14 +104,15 @@
         "Is there a delete or anonymize path for a user account (DELETE route, admin command, background job)?",
         "Does deletion reach related records, uploaded files, caches, search indexes and third-party processors, or only the main user row?",
         "Are deletes hard deletes or anonymization, and do soft-deleted rows still hold identifiable data?",
-        "Is the delete action protected so only the data subject or an authorized admin can trigger it?"
+        "Is the delete action protected so only the data subject or an authorized admin can trigger it?",
+        "If there is no delete route, is erasure done instead by an admin command, a script or a documented manual process (cite it when it is in the repository; when it is not, list the written procedure and records of handled requests in missingOrgEvidence)?"
       ],
       "rules": [
         {
           "when": {
             "check": "no-erasure-endpoint"
           },
-          "status": "fail",
+          "status": "partial",
           "severity": "high",
           "overridable": true
         }
@@ -172,7 +173,8 @@
         "input_validation",
         "logging_errors",
         "authn_authz",
-        "sensitive_data"
+        "sensitive_data",
+        "database_access"
       ],
       "assessment": "agent",
       "orgEvidenceRequired": false,

@@ -78,9 +78,14 @@ export function normalizeAstGrep(text, { root }) {
 
 const MAX_LISTED_ROUTES = 40;
 
-// Infer "no erasure endpoint" from what the rules saw. Only when routes were found
-// (so the routing style is understood), PII fields exist, and no DELETE route matched.
+// Absence findings inferred from what the rules saw (no rule can match a missing thing).
 export function deriveAbsence(evidence) {
+  return [...deriveNoErasure(evidence), ...deriveNoGpc(evidence)];
+}
+
+// Infer "no erasure endpoint". Only when routes were found (so the routing style is
+// understood), PII fields exist, and no DELETE route matched.
+function deriveNoErasure(evidence) {
   const of = (id) => evidence.filter((e) => e.ruleId === id);
   const routes = of("route-inventory");
   if (of("delete-route").length > 0 || routes.length === 0 || of("pii-field").length === 0) return [];
@@ -100,6 +105,27 @@ export function deriveAbsence(evidence) {
     snippet: null,
     severity: "medium",
     confidence: "medium",
+    provenance: "scanner",
+  }];
+}
+
+// Trackers found but nothing reads Sec-GPC / navigator.globalPrivacyControl.
+function deriveNoGpc(evidence) {
+  const trackers = evidence.filter((e) => e.ruleId === "tracker-sdk");
+  if (trackers.length === 0 || evidence.some((e) => e.ruleId === "gpc-signal")) return [];
+  const listed = trackers.slice(0, MAX_LISTED_ROUTES).map((e) => (e.location ? `${e.location.path}:${e.location.startLine}` : "?"));
+  const more = trackers.length > MAX_LISTED_ROUTES ? `; and ${trackers.length - MAX_LISTED_ROUTES} more` : "";
+  const ruleId = "tracker-without-gpc";
+  return [{
+    id: evidenceId({ tool: name, ruleId, path: "", startLine: 0 }),
+    tool: name,
+    ruleId,
+    category: "consent",
+    location: null,
+    message: `Heuristic inference: ${trackers.length} advertising/analytics SDK or tag reference(s) found, but no code reads the Sec-GPC header or navigator.globalPrivacyControl. A consent-management platform configured outside the repository may honor the signal, so confirm by review. Trackers: ${listed.join("; ")}${more}`,
+    snippet: null,
+    severity: "medium",
+    confidence: "low",
     provenance: "scanner",
   }];
 }

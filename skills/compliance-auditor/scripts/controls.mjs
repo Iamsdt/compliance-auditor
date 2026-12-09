@@ -26,6 +26,7 @@ export function main(argv) {
   const controls = catalog.controls.filter((c) => all || c.assessment === "agent");
   console.log(JSON.stringify({
     framework: catalog.framework, version: catalog.version,
+    ...(catalog.scopeNote ? { scopeNote: catalog.scopeNote } : {}),
     controls: controls.map((c) => ({
       id: c.id, title: c.title, reference: c.reference, referenceUrl: c.referenceUrl, summary: c.summary,
       remediation: c.remediation,

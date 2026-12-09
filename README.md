@@ -1,13 +1,13 @@
-# Compliance Auditor: GDPR Code Audit Skill for AI Coding Agents (SOC 2, DPDP and CCPA/CPRA planned)
+# Compliance Auditor: GDPR, SOC 2, DPDP and CCPA/CPRA Code Audit Skill for AI Coding Agents
 
-> Open Agent Skill that audits your codebase for GDPR and writes a standalone HTML report. SOC 2, India DPDP and California CCPA/CPRA are planned.
+> Open Agent Skill that audits your codebase for GDPR, SOC 2, India DPDP and California CCPA/CPRA and writes a standalone HTML report per framework.
 
 ![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)
 ![Agent Skill](https://img.shields.io/badge/Agent%20Skill-agentskills.io-6f42c1)
 ![Status: in development](https://img.shields.io/badge/status-in%20development-orange)
 
-> 🚧 **Under active development. Current release: v0.1.0. Star/watch to follow.**
-> GDPR only. Linux and macOS only. Expect false positives and false negatives; have an engineer confirm every finding.
+> 🚧 **Under active development. Current release: v0.2.0. Star/watch to follow.**
+> GDPR, SOC 2 (code-level slice), India DPDP and CCPA/CPRA. Linux and macOS only. Expect false positives and false negatives; have an engineer confirm every finding.
 
 `compliance-auditor` is an open [Agent Skill](https://agentskills.io) for compliance checking in code. You install it into your AI coding agent (Claude Code, OpenAI Codex, Gemini CLI, Cursor and others). Then you ask for an audit. The agent detects your languages and frameworks, runs scanners (read-only; your project's own build tools, ESLint and cargo clippy, run only with your consent), reads the code for controls that scanners can't decide, maps the evidence to framework controls, and writes the reports into `compliance-reports/`.
 
@@ -34,7 +34,7 @@ npx skills add Iamsdt/compliance-auditor -a codex
 npx skills add Iamsdt/compliance-auditor -a cursor
 ```
 
-Options: `-a <agent>` to target one agent, `-g` to install globally, `@v0.1.0` to pin a version.
+Options: `-a <agent>` to target one agent, `-g` to install globally, `@v0.2.0` to pin a version.
 
 **Claude Code plugin:**
 
@@ -49,7 +49,8 @@ Example prompts:
 
 ```text
 Audit this project for GDPR
-Check this repo for GDPR data-protection gaps
+Audit this project for DPDP and CCPA
+Check this repo against the SOC 2 security criteria
 Run a GDPR compliance audit and list what evidence is still missing
 ```
 
@@ -59,11 +60,13 @@ Optional scanners improve coverage: `gitleaks`, and `Semgrep` (experimental: not
 
 ## Limitations
 
-- Only GDPR is available in v0.1.0. SOC 2, DPDP and CCPA/CPRA are planned.
+- GDPR, SOC 2, India DPDP and CCPA/CPRA are available in v0.2.0. The SOC 2, DPDP and CCPA/CPRA catalogs are new in this release.
+- SOC 2 support covers only the code-level slice of the Trust Services Criteria (access control, encryption, boundary protection, dependencies, logging, change management). It cannot produce or replace a SOC 2 report, which only a licensed CPA firm can issue; most criteria show as Unknown with the organizational evidence an auditor will ask for.
+- Whether the CCPA covers your business (or an exemption applies) and when DPDP obligations commence can't be seen in code. Each report states this in its summary.
 - Code-level checks only. Policies, contracts, vendor reviews and training show up as Unknown, with the evidence you still need to provide.
 - Python, TypeScript/JavaScript and Rust at first release.
 - Scanners can miss issues or report false positives, and the agent's reading can be wrong. Have an engineer confirm findings.
-- Linux and macOS only. Windows is not supported in v0.1.0 (the scripts exit with a message; WSL works).
+- Linux and macOS only. Windows is not supported in v0.2.0 (the scripts exit with a message; WSL works).
 - Semgrep support is experimental: it has not yet produced a verified end-to-end run, so treat its results (or its absence) with care.
 - The control catalogs are a community draft and have not had a legal review.
 
@@ -71,12 +74,12 @@ Optional scanners improve coverage: `gitleaks`, and `Semgrep` (experimental: not
 
 | Framework | Scope | Report file |
 |---|---|---|
-| GDPR | EU General Data Protection Regulation (available in v0.1.0) | `gdpr-report.html` |
-| SOC 2 | Trust Services Criteria (planned) | `soc2-report.html` |
-| India DPDP | Digital Personal Data Protection Act 2023 + Rules 2025 (planned) | `dpdp-report.html` |
-| CCPA/CPRA | California Consumer Privacy Act as amended (planned) | `ccpa-cpra-report.html` |
+| GDPR | EU General Data Protection Regulation (available) | `gdpr-report.html` |
+| SOC 2 | AICPA Trust Services Criteria, code-level slice only, not a SOC 2 report (available) | `soc2-report.html` |
+| India DPDP | Digital Personal Data Protection Act 2023 + Rules 2025 (available) | `dpdp-report.html` |
+| CCPA/CPRA | California Consumer Privacy Act as amended by the CPRA (available) | `ccpa-cpra-report.html` |
 
-Only GDPR ships in v0.1.0. The others are planned.
+All four ship in v0.2.0. Ask for several at once ("audit for DPDP and CCPA") and you get one report per framework.
 
 **Languages at first release:** Python, TypeScript/JavaScript, Rust. Go, Java, PHP and C/C++ are planned.
 
@@ -132,7 +135,8 @@ Each report is a single self-contained HTML file that works offline. It includes
 ## Roadmap
 
 - [x] GDPR (v0.1.0)
-- [ ] All four frameworks: SOC 2, GDPR, DPDP, CCPA/CPRA
+- [x] SOC 2 (code-level slice), India DPDP, CCPA/CPRA (v0.2.0)
+- [ ] Legal review of the control catalogs
 - [ ] More languages: Go, Java, PHP, C/C++
 - [ ] CI GitHub Action
 
@@ -156,7 +160,7 @@ Claude Code, OpenAI Codex, Gemini CLI, Google Antigravity, Cursor, OpenCode and 
 
 ### Is it ready to use?
 
-This is an early release: GDPR only, on Linux and macOS. It works, but expect false positives and false negatives, and have an engineer confirm the findings. Star or watch the repo to follow the next releases.
+This is an early release: GDPR, SOC 2 (code-level slice), India DPDP and CCPA/CPRA, on Linux and macOS. It works, but expect false positives and false negatives, and have an engineer confirm the findings. Star or watch the repo to follow the next releases.
 
 ## Contributing
 

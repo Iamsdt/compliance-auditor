@@ -4,7 +4,7 @@
 // Evidence categories each scanner can produce. semgrep is left out on purpose: it only
 // refines ast-grep's pii-log check, so a missing semgrep leaves no category unchecked.
 export const SCANNER_CATEGORIES = Object.freeze({
-  "ast-grep": Object.freeze(["crypto", "database_access", "data_subject_rights", "logging_errors", "personal_data_inventory"]),
+  "ast-grep": Object.freeze(["consent", "crypto", "database_access", "data_subject_rights", "logging_errors", "personal_data_inventory"]),
   gitleaks: Object.freeze(["credentials"]),
   "npm-audit": Object.freeze(["dependencies"]),
   eslint: Object.freeze(["input_validation"]),
@@ -15,8 +15,10 @@ export const SCANNER_CATEGORIES = Object.freeze({
 const CHECK_TITLES = Object.freeze({
   "weak-hash": "Weak hash algorithm (MD5 or SHA-1) in use",
   "sql-concat": "SQL query built by string concatenation",
+  "tls-verify-disabled": "TLS certificate verification switched off",
   "pii-log": "Personal data written to logs",
   "no-erasure-endpoint": "No account deletion endpoint found",
+  "tracker-without-gpc": "Trackers present but no Global Privacy Control handling found",
   "credentials": "Possible hard-coded secrets in the repository",
   "dependencies": "Dependencies with known vulnerabilities",
 });

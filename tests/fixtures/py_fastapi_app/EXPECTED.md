@@ -11,3 +11,12 @@
 
 - control GDPR-17
 - control GDPR-32
+
+Lines for other frameworks are checked only when the run wrote that framework's report.
+
+- control SOC2-CC6.1 app/security.py
+- control SOC2-C1.1 app/main.py
+- control DPDP-8.5 app/security.py
+- control DPDP-12 app/main.py
+- control CCPA-1798.100e app/security.py
+- control CCPA-1798.105 app/main.py

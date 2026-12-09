@@ -317,5 +317,5 @@ test("M9: Windows gets an explicit unsupported message and exit 2", () => {
   } finally {
     console.error = orig;
   }
-  assert.match(errors.join("\n"), /Windows is not supported in 0\.1\.0/);
+  assert.match(errors.join("\n"), /Windows is not supported in 0\.2\.0/);
 });

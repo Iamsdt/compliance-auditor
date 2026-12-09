@@ -36,7 +36,21 @@ const controlShape = shape({
   agentQuestions: arrayOf(str), rules: arrayOf(ruleShape),
   remediation: str, defaultSeverity: oneOf(SEVERITY),
 });
-const catalogShape = shape({ framework: str, title: str, version: str, controls: arrayOf(controlShape) });
+const baseCatalogShape = shape({ framework: str, title: str, version: str, controls: arrayOf(controlShape) });
+// Longest scope note accepted: a short paragraph, shown in the report's executive summary.
+export const MAX_SCOPE_NOTE = 600;
+// `scopeNote` is optional: what a code audit against this framework cannot settle (who the law
+// covers, commencement dates, what the attestation is). Plain text; the report renders it as text.
+const scopeNote = (v, p, e) => {
+  str(v, p, e);
+  if (typeof v === "string" && v.length > MAX_SCOPE_NOTE) e.push(`${p} must be at most ${MAX_SCOPE_NOTE} characters`);
+};
+const catalogShape = (v, p, e) => {
+  if (!isObj(v)) return e.push(`${p} must be an object`);
+  const { scopeNote: note, ...rest } = v;
+  baseCatalogShape(rest, p, e);
+  if ("scopeNote" in v) scopeNote(note, `${p}.scopeNote`, e);
+};
 
 export function validateCatalog(obj) {
   const errors = [];

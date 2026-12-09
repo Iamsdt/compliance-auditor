@@ -1,0 +1,16 @@
+# GENERATED from tracker-sdk.ts.yml by tools/gen-rules.mjs. Do not edit; edit the .ts rule and rerun.
+id: tracker-sdk-tsx
+language: tsx
+severity: info
+message: Advertising, analytics or session-replay SDK or tag (check whether personal data is sold or shared through it)
+rule:
+  any:
+    - kind: string
+      regex: '^.(react-ga4?|react-facebook-pixel|react-gtm-module|@next/third-parties/google|@segment/analytics-next|@segment/analytics-node|analytics-node|mixpanel-browser|@amplitude/analytics-browser|amplitude-js|@hotjar/browser|@fullstory/browser|posthog-js|@datadog/browser-rum|logrocket|@tiktok/pixel|react-native-fbsdk-next|@react-native-firebase/analytics)(/[^"''`]*)?.$'
+    - any: [{kind: string}, {kind: template_string}]
+      regex: '(?i)(googletagmanager\.com|google-analytics\.com|googleadservices\.com|doubleclick\.net|connect\.facebook\.net|snap\.licdn\.com|analytics\.tiktok\.com|static\.hotjar\.com|cdn\.segment\.com|bat\.bing\.com|sc-static\.net)'
+metadata:
+  check: tracker-sdk
+  category: personal_data_inventory
+  compliance_tags: [ccpa-1798.120, ccpa-1798.135]
+  confidence: medium

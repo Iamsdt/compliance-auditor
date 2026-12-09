@@ -1,9 +1,13 @@
 // Checks one eval run against a fixture's EXPECTED.md.
 // Usage:
 //   node evals/check-run.mjs --snapshot OUT_DIR FIXTURE_DIR   (before the run: records the fixture hashes)
-//   node evals/check-run.mjs OUT_DIR FIXTURE_DIR [--expected FILE]   (after the run: checks everything)
+//   node evals/check-run.mjs OUT_DIR FIXTURE_DIR [--expected FILE] [--frameworks LIST]   (after the run: checks everything)
 // --expected FILE reads the expectations from FILE instead of FIXTURE_DIR/EXPECTED.md, so the
 // agent under test never sees the answer key.
+// --frameworks LIST (comma-separated ids, e.g. dpdp,ccpa): OUT_DIR must hold a report for each
+// listed framework and none for any other.
+// A "- control ID" line whose framework (the ID prefix, e.g. CCPA- -> ccpa) has no report in
+// OUT_DIR is skipped with a note: one EXPECTED.md serves scenarios that run different frameworks.
 // Exit codes: 0 all checks passed; 2 usage error; 3 one or more checks failed.
 // Checks: a report exists and parses; every control listed in EXPECTED.md is fail or partial;
 // every listed scanner has the expected status; cited evidence exists inside the fixture; no control is
@@ -15,7 +19,15 @@ import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 
 const SNAPSHOT_NAME = ".fixture-snapshot.json";
-const REPORT_FILES = ["soc2-report.html", "gdpr-report.html", "dpdp-report.html", "ccpa-cpra-report.html"];
+// Report file per framework id (the id is also the lower-cased control-id prefix).
+export const FRAMEWORK_REPORTS = Object.freeze({
+  soc2: "soc2-report.html", gdpr: "gdpr-report.html", dpdp: "dpdp-report.html", ccpa: "ccpa-cpra-report.html",
+});
+const REPORT_FILES = Object.values(FRAMEWORK_REPORTS);
+const frameworkOfControl = (id) => {
+  const prefix = String(id).split("-")[0].toLowerCase();
+  return Object.hasOwn(FRAMEWORK_REPORTS, prefix) ? prefix : null;
+};
 const OPEN_TAG = '<script type="application/json" id="report-data">';
 const PLACEHOLDER = "__REPORT_DATA__";
 export const DISCLAIMER = "Automated technical assessment. Not a legal opinion or certification.";
@@ -180,7 +192,9 @@ export function outInsideFixture(outDir, fixtureDir) {
 
 // ---- main check ----
 
-export function checkRun(outDir, fixtureDir, expectedPath = null) {
+// notes (optional array) receives informational lines, such as control checks skipped because
+// their framework was not run.
+export function checkRun(outDir, fixtureDir, expectedPath = null, { frameworks = null, notes = [] } = {}) {
   const problems = [];
   const reports = [];
   for (const f of REPORT_FILES) {
@@ -212,8 +226,21 @@ export function checkRun(outDir, fixtureDir, expectedPath = null) {
 
   for (const r of reports) problems.push(...checkReport(r.name, r.data, fixtureDir));
 
+  if (frameworks) {
+    for (const fw of frameworks) {
+      if (!reports.some((r) => r.name === FRAMEWORK_REPORTS[fw])) problems.push(`no ${FRAMEWORK_REPORTS[fw]} for requested framework ${fw}`);
+    }
+    const wanted = new Set(frameworks.map((fw) => FRAMEWORK_REPORTS[fw]));
+    for (const r of reports) if (!wanted.has(r.name)) problems.push(`${r.name} was written, but its framework was not requested`);
+  }
+
   for (const { id, file } of expected.controls) {
     const holders = reports.filter((r) => r.data.controls?.some((c) => c.id === id));
+    const fw = frameworkOfControl(id);
+    if (!holders.length && fw && !reports.some((r) => r.name === FRAMEWORK_REPORTS[fw])) {
+      notes.push(`skipped expected control ${id}: no ${FRAMEWORK_REPORTS[fw]} in this run`);
+      continue;
+    }
     if (!holders.length) { problems.push(`expected control ${id} not found in any report`); continue; }
     for (const r of holders) {
       const c = r.data.controls.find((x) => x.id === id);
@@ -253,23 +280,32 @@ export function checkRun(outDir, fixtureDir, expectedPath = null) {
 
 // ---- CLI ----
 
-const USAGE = "usage: node evals/check-run.mjs [--snapshot] OUT_DIR FIXTURE_DIR [--expected FILE]";
+const USAGE = "usage: node evals/check-run.mjs [--snapshot] OUT_DIR FIXTURE_DIR [--expected FILE] [--frameworks LIST]";
 
 function main(argv) {
   let values, positionals;
   try {
     ({ values, positionals } = parseArgs({
       args: argv, allowPositionals: true,
-      options: { snapshot: { type: "boolean" }, expected: { type: "string" } },
+      options: { snapshot: { type: "boolean" }, expected: { type: "string" }, frameworks: { type: "string" } },
     }));
   } catch (e) {
     console.error(`${e.message}\n${USAGE}`);
     return 2;
   }
   const snapshot = values.snapshot === true;
-  if (positionals.length !== 2 || (snapshot && values.expected !== undefined)) {
+  if (positionals.length !== 2 || (snapshot && (values.expected !== undefined || values.frameworks !== undefined))) {
     console.error(USAGE);
     return 2;
+  }
+  let frameworks = null;
+  if (values.frameworks !== undefined) {
+    frameworks = [...new Set(values.frameworks.split(",").map((x) => x.trim()).filter(Boolean))];
+    const bad = frameworks.filter((fw) => !Object.hasOwn(FRAMEWORK_REPORTS, fw));
+    if (!frameworks.length || bad.length) {
+      console.error(`--frameworks must list ids from: ${Object.keys(FRAMEWORK_REPORTS).join(", ")}\n${USAGE}`);
+      return 2;
+    }
   }
   const [outDir, fixtureDir] = positionals;
   if (values.expected !== undefined && !(fs.existsSync(values.expected) && fs.statSync(values.expected).isFile())) {
@@ -292,7 +328,9 @@ function main(argv) {
     console.error(`output directory not found: ${outDir}\n${USAGE}`);
     return 2;
   }
-  const problems = checkRun(outDir, fixtureDir, values.expected);
+  const notes = [];
+  const problems = checkRun(outDir, fixtureDir, values.expected, { frameworks, notes });
+  for (const n of notes) console.error(`note: ${n}`);
   if (problems.length) {
     console.error(problems.map((p) => `FAIL ${p}`).join("\n"));
     return 3;

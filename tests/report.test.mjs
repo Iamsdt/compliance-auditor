@@ -9,6 +9,7 @@ import {
   buildReportData, renderReport, reportFileName, writeReport,
 } from "../skills/compliance-auditor/scripts/report.mjs";
 import { collectProvenance } from "../skills/compliance-auditor/scripts/lib/provenance.mjs";
+import { listFrameworks, loadCatalog } from "../skills/compliance-auditor/scripts/lib/catalog.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SKILL = path.join(HERE, "..", "skills", "compliance-auditor");
@@ -95,7 +96,7 @@ const runs = () => [
 ];
 
 const prov = () => ({
-  skillVersion: "0.1.0", catalogVersion: "gdpr-2026.12", rulesetVersion: "rules-0123456789",
+  skillVersion: "0.2.0", catalogVersion: "gdpr-2026.12", rulesetVersion: "rules-0123456789",
   scanners: [{ name: "ast-grep", version: "0.51.3" }], buildToolsRan: true,
   gitSha: null, gitDirty: false, assessedAt: "2026-12-08T14:32:10.000Z",
 });
@@ -215,6 +216,40 @@ test("report escapes hostile content", () => {
   assert.equal((html.match(/<\/script>/gi) ?? []).length, (template().match(/<\/script>/gi) ?? []).length);
 });
 
+test("scope note: copied from the catalog, empty when the catalog has none", () => {
+  assert.equal(build().meta.scope_note, "");
+  const note = "Applies only to covered businesses.";
+  assert.equal(build({ catalog: { ...catalog(), scopeNote: note } }).meta.scope_note, note);
+  // The shipped catalogs that carry a note pass it through to the report data.
+  const notes = {
+    ccpa: [/§1798\.140\(d\)/, /§1798\.145/, /cannot be seen in code/],
+    soc2: [/only a slice of SOC 2/, /not a SOC 2 report and not a substitute for one/],
+    dpdp: [/13 May 2027/, /readiness check/],
+  };
+  for (const [fw, res] of Object.entries(notes)) {
+    if (!listFrameworks().includes(fw)) continue;
+    const data = build({ catalog: loadCatalog(fw), findings: [] });
+    for (const re of res) assert.match(data.meta.scope_note, re, fw);
+  }
+});
+
+test("scope note cannot inject HTML", () => {
+  const hostile = "</script><img src=x onerror=alert(1)><!-- $& $` $' __REPORT_DATA__ <b>bold</b>";
+  const data = build({ catalog: { ...catalog(), scopeNote: hostile } });
+  assert.equal(data.meta.scope_note, hostile);
+  const html = renderReport(template(), data);
+  const { json, before, after } = dataBlock(html);
+  assert.ok(!json.includes("<"), "data block contains <");
+  assert.deepEqual(JSON.parse(json).meta.scope_note, hostile);
+  assert.ok(!(before + after).includes("<img src=x"), "scope note reached the HTML outside the data block");
+  assert.ok(!(before + after).includes("<b>bold</b>"));
+  assert.equal((html.match(/<\/script>/gi) ?? []).length, (template().match(/<\/script>/gi) ?? []).length);
+  // The page puts it in the DOM as text only (h(..., {text: ...}) sets textContent).
+  const t = template();
+  assert.match(t, /M\.scope_note \? h\("p",\{[^}]*\}, h\("strong",\{text:"[^"]*"\}\), h\("span",\{text:M\.scope_note\}\)\) : null/);
+  assert.equal(t.split("M.scope_note").length - 1, 2, "scope_note is used only in the escaped summary line");
+});
+
 test("renderReport rejects a template without exactly one placeholder", () => {
   assert.throws(() => renderReport("<html></html>", {}), /placeholder/);
   assert.throws(() => renderReport("__REPORT_DATA__ __REPORT_DATA__", {}), /placeholder/);
@@ -222,7 +257,7 @@ test("renderReport rejects a template without exactly one placeholder", () => {
 
 test("report contains provenance", () => {
   const data = build();
-  assert.equal(data.meta.skill_version, "0.1.0");
+  assert.equal(data.meta.skill_version, "0.2.0");
   assert.equal(data.meta.catalog_version, "gdpr-2026.12");
   assert.equal(data.meta.ruleset_version, "rules-0123456789");
   assert.equal(data.meta.commit, "");
@@ -237,7 +272,7 @@ test("report contains provenance", () => {
 
 test("collectProvenance reads skill version and versions", () => {
   const p0 = collectProvenance({ runs: runs(), catalog: catalog() });
-  assert.equal(p0.skillVersion, "0.1.0");
+  assert.equal(p0.skillVersion, "0.2.0");
   assert.equal(p0.catalogVersion, "gdpr-2026.12");
   assert.equal(typeof p0.rulesetVersion, "string");
   assert.equal(p0.buildToolsRan, true);
@@ -395,11 +430,20 @@ test("build tool consent shown", () => {
   assert.ok(html.includes("Ran after user consent"));
 });
 
+// An id that no catalog will ever have.
+const NO_CATALOG = "no-such-framework-zz";
+const escapeRe = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const VALID_LIST = new RegExp(escapeRe(listFrameworks().join(", ")));
+
 test("report file names per framework", () => {
-  assert.equal(reportFileName("gdpr"), "gdpr-report.html");
-  // Planted frameworks have no catalog yet, so they are refused (M4).
-  assert.throws(() => reportFileName("soc2"), /valid: gdpr/);
-  assert.throws(() => reportFileName("hipaa"), /gdpr/);
+  const frameworks = listFrameworks();
+  assert.ok(frameworks.length > 0 && !frameworks.includes(NO_CATALOG));
+  const expected = { gdpr: "gdpr-report.html", soc2: "soc2-report.html", dpdp: "dpdp-report.html", ccpa: "ccpa-cpra-report.html" };
+  for (const fw of frameworks) {
+    assert.equal(reportFileName(fw), expected[fw] ?? `${fw}-report.html`, fw);
+  }
+  // Frameworks without a catalog are refused, and the message lists every catalog (M4).
+  assert.throws(() => reportFileName(NO_CATALOG), (e) => e.message.includes(`valid: ${frameworks.join(", ")}`));
 });
 
 function workDir(root) {
@@ -432,9 +476,10 @@ test("writeReport rejects invalid findings", () => {
 });
 
 test("cli usage errors exit 2 and list options", () => {
-  const r1 = spawnSync(process.execPath, [REPORT_SCRIPT, "--framework", "hipaa", "--out", os.tmpdir()], { encoding: "utf8" });
+  const r1 = spawnSync(process.execPath, [REPORT_SCRIPT, "--framework", NO_CATALOG, "--out", os.tmpdir()], { encoding: "utf8" });
   assert.equal(r1.status, 2);
-  assert.match(r1.stderr, /must be one of: gdpr/);
+  assert.ok(r1.stderr.includes(`must be one of: ${listFrameworks().join(", ")}\n`), r1.stderr);
+  assert.match(r1.stderr, VALID_LIST);
   const r2 = spawnSync(process.execPath, [REPORT_SCRIPT, "--framework", "gdpr"], { encoding: "utf8" });
   assert.equal(r2.status, 2);
   assert.match(r2.stderr, /--out/);
@@ -509,10 +554,12 @@ test("M2: report meta.repo is the directory name, not the absolute path", () => 
 });
 
 test("M4: report accepts only frameworks that have a catalog", () => {
-  const r = spawnSync(process.execPath, [REPORT_SCRIPT, "--framework", "soc2", "--out", os.tmpdir()], { encoding: "utf8" });
+  const r = spawnSync(process.execPath, [REPORT_SCRIPT, "--framework", NO_CATALOG, "--out", os.tmpdir()], { encoding: "utf8" });
   assert.equal(r.status, 2);
-  assert.match(r.stderr, /must be one of: gdpr\b/);
-  assert.doesNotMatch(r.stderr, /soc2\|/);
+  // The options offered are exactly the catalogs, in the usage line too.
+  assert.ok(r.stderr.includes(`must be one of: ${listFrameworks().join(", ")}\n`), r.stderr);
+  assert.ok(r.stderr.includes(`--framework <${listFrameworks().join("|")}>`), r.stderr);
+  assert.ok(!r.stderr.includes(NO_CATALOG + "|") && !r.stderr.includes("|" + NO_CATALOG));
   assert.equal(reportFileName("gdpr"), "gdpr-report.html");
 });
 

@@ -520,6 +520,7 @@ var summary = h("section",{id:"summary"},
     topTitles.length ? (topTitles.length>1 ? "The most urgent problems are " : "The most urgent problem is ") + listJoin(topTitles) + ". " :
       critHigh.length ? "Start with the " + plural(critHigh.length,"critical or high finding") + " below. " : "",
     "Treat this as a technical readiness check; it does not replace legal advice."),
+  M.scope_note ? h("p",{class:"rule scope-note",id:"scope-note"}, h("strong",{text:"Scope of this framework. "}), h("span",{text:M.scope_note})) : null,
   h("div",{class:"kpis"},
     kpi("Controls assessed", C.length, "var(--accent)", null),
     kpi("Fail", cStatus.fail, "var(--bar-fail)", "fail"),

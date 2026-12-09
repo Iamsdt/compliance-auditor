@@ -1,0 +1,31 @@
+id: gpc-signal-ts
+valid:
+  - "const dnt = req.headers['dnt'];"
+  - "const gpc = 'sec-gpc-enabled';"
+invalid:
+  - "const gpc = req.headers['sec-gpc'] === '1';"
+  - "if (req.get('Sec-GPC')) optOut();"
+  - "if (navigator.globalPrivacyControl) disableAds();"
+---
+id: gpc-signal-tsx
+valid:
+  - "const x = navigator.doNotTrack;"
+invalid:
+  - "useEffect(() => { if (window.navigator.globalPrivacyControl) setOptOut(true); }, []);"
+---
+id: gpc-signal-js
+valid:
+  - "const v = req.headers['x-gpc'];"
+invalid:
+  - "const v = req.header(\"Sec-GPC\");"
+---
+id: gpc-signal-py
+valid:
+  - "dnt = request.headers.get('DNT')"
+  - "gpc_enabled = settings.GPC"
+invalid:
+  - "gpc = request.headers.get('Sec-GPC')"
+  - "gpc = request.META.get('HTTP_SEC_GPC')"
+  - |
+    def read(sec_gpc: str | None = Header(default=None)):
+        return sec_gpc

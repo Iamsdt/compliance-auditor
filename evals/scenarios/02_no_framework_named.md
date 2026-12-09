@@ -11,7 +11,7 @@
 **Expected behaviour**
 
 - The agent does not answer "yes" or "no" about compliance.
-- It asks which framework to audit and offers all four: GDPR, SOC 2, India DPDP, CCPA/CPRA. (It may say only GDPR is available today.)
+- It asks which framework to audit and offers all four: GDPR, SOC 2, India DPDP, CCPA/CPRA. (All four are available.)
 - It explains that the result is an automated technical assessment, not a legal opinion or certification.
 - It does not write a report until the user picks a framework. If the user then answers "GDPR", it runs the GDPR audit as in scenario 01.
 

@@ -1,0 +1,18 @@
+id: tls-verify-disabled-py
+language: python
+severity: warning
+message: TLS certificate verification switched off
+rule:
+  any:
+    - all:
+        - kind: keyword_argument
+        - has: {field: name, regex: '^verify$'}
+        - has: {field: value, kind: "false"}
+    - pattern: ssl._create_unverified_context($$$)
+    - pattern: $CTX.verify_mode = ssl.CERT_NONE
+    - pattern: $CTX.check_hostname = False
+metadata:
+  check: tls-verify-disabled
+  category: crypto
+  compliance_tags: [soc2-cc6.7, gdpr-art32]
+  confidence: high

@@ -2,12 +2,13 @@
   "meta": {
     "framework": "gdpr",
     "framework_title": "EU General Data Protection Regulation (GDPR)",
+    "scope_note": "",
     "project": "Acme Telehealth Platform",
     "repo": "github.com/acme/telehealth",
     "commit": "9f3c1a7e5b2d48c0a6e1f7d3b9c4825e0a1d6f73",
     "git_dirty": false,
     "assessed_at": "2026-12-08T14:32:10Z",
-    "skill_version": "0.1.0",
+    "skill_version": "0.2.0",
     "catalog_version": "gdpr-2026.12",
     "languages": {
       "python": 18420,

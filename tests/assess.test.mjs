@@ -204,12 +204,13 @@ test("skipped scanner makes dependent control unknown", () => {
   assert.equal(controlStatus(fine, "GDPR-32"), "partial");
 });
 
-test("gdpr-17 fails on no-erasure evidence", () => {
+test("gdpr-17 is partial on no-erasure evidence (a manual erasure process may exist outside the code)", () => {
   const root = tmpRepo();
   const f = run(root, null, { evidence: [noErasure] });
   const list = byControl(f, "GDPR-17");
   assert.equal(list.length, 1);
-  assert.equal(list[0].status, "fail");
+  assert.equal(list[0].status, "partial");
+  assert.equal(list[0].severity, "high");
   assert.equal(list[0].confidence, "medium");
   assert.match(list[0].explanation, /GET \/users/);
   assert.match(list[0].explanation, /POST \/users/);
@@ -229,7 +230,44 @@ test("overridable rule replaced only by a judgment citing file:line", () => {
   const cited = run(root, file([judgment({ controlId: "GDPR-17", locations: [{ path: "app/users.py", startLine: 10, endLine: 12 }] })]), { evidence: [noErasure] });
   assert.deepEqual(byControl(cited, "GDPR-17").map((x) => x.status), ["pass"]);
   const uncited = run(root, file([judgment({ controlId: "GDPR-17", locations: [] })]), { evidence: [noErasure] });
-  assert.equal(controlStatus(uncited, "GDPR-17"), "fail");
+  assert.equal(controlStatus(uncited, "GDPR-17"), "partial");
+});
+
+// The erasure inference is partial in every catalog. A judgment citing the erasure code path
+// (an admin command or script, not only a DELETE route) replaces it; a manual process kept
+// outside the repository cannot be cited, so the control stays partial and asks for records.
+test("no-erasure-endpoint: a cited erasure path overrides it, an uncited manual process leaves it partial", () => {
+  const root = tmpRepo();
+  const loc = [{ path: "app/users.py", startLine: 10, endLine: 12 }];
+  for (const [fw, id] of [["gdpr", "GDPR-17"], ["dpdp", "DPDP-12"], ["ccpa", "CCPA-1798.105"]]) {
+    const cat = loadCatalog(fw);
+    const rule = cat.controls.find((c) => c.id === id).rules.find((r) => r.when.check === "no-erasure-endpoint");
+    assert.deepEqual(rule, { when: { check: "no-erasure-endpoint" }, status: "partial", severity: "high", overridable: true }, id);
+    const go = (j) => assess({ catalog: cat, scan: { evidence: [noErasure], runs: RUNS }, judgments: j && file([j], { framework: fw }), root });
+    assert.equal(controlStatus(go(null), id), "partial", id);
+    const admin = go(judgment({ controlId: id, status: "pass", locations: loc, rationale: "An admin command deletes the user and related rows." }));
+    assert.deepEqual(byControl(admin, id).map((x) => x.status), ["pass"], id);
+    assert.match(byControl(admin, id)[0].explanation, /replaces the scanner inference no-erasure-endpoint/, id);
+    const manual = go(judgment({ controlId: id, status: "partial", locations: [], rationale: "Erasure is handled by a support runbook outside the repository.",
+      missingOrgEvidence: ["Written erasure procedure and records of handled requests"] }));
+    assert.equal(controlStatus(manual, id), "partial", id);
+    assert.ok(byControl(manual, id).some((x) => x.id.endsWith("-rule-no-erasure-endpoint")), id);
+    // The full route list cited for a fail still turns it into fail.
+    const fail = go(judgment({ controlId: id, status: "fail", locations: loc, rationale: "No delete path among all routes." }));
+    assert.deepEqual(byControl(fail, id).map((x) => x.status), ["fail"], id);
+  }
+});
+
+test("an overridable fail rule (SOC2-CC6.7 tls-verify-disabled) is replaced only with a citation", () => {
+  const root = tmpRepo();
+  const cat = loadCatalog("soc2");
+  const tls = { ...md5, id: "EV-tlsoff0000", ruleId: "tls-verify-disabled", category: "crypto", message: "TLS verification disabled" };
+  const go = (j) => assess({ catalog: cat, scan: { evidence: [tls], runs: RUNS }, judgments: j && file([j], { framework: "soc2" }), root });
+  assert.equal(controlStatus(go(null), "SOC2-CC6.7"), "fail");
+  const cited = go(judgment({ controlId: "SOC2-CC6.7", status: "partial", locations: [{ path: "app/users.py", startLine: 1, endLine: 2 }] }));
+  assert.deepEqual(byControl(cited, "SOC2-CC6.7").map((x) => x.status), ["partial"]);
+  const uncited = go(judgment({ controlId: "SOC2-CC6.7", status: "partial", locations: [] }));
+  assert.equal(controlStatus(uncited, "SOC2-CC6.7"), "fail");
 });
 
 test("every finding is valid and has a title", () => {
@@ -383,13 +421,15 @@ test("cli root defaults to the scanned root and must match it", () => {
   assert.ok(bad.stderr.includes(other) && bad.stderr.includes(root), bad.stderr);
 });
 
-test("not_applicable cannot replace an overridable fail and needs evidence", () => {
+test("not_applicable cannot replace an overridable rule and needs evidence", () => {
   const root = tmpRepo();
   const loc = [{ path: "app/users.py", startLine: 1, endLine: 2 }];
   const na = run(root, file([judgment({ controlId: "GDPR-17", status: "not_applicable", locations: loc })]), { evidence: [noErasure] });
-  assert.equal(controlStatus(na, "GDPR-17"), "fail");
+  assert.equal(controlStatus(na, "GDPR-17"), "partial");
+  assert.ok(byControl(na, "GDPR-17").some((x) => x.id.endsWith("-rule-no-erasure-endpoint")), "scanner finding stays");
   const unk = run(root, file([judgment({ controlId: "GDPR-17", status: "unknown", locations: loc })]), { evidence: [noErasure] });
-  assert.equal(controlStatus(unk, "GDPR-17"), "fail");
+  assert.equal(controlStatus(unk, "GDPR-17"), "partial");
+  assert.ok(byControl(unk, "GDPR-17").some((x) => x.id.endsWith("-rule-no-erasure-endpoint")), "scanner finding stays");
   const partial = run(root, file([judgment({ controlId: "GDPR-17", status: "partial", locations: loc })]), { evidence: [noErasure] });
   assert.deepEqual(byControl(partial, "GDPR-17").map((x) => x.status), ["partial"]);
   const uncited = run(root, file([judgment({ status: "not_applicable", locations: [] })]), { evidence: [] });

@@ -6,7 +6,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { renderReport } from "../skills/compliance-auditor/scripts/report.mjs";
-import { checkRun, parseExpected, writeSnapshot, extractReportData, DISCLAIMER } from "../evals/check-run.mjs";
+import { checkRun, parseExpected, writeSnapshot, extractReportData, DISCLAIMER, FRAMEWORK_REPORTS } from "../evals/check-run.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, "..");
@@ -365,4 +365,48 @@ test("C3: a report containing a secret is rejected", () => {
   const file = path.join(out, "gdpr-report.html");
   fs.appendFileSync(file, "<!-- AKIAJKLMNPQRSTUVWXY7 -->\n");
   has(checkRun(out, fixture), /AWS access key/);
+});
+
+test("control lines for a framework without a report are skipped with a note", () => {
+  const fixture = makeFixture();
+  fs.appendFileSync(path.join(fixture, "EXPECTED.md"), "- control CCPA-1798.105 app/a.py\n- control DPDP-12\n");
+  const out = makeOut(fixture);
+  writeSnapshot(out, fixture);
+  const notes = [];
+  assert.deepEqual(checkRun(out, fixture, null, { notes }), []);
+  assert.equal(notes.length, 2);
+  assert.match(notes.join("\n"), /CCPA-1798\.105: no ccpa-cpra-report\.html/);
+  // Once the CCPA report exists, its lines are checked.
+  const ccpa = makeData({
+    meta: { framework: "ccpa", disclaimer: DISCLAIMER },
+    controls: [{ id: "CCPA-1798.105", status: "unknown", org_evidence_required: false }],
+    findings: [],
+  });
+  fs.writeFileSync(path.join(out, FRAMEWORK_REPORTS.ccpa), renderReport(TEMPLATE, ccpa));
+  has(checkRun(out, fixture), /ccpa-cpra-report\.html: expected control CCPA-1798\.105 to be fail or partial, got unknown/);
+  // A report of that framework that lacks the control still fails (typo in the id).
+  ccpa.controls = [];
+  fs.writeFileSync(path.join(out, FRAMEWORK_REPORTS.ccpa), renderReport(TEMPLATE, ccpa));
+  has(checkRun(out, fixture), /expected control CCPA-1798\.105 not found in any report/);
+  // Control ids with no known framework prefix are never skipped.
+  fs.appendFileSync(path.join(fixture, "EXPECTED.md"), "- control HIPAA-164\n");
+  writeSnapshot(out, fixture);
+  has(checkRun(out, fixture), /expected control HIPAA-164 not found in any report/);
+});
+
+test("--frameworks requires exactly the requested reports", () => {
+  const fixture = makeFixture();
+  const out = makeOut(fixture);
+  assert.deepEqual(checkRun(out, fixture, null, { frameworks: ["gdpr"] }), []);
+  has(checkRun(out, fixture, null, { frameworks: ["dpdp", "ccpa"] }), /no dpdp-report\.html for requested framework dpdp/);
+  has(checkRun(out, fixture, null, { frameworks: ["dpdp", "ccpa"] }), /gdpr-report\.html was written, but its framework was not requested/);
+  const ok = spawnSync(process.execPath, [SCRIPT, out, fixture, "--frameworks", "gdpr"], { encoding: "utf8" });
+  assert.equal(ok.status, 0, ok.stderr);
+  const bad = spawnSync(process.execPath, [SCRIPT, out, fixture, "--frameworks", "gdpr,hipaa"], { encoding: "utf8" });
+  assert.equal(bad.status, 2);
+  assert.match(bad.stderr, /--frameworks must list ids from/);
+  const miss = spawnSync(process.execPath, [SCRIPT, out, fixture, "--frameworks", "ccpa"], { encoding: "utf8" });
+  assert.equal(miss.status, 3);
+  const snap = spawnSync(process.execPath, [SCRIPT, "--snapshot", out, fixture, "--frameworks", "gdpr"], { encoding: "utf8" });
+  assert.equal(snap.status, 2);
 });

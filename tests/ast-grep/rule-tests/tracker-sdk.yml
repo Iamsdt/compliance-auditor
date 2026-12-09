@@ -1,0 +1,24 @@
+id: tracker-sdk-ts
+valid:
+  - "import express from 'express';"
+  - "import ga from 'react-gallery';"
+  - "const u = 'https://example.com/analytics';"
+invalid:
+  - "import ReactGA from 'react-ga4';"
+  - "import { AnalyticsBrowser } from '@segment/analytics-next';"
+  - "const s = 'https://www.googletagmanager.com/gtag/js?id=G-XXXX';"
+---
+id: tracker-sdk-tsx
+valid:
+  - "const a = <a href='https://example.com'>x</a>;"
+  - "const u = `https://api.example.com/${id}`;"
+invalid:
+  - "const s = <Script src=\"https://connect.facebook.net/en_US/fbevents.js\" />;"
+  - "import { GoogleTagManager } from '@next/third-parties/google';"
+  - "const s2 = <Script src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`} />;"
+---
+id: tracker-sdk-js
+valid:
+  - "const pg = require('pg');"
+invalid:
+  - "const mixpanel = require('mixpanel-browser');"

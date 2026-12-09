@@ -1,0 +1,333 @@
+{
+  "framework": "dpdp",
+  "title": "India Digital Personal Data Protection Act, 2023 and DPDP Rules, 2025",
+  "version": "dpdp-2026.12.1",
+  "scopeNote": "Commencement: most obligations in this catalog apply from 13 May 2027, 18 months after the DPDP Rules, 2025 were published on 13 November 2025 (G.S.R. 843(E) for the Act and G.S.R. 846(E) for the Rules; the e-Gazette copies were uploaded on 14 November, so some advisers count from that date); Consent Manager registration (Rule 4) has applied since 13 November 2026. Until then, read this report as a readiness check, and confirm the dates against the latest Gazette notifications.",
+  "controls": [
+    {
+      "id": "DPDP-4",
+      "title": "Ground for processing: consent or a legitimate use",
+      "reference": "s.4, s.7",
+      "referenceUrl": "https://www.meity.gov.in/static/uploads/2024/06/2bf1f0e9f04e6fb4f8fef35e82c42aa5.pdf",
+      "summary": "Personal data may be processed only for a lawful purpose with the person's consent or for one of the legitimate uses listed in section 7 (for example data the person gave voluntarily for a purpose and did not object to, legal obligations, medical emergencies, employment). Which ground applies to each purpose is an organizational decision that code cannot show. Applies from 13 May 2027.",
+      "evidenceCategories": [
+        "consent",
+        "personal_data_inventory"
+      ],
+      "assessment": "organizational",
+      "orgEvidenceRequired": true,
+      "agentQuestions": [],
+      "rules": [],
+      "remediation": "List each purpose for which personal data is processed and record whether it rests on consent or on a named legitimate use under section 7; route every consent-based purpose through the notice and consent flow.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "DPDP-5",
+      "title": "Notice before or with each consent request",
+      "reference": "s.5(1)-(3); Rule 3",
+      "referenceUrl": "https://www.meity.gov.in/static/uploads/2024/06/2bf1f0e9f04e6fb4f8fef35e82c42aa5.pdf",
+      "summary": "Every consent request must come with or after a notice that stands on its own, lists the personal data item by item, states each purpose, and gives a link or other means to withdraw consent, use the person's rights and complain to the Data Protection Board. The person must be given the option to read the notice in English or in any of the languages listed in the Eighth Schedule to the Constitution. People who consented before the Act took effect must also be sent such a notice as soon as reasonably practicable; their processing may continue until they withdraw. Section 5 and Rule 3 apply from 13 May 2027 (18 months after the Rules were published on 13 November 2025).",
+      "evidenceCategories": [
+        "consent",
+        "personal_data_inventory"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "Do signup, onboarding and data-collection forms or API flows show a notice (or link to one) before or together with the consent request, rather than only a general privacy policy link?",
+        "Does the notice text or template list the personal data fields being collected and the purpose of each, and do those match the fields the code actually stores?",
+        "Does the notice give a working link or route for withdrawing consent, for exercising rights (access, correction, erasure, grievance) and for complaining to the Data Protection Board?",
+        "Can the notice and consent request be shown in English and in at least one other language of the Eighth Schedule (for example through i18n resource files)?",
+        "For users who signed up before 13 May 2027, is there a job, email campaign or in-app message that sends them the notice, and is the notice version they received stored?"
+      ],
+      "rules": [],
+      "remediation": "Show a standalone notice with each consent request that itemizes the data and purposes, links to withdrawal, rights and complaint routes, and is translatable; keep the notice versioned so the shown version can be stored with the consent. Send the notice once to existing users and record that it was sent.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "DPDP-6",
+      "title": "Valid consent, proof of consent and easy withdrawal",
+      "reference": "s.6(1), 6(3), 6(4), 6(6), 6(10)",
+      "referenceUrl": "https://www.meity.gov.in/static/uploads/2024/06/2bf1f0e9f04e6fb4f8fef35e82c42aa5.pdf",
+      "summary": "Where consent is the basis, it must be specific to a purpose, given by a clear affirmative action and limited to the data needed for that purpose. Withdrawing must be about as easy as giving consent, and after withdrawal the fiduciary and its processors must stop processing within a reasonable time unless a law requires it. The fiduciary must be able to prove the notice and consent. Section 6 (except 6(9) on consent manager registration) applies from 13 May 2027.",
+      "evidenceCategories": [
+        "consent",
+        "personal_data_inventory",
+        "data_subject_rights"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "Does the code store a consent record per user and purpose with a timestamp, the notice version shown and how consent was given (an unticked box the user ticked, a button), so consent can be proven later?",
+        "Is consent asked separately per purpose, or bundled with terms acceptance or with data that the service does not need (for example contacts or location for an unrelated feature)?",
+        "Is there a withdrawal action reachable in as few steps and on the same channel as the opt-in, and does withdrawal stop the related processing (marketing, analytics, sharing with processors or third-party SDKs)?",
+        "If the app accepts consent through a registered Consent Manager, does it record and honour the consent and withdrawal events received from it?",
+        "Does the consent request show the contact of the Data Protection Officer or other person who handles rights requests, and can it be shown in English and other Eighth Schedule languages?"
+      ],
+      "rules": [],
+      "remediation": "Record consent events per purpose (user, purpose, notice version, method, time, withdrawal time), ask only for data each purpose needs, gate optional processing on the record, and give a withdrawal control as simple as the opt-in that also stops processors.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "DPDP-8.2",
+      "title": "Data Processor engaged only under a valid contract",
+      "reference": "s.8(1)-(2); Rule 6(1)(f)",
+      "referenceUrl": "https://www.meity.gov.in/static/uploads/2024/06/2bf1f0e9f04e6fb4f8fef35e82c42aa5.pdf",
+      "summary": "The Data Fiduciary stays responsible for processing done for it by processors (hosting, email, analytics, payment and similar vendors), may use them only under a valid contract, and the contract should require reasonable security safeguards. The code shows which vendors receive data; the contracts are organizational records. Applies from 13 May 2027.",
+      "evidenceCategories": [
+        "personal_data_inventory"
+      ],
+      "assessment": "organizational",
+      "orgEvidenceRequired": true,
+      "agentQuestions": [],
+      "rules": [],
+      "remediation": "List every vendor that receives personal data (SDKs, APIs, hosting), keep a signed contract with each that covers security safeguards, erasure on instruction and breach reporting, and review it when a new integration is added.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "DPDP-8.5",
+      "title": "Reasonable security safeguards",
+      "reference": "s.8(5); Rule 6(1)(a)-(e), (g)",
+      "referenceUrl": "https://www.meity.gov.in/static/uploads/2024/06/2bf1f0e9f04e6fb4f8fef35e82c42aa5.pdf",
+      "summary": "The fiduciary must protect personal data with reasonable safeguards. Rule 6 sets a minimum: encryption, obfuscation, masking or tokenization; access control on computer resources; logs and monitoring of access to personal data so unauthorized access can be detected; backups for continued processing; and keeping those logs for at least one year. Failing this duty carries the Act's highest penalty band. Section 8(5) and Rule 6 apply from 13 May 2027.",
+      "evidenceCategories": [
+        "crypto",
+        "credentials",
+        "dependencies",
+        "input_validation",
+        "logging_errors",
+        "authn_authz",
+        "sensitive_data",
+        "database_access"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "Is personal data encrypted, masked or tokenized at rest and in transit (column or storage encryption, TLS to clients and databases, no certificate checks switched off), or stored and sent in plain form?",
+        "Do endpoints and admin tools that read or change personal data require authentication and check that the caller may access that specific record?",
+        "Is access to personal data logged (who read or changed which record, when) in a way that would let someone detect and investigate unauthorized access, and is there any setting that keeps those logs for at least one year?",
+        "Are secrets (database passwords, API keys, signing keys) loaded from the environment or a secret manager rather than committed, and are backups of personal-data stores configured?"
+      ],
+      "rules": [
+        {
+          "when": {
+            "check": "weak-hash"
+          },
+          "status": "fail",
+          "severity": "high"
+        },
+        {
+          "when": {
+            "check": "sql-concat"
+          },
+          "status": "fail",
+          "severity": "high"
+        },
+        {
+          "when": {
+            "category": "credentials"
+          },
+          "status": "fail",
+          "severity": "critical"
+        },
+        {
+          "when": {
+            "category": "dependencies"
+          },
+          "status": "partial",
+          "severity": "medium"
+        },
+        {
+          "when": {
+            "check": "pii-log"
+          },
+          "status": "partial",
+          "severity": "medium"
+        }
+      ],
+      "remediation": "Use bcrypt, scrypt or Argon2 for passwords and parameterized queries everywhere. Remove and rotate committed secrets. Encrypt or tokenize personal data at rest and enforce TLS. Add per-record authorization checks. Log access to personal data with masked values and keep those logs for at least one year. Configure backups and update vulnerable dependencies.",
+      "defaultSeverity": "high"
+    },
+    {
+      "id": "DPDP-8.6",
+      "title": "Personal data breach intimation",
+      "reference": "s.8(6); Rule 7",
+      "referenceUrl": "https://www.meity.gov.in/static/uploads/2024/06/2bf1f0e9f04e6fb4f8fef35e82c42aa5.pdf",
+      "summary": "After any personal data breach the fiduciary must tell each affected person without delay through their user account or registered contact, and tell the Data Protection Board without delay, with a detailed report within 72 hours. There is no size or risk threshold. Code can show whether affected users can be identified and contacted; the incident process itself is organizational. Applies from 13 May 2027.",
+      "evidenceCategories": [
+        "logging_errors",
+        "personal_data_inventory",
+        "authn_authz"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": true,
+      "agentQuestions": [
+        "Do the access and audit logs record enough (user or record id, actor, time, source) to work out which people's data was affected by an incident and when it happened?",
+        "Is there a way to send a message to all affected users through their account or registered email or phone number (a notification service, bulk email job or in-app message)?",
+        "Is there alerting on suspicious access (failed logins, unusual exports, admin actions) that would make the team aware of a breach?"
+      ],
+      "rules": [],
+      "remediation": "Keep audit logs that tie access to specific records and users, add alerting on suspicious access, build a way to message a chosen set of users, and keep a written incident procedure with the content and 72-hour Board report Rule 7 requires.",
+      "defaultSeverity": "high"
+    },
+    {
+      "id": "DPDP-8.7",
+      "title": "Erasure when consent is withdrawn or the purpose is served",
+      "reference": "s.8(7)-(8); Rule 8, Third Schedule",
+      "referenceUrl": "https://www.meity.gov.in/static/uploads/2024/06/2bf1f0e9f04e6fb4f8fef35e82c42aa5.pdf",
+      "summary": "Personal data must be erased, by the fiduciary and its processors, when consent is withdrawn or when the purpose is no longer served, unless a law requires keeping it. E-commerce entities and social media intermediaries with at least 2 crore registered users in India, and online gaming intermediaries with at least 50 lakh (Third Schedule), must erase after three years of user inactivity and warn the user at least 48 hours before (keeping what is needed to let the user access the account or stored tokens). Rule 8(3) also requires keeping the personal data, traffic data and logs of each processing for at least one year for the Seventh Schedule purposes, then erasing them. Applies from 13 May 2027.",
+      "evidenceCategories": [
+        "retention",
+        "personal_data_inventory",
+        "database_access",
+        "data_subject_rights"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "Is there a scheduled job, TTL or database policy that erases or anonymizes personal data once its purpose ends (closed accounts, finished orders, expired sessions, old uploads), and does withdrawing consent trigger erasure of data held only on that consent?",
+        "Do models holding personal data have the timestamps a retention rule needs (created_at, last_active_at, consent_withdrawn_at, deleted_at), and are soft-deleted rows purged in the end?",
+        "Is there an inactivity check and a warning message sent before inactive users' data is erased?",
+        "Are processing logs and related records kept for at least one year and then deleted, rather than kept forever or purged sooner?"
+      ],
+      "rules": [],
+      "remediation": "Set a retention period per data category, add a scheduled erase or anonymize job (including processors and backups), trigger erasure on consent withdrawal, keep processing logs for one year then purge them, and add the inactivity warning if the platform is in a Third Schedule class.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "DPDP-9",
+      "title": "Children's data: verifiable parental consent, no tracking or targeted ads",
+      "reference": "s.9(1)-(3) (s.9(1) as amended by S.O. 5458(E)); Rules 10-12, Fourth Schedule",
+      "referenceUrl": "https://www.meity.gov.in/static/uploads/2024/06/2bf1f0e9f04e6fb4f8fef35e82c42aa5.pdf",
+      "summary": "A child is anyone under 18. Before processing a child's data the fiduciary must get verifiable consent from a parent who is checked to be an identifiable adult, using identity and age details it already holds or details or a virtual token from an authorised entity such as a Digital Locker provider. It must not track or behaviourally monitor children or target ads at them, or process their data in a way likely to harm their well-being. The same verifiable-consent duty applies to a person with disability who has a lawful guardian (Rule 11). Rule 12 and the Fourth Schedule exempt some classes (for example healthcare and educational institutions) and purposes, under conditions. Applies from 13 May 2027.",
+      "evidenceCategories": [
+        "consent",
+        "personal_data_inventory",
+        "authn_authz",
+        "sensitive_data"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "Does signup collect or derive the user's age or date of birth, and does the code branch when the user is under 18?",
+        "For users under 18, is there a parental consent flow that checks the parent is an adult (existing verified account details, or an identity or age token from an authorised entity) before the child's data is processed?",
+        "Are analytics, tracking pixels, behavioural profiling and ad SDKs disabled for accounts flagged as children?",
+        "If no age handling exists, does the code or config show the service is not offered to people under 18, or that it falls under a Fourth Schedule exemption?"
+      ],
+      "rules": [],
+      "remediation": "Collect age at signup, route under-18 users to a parental consent flow that verifies the parent is an adult through held details or an authorised token, record that consent, and turn off tracking and targeted advertising for child accounts.",
+      "defaultSeverity": "high"
+    },
+    {
+      "id": "DPDP-10",
+      "title": "Significant Data Fiduciary obligations",
+      "reference": "s.10(2) (as amended by S.O. 5458(E)); Rule 13",
+      "referenceUrl": "https://www.meity.gov.in/static/uploads/2024/06/2bf1f0e9f04e6fb4f8fef35e82c42aa5.pdf",
+      "summary": "Only fiduciaries the Central Government notifies as Significant Data Fiduciaries are covered. They must appoint a Data Protection Officer based in India, appoint an independent data auditor, run a Data Protection Impact Assessment and data audit every 12 months and send the Board a report, check that algorithmic software does not risk users' rights, and keep government-specified data in India. These are organizational duties. Applies from 13 May 2027; it matters only once a notification names the organization or its class.",
+      "evidenceCategories": [
+        "personal_data_inventory"
+      ],
+      "assessment": "organizational",
+      "orgEvidenceRequired": true,
+      "agentQuestions": [],
+      "rules": [],
+      "remediation": "Check whether the organization or its class has been notified as a Significant Data Fiduciary. If so, appoint an India-based DPO and an independent data auditor, schedule the yearly DPIA and audit with a report to the Board, review algorithmic systems for risk to users, and map any data that must stay in India.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "DPDP-11",
+      "title": "Right to access information about personal data",
+      "reference": "s.11(1); Rule 14(1)-(2)",
+      "referenceUrl": "https://www.meity.gov.in/static/uploads/2024/06/2bf1f0e9f04e6fb4f8fef35e82c42aa5.pdf",
+      "summary": "A person who gave consent (or data under a voluntary legitimate use) can ask for a summary of the personal data held and the processing done, and the identities of every other fiduciary and processor it was shared with, with a description of what was shared. The fiduciary must publish how to make such requests and what identifier is needed. Applies from 13 May 2027.",
+      "evidenceCategories": [
+        "data_subject_rights",
+        "personal_data_inventory",
+        "database_access"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "Is there an endpoint, admin command or script that produces a summary of all personal data held about one user across tables, files and stores?",
+        "Can the system list which third parties and processors received that user's data (for example from integration config, SDK calls or a sharing log), with what data?",
+        "Is the request route restricted to the authenticated user or an authorized admin, and is the means of making the request shown in the app or site?"
+      ],
+      "rules": [],
+      "remediation": "Add an authenticated request route that gathers the user's data and processing summary from every store, keep a register or log of data shared with each processor and fiduciary so it can be reported, and publish how to make the request.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "DPDP-12",
+      "title": "Right to correction and erasure",
+      "reference": "s.12(1)-(3); Rule 14(1)-(2)",
+      "referenceUrl": "https://www.meity.gov.in/static/uploads/2024/06/2bf1f0e9f04e6fb4f8fef35e82c42aa5.pdf",
+      "summary": "A person can ask to correct, complete or update their personal data, and to erase it unless keeping it is needed for the specified purpose or a law. The system needs working update and delete paths for a person's data. A missing delete endpoint is a code gap, not proof that erasure requests go unanswered: a documented manual or admin erasure process (a runbook, a support workflow, a database procedure) can satisfy the right. If that process is not in the repository, it needs organizational evidence: the written procedure and records of handled requests. Applies from 13 May 2027.",
+      "evidenceCategories": [
+        "data_subject_rights",
+        "personal_data_inventory",
+        "database_access"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "Is there an authenticated way for users to correct and update their profile and other personal data (PATCH or PUT routes, settings pages, admin tools)?",
+        "Is there a delete or anonymize path for a user account (DELETE route, admin command, background job), and does it reach related records, files, caches and processors?",
+        "Does the delete path keep only what a law requires (invoices, KYC records) and erase or anonymize the rest, rather than soft-deleting everything?",
+        "Are update and delete actions limited to the data subject or an authorized admin?",
+        "If there is no delete route, is erasure done instead by an admin command, a script or a documented manual process (cite it when it is in the repository; when it is not, list the written procedure and records of handled requests in missingOrgEvidence)?"
+      ],
+      "rules": [
+        {
+          "when": {
+            "check": "no-erasure-endpoint"
+          },
+          "status": "partial",
+          "severity": "high",
+          "overridable": true
+        }
+      ],
+      "remediation": "Provide authenticated update and erase flows; make erasure cascade to related tables, files, caches and processors, keep only what a law requires, and record that the request was handled without keeping the erased data.",
+      "defaultSeverity": "high"
+    },
+    {
+      "id": "DPDP-13",
+      "title": "Grievance redressal and contact person",
+      "reference": "s.8(9)-(10), s.13; Rules 9, 14(3)",
+      "referenceUrl": "https://www.meity.gov.in/static/uploads/2024/06/2bf1f0e9f04e6fb4f8fef35e82c42aa5.pdf",
+      "summary": "The fiduciary must publish prominently on its website or app the business contact of its Data Protection Officer or of a person who can answer questions about processing, include it in every reply to a rights request, and run a grievance redressal system that answers within the period it publishes, at most 90 days. People must use this route before going to the Board. Applies from 13 May 2027.",
+      "evidenceCategories": [
+        "data_subject_rights"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": true,
+      "agentQuestions": [
+        "Does the website or app show a contact for privacy questions (DPO or named contact) in a prominent place such as the footer, settings or privacy page?",
+        "Is there a grievance or rights-request intake (form, endpoint, support ticket category) that records the request with a received date and status?",
+        "Does the code track a response deadline for grievances (90 days or less), and do reply templates include the privacy contact?"
+      ],
+      "rules": [],
+      "remediation": "Publish the privacy contact in the app and site, add a grievance and rights-request intake that stores received date, status and due date, include the contact in every reply, and publish the response period (no more than 90 days).",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "DPDP-14",
+      "title": "Right to nominate",
+      "reference": "s.14; Rule 14(4)",
+      "referenceUrl": "https://www.meity.gov.in/static/uploads/2024/06/2bf1f0e9f04e6fb4f8fef35e82c42aa5.pdf",
+      "summary": "A person can nominate one or more individuals to exercise their rights if they die or become unable to act. The fiduciary sets the means and the details needed for nomination in its terms of service. Applies from 13 May 2027.",
+      "evidenceCategories": [
+        "data_subject_rights",
+        "personal_data_inventory"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "Is there a feature, form or request type that lets a user name a nominee, and is the nominee stored with the user's account?",
+        "Is there a way for a nominee to make a rights request (access, correction, erasure) on the user's behalf, with a check of their authority?"
+      ],
+      "rules": [],
+      "remediation": "Let users record one or more nominees, and accept rights requests from a nominee after checking proof of death or incapacity as the terms of service describe.",
+      "defaultSeverity": "low"
+    }
+  ]
+}

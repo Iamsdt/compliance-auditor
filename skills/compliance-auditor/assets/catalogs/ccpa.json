@@ -1,0 +1,355 @@
+{
+  "framework": "ccpa",
+  "title": "California Consumer Privacy Act as amended by the CPRA (Cal. Civ. Code 1798.100 et seq.; 11 CCR 7000 et seq.)",
+  "version": "ccpa-2026.12.1",
+  "scopeNote": "The CCPA applies only to a \"business\" as defined in Civ. Code §1798.140(d), and §1798.145 exempts some organizations and data. Whether this organization is covered or exempt cannot be seen in code, so this report does not decide applicability; confirm it before relying on the findings.",
+  "controls": [
+    {
+      "id": "CCPA-1798.100a",
+      "title": "Notice at collection",
+      "reference": "Civ. Code §1798.100(a); 11 CCR §7012",
+      "referenceUrl": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1798.100",
+      "summary": "At or before the point where personal information is collected, the business must tell people which categories it collects, why, whether it sells or shares them, and how long it keeps them. The regulations say that if the notice is not given, the data must not be collected. Code can show whether forms and apps link to a notice; the notice wording itself is an organizational document.",
+      "evidenceCategories": [
+        "personal_data_inventory",
+        "sensitive_data",
+        "consent"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": true,
+      "agentQuestions": [
+        "Do the signup, checkout, contact and profile forms (web templates, React/Vue components, mobile screens) show or link to a privacy notice next to the fields or the submit button?",
+        "Does the site or app have a privacy policy page or route, and is it linked from the home page and from every page that collects personal data?",
+        "Is personal data collected before any notice can be shown, for example tracking scripts or SDKs that fire on page load, or API clients that collect device data at app start?",
+        "Do the fields actually collected in models, forms and analytics events match the categories a notice in the repository (if any) lists?"
+      ],
+      "rules": [],
+      "remediation": "Show a notice at collection (or a conspicuous link to it) on every page, form and app screen that collects personal information, listing categories, purposes, whether each is sold or shared, and retention periods. Do not collect data or load trackers before the notice is available.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "CCPA-1798.100c",
+      "title": "Data minimization, purpose limitation and retention",
+      "reference": "Civ. Code §1798.100(a)(3), (c); 11 CCR §7002",
+      "referenceUrl": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1798.100",
+      "summary": "Collecting, using, keeping and sharing personal information must be reasonably necessary and proportionate to the purpose it was collected for, or to a compatible disclosed purpose. Data must not be kept longer than reasonably necessary for each disclosed purpose. Code should not gather fields no feature uses and should have a way to expire old data.",
+      "evidenceCategories": [
+        "personal_data_inventory",
+        "sensitive_data",
+        "retention",
+        "database_access"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "For each personal-data field in models, schemas and forms (name, email, phone, birth date, address, government IDs, geolocation, device IDs), is it used by a feature, or collected just in case?",
+        "Is personal data reused for a purpose a user would not expect from the feature that collected it, for example contact lists or location sent to analytics or advertising code?",
+        "Is there a scheduled job, TTL, cron task or database policy that deletes or deidentifies old personal data (accounts, sessions, logs, uploads, analytics events)?",
+        "Do API responses and outbound calls to third parties send only the fields needed, or whole records?"
+      ],
+      "rules": [],
+      "remediation": "Remove fields that no feature needs, limit what is sent to each recipient to what its purpose requires, and add retention periods per data category enforced by a purge or deidentification job.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "CCPA-1798.100d",
+      "title": "Contracts with service providers, contractors and third parties",
+      "reference": "Civ. Code §1798.100(d); 11 CCR §7051, §7053",
+      "referenceUrl": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1798.100",
+      "summary": "A business that sells or shares personal information with a third party, or discloses it to a service provider or contractor, must have a written agreement that limits the purposes, requires the same level of privacy protection and lets the business stop unauthorized use. These are contracts; code can only show which outside services receive personal data.",
+      "evidenceCategories": [
+        "personal_data_inventory"
+      ],
+      "assessment": "organizational",
+      "orgEvidenceRequired": true,
+      "agentQuestions": [],
+      "rules": [],
+      "remediation": "List every vendor and SDK that receives personal information (the integrations found in code are a starting point), classify each as service provider, contractor or third party, and keep a signed agreement with the terms the statute and 11 CCR §7051/§7053 require.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "CCPA-1798.100e",
+      "title": "Reasonable security procedures and practices",
+      "reference": "Civ. Code §1798.100(e), §1798.150(a)(1)",
+      "referenceUrl": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1798.100",
+      "summary": "A business must protect personal information with reasonable security suited to its nature. If nonencrypted and nonredacted personal information, or an email with a password that gives account access, is stolen or disclosed because security was not reasonable, consumers can sue for statutory damages. Strong cryptography, protected secrets, safe query handling, patched dependencies and masking personal data in logs are code-level parts of this.",
+      "evidenceCategories": [
+        "crypto",
+        "credentials",
+        "dependencies",
+        "input_validation",
+        "logging_errors",
+        "authn_authz",
+        "sensitive_data",
+        "database_access"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "Are passwords hashed with bcrypt, scrypt or Argon2, and are government IDs, financial account numbers and other sensitive fields encrypted at rest rather than stored in plain text?",
+        "Is transport security enforced: TLS for the API and database connections, HTTPS redirects, Secure and HttpOnly cookies, no certificate verification switched off?",
+        "Do endpoints that return or change personal data check authentication and that the caller may access that record (no access by guessable ID alone)?",
+        "Are secrets (API keys, DB passwords, signing keys) read from the environment or a secret manager, with no real values in code, config files or examples?"
+      ],
+      "rules": [
+        {
+          "when": {
+            "check": "weak-hash"
+          },
+          "status": "fail",
+          "severity": "high"
+        },
+        {
+          "when": {
+            "check": "sql-concat"
+          },
+          "status": "fail",
+          "severity": "high"
+        },
+        {
+          "when": {
+            "category": "credentials"
+          },
+          "status": "fail",
+          "severity": "critical"
+        },
+        {
+          "when": {
+            "category": "dependencies"
+          },
+          "status": "partial",
+          "severity": "medium"
+        },
+        {
+          "when": {
+            "check": "pii-log"
+          },
+          "status": "partial",
+          "severity": "medium"
+        }
+      ],
+      "remediation": "Replace weak hashes (MD5, SHA-1) with bcrypt, scrypt or Argon2 for passwords and SHA-256 or better elsewhere. Encrypt sensitive fields at rest. Use parameterized queries. Remove committed secrets, rotate them and load them from the environment or a secret manager. Update vulnerable dependencies. Mask personal data in logs.",
+      "defaultSeverity": "high"
+    },
+    {
+      "id": "CCPA-1798.105",
+      "title": "Right to delete",
+      "reference": "Civ. Code §1798.105(a), (c), (d); 11 CCR §7022",
+      "referenceUrl": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1798.105",
+      "summary": "Consumers can ask a business to delete personal information it collected from them. On a verified request the business must erase, deidentify or aggregate the data in its systems (backups may wait until next used), tell its service providers and contractors to delete, and tell third parties it sold or shared the data with, subject to listed exceptions such as completing a transaction, security or legal obligations. A missing delete endpoint is a code gap, not proof that erasure requests go unanswered: a documented manual or admin erasure process (a runbook, a support workflow, a database procedure) can satisfy the right. If that process is not in the repository, it needs organizational evidence: the written procedure and records of handled requests.",
+      "evidenceCategories": [
+        "data_subject_rights",
+        "personal_data_inventory",
+        "database_access"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "Is there a delete or anonymize path for a consumer's data (DELETE route, account-deletion setting, admin command, background job)?",
+        "Does deletion reach related records, uploaded files, caches, search indexes and analytics stores, or only the main user row, and do soft-deleted rows still hold identifiable data?",
+        "Does the deletion flow call out to service providers and third parties that received the data (email, CRM, analytics, advertising APIs) to request deletion there?",
+        "Is the delete action protected so only the verified consumer or an authorized admin can trigger it?",
+        "If there is no delete route, is erasure done instead by an admin command, a script or a documented manual process (cite it when it is in the repository; when it is not, list the written procedure and records of handled requests in missingOrgEvidence)?"
+      ],
+      "rules": [
+        {
+          "when": {
+            "check": "no-erasure-endpoint"
+          },
+          "status": "partial",
+          "severity": "high",
+          "overridable": true
+        }
+      ],
+      "remediation": "Provide a verified deletion flow that erases or deidentifies the consumer's data across related tables, files, caches and indexes, sends deletion requests to service providers, contractors and third parties that received the data, and keeps only a minimal record that the request was handled.",
+      "defaultSeverity": "high"
+    },
+    {
+      "id": "CCPA-1798.106",
+      "title": "Right to correct",
+      "reference": "Civ. Code §1798.106(a), (c); 11 CCR §7023",
+      "referenceUrl": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1798.106",
+      "summary": "Consumers can ask a business to correct inaccurate personal information. The business must use commercially reasonable efforts to correct it, make sure it stays corrected, and instruct service providers and contractors that hold it to correct it too.",
+      "evidenceCategories": [
+        "data_subject_rights",
+        "personal_data_inventory",
+        "database_access"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "Is there an update path (PATCH/PUT route, profile settings screen, admin tool) that lets a consumer's stored personal data be corrected, and does it cover every personal-data field, not just a few?",
+        "Can a later sync, import or cache refresh overwrite a corrected value with the old one?",
+        "When a correction is saved, is it pushed to service providers or downstream copies (CRM, email platform, search index) that hold the same data?",
+        "Is the update restricted to the consumer or an authorized admin?"
+      ],
+      "rules": [],
+      "remediation": "Offer an authenticated way to correct each personal-data field, propagate corrections to every copy and to service providers, and make sure imports or syncs do not restore old values.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "CCPA-1798.110",
+      "title": "Right to know and access",
+      "reference": "Civ. Code §1798.110(a)(5), §1798.115(a), §1798.130(a)(2); 11 CCR §7024",
+      "referenceUrl": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1798.110",
+      "summary": "Consumers can ask what personal information a business collected about them, from which sources, for what purposes and who received it, including the specific pieces of data. The business must deliver it within 45 days in a portable, readily usable format, but must not hand out items such as Social Security numbers, account passwords or biometric data themselves.",
+      "evidenceCategories": [
+        "data_subject_rights",
+        "personal_data_inventory",
+        "database_access",
+        "sensitive_data"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "Is there an endpoint, admin command or script that exports all data held about one consumer in a structured format such as JSON or CSV?",
+        "Does the export cover every table, store and file location holding that consumer's data, including data held by service providers, not just the main user table?",
+        "Does the export leave out or mask government ID numbers, financial account numbers, passwords, security answers and biometric data, as 11 CCR §7024(d) requires?",
+        "Is the export restricted to the verified consumer (or an authorized agent or admin)?"
+      ],
+      "rules": [],
+      "remediation": "Add a verified export that gathers the consumer's data from all stores into a portable file, excludes the items the regulations bar from disclosure, and keep a data map so new tables are included.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "CCPA-1798.120",
+      "title": "Right to opt out of sale or sharing",
+      "reference": "Civ. Code §1798.120(a), (b), (d), §1798.135(a), (c); 11 CCR §7013, §7015, §7026, §7004",
+      "referenceUrl": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1798.120",
+      "summary": "A business that sells personal information, or shares it with third parties for cross-context behavioral advertising, must let consumers opt out, usually through a \"Do Not Sell or Share My Personal Information\" link. After an opt-out it must stop within 15 business days, tell the third parties concerned, and wait 12 months before asking again. Advertising pixels and tracker SDKs are the usual way code sells or shares data. Sales and sharing can also happen server to server (data feeds, list sales, partner APIs) without any trace in the repository. When no tracker, SDK or outbound disclosure is found, judge this control unknown and ask the organization to confirm that it does not sell or share personal information; do not mark it not_applicable from code alone.",
+      "evidenceCategories": [
+        "consent",
+        "data_subject_rights",
+        "personal_data_inventory"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "Which advertising, analytics, session-replay or social SDKs and pixels does the code load or call (for example Google Ads or gtag, Meta Pixel, TikTok, LinkedIn Insight, Segment, Hotjar), and do any of them receive personal data or device identifiers?",
+        "Is there a \"Do Not Sell or Share My Personal Information\" (or combined \"Your Privacy Choices\") link or route, and does it lead to a working opt-out that does not require creating an account?",
+        "Is the opt-out stored per user or browser, and does code check it before loading trackers or sending personal data to third parties?",
+        "When a consumer opts out, does code notify or stop the third parties that already received data (for example ad-platform restricted-data-processing flags)?",
+        "Do the opt-out and any opt-back-in screens offer the choices with equal prominence and no more steps to opt out than to opt in, without confusing or guilt-inducing wording (11 CCR §7004)?"
+      ],
+      "rules": [],
+      "remediation": "Inventory every SDK and pixel that sends personal data to third parties. If any sale or sharing happens, add a \"Do Not Sell or Share\" link and opt-out page, store the choice, gate trackers and outbound data on it, and pass the opt-out to the third parties.",
+      "defaultSeverity": "high"
+    },
+    {
+      "id": "CCPA-1798.120c",
+      "title": "Opt-in for consumers under 16",
+      "reference": "Civ. Code §1798.120(c), §1798.135(c)(5); 11 CCR §7070, §7071",
+      "referenceUrl": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1798.120",
+      "summary": "A business must not sell or share the personal information of a consumer it knows is under 16 unless the consumer (ages 13 to 15) or a parent or guardian (under 13) has opted in. Willfully disregarding age counts as knowing it. Code that collects age or serves young users should keep sale and sharing off by default for them.",
+      "evidenceCategories": [
+        "consent",
+        "personal_data_inventory",
+        "sensitive_data"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "Does the code collect a birth date, age or age range, or target users likely to be under 16 (school, games, youth features)?",
+        "For users known to be under 16, are advertising trackers and any sale or sharing of data switched off unless an opt-in is recorded?",
+        "For users under 13, is there a parent or guardian consent step recorded before any sale or sharing, and for ages 13 to 15 an affirmative opt-in by the user?",
+        "If a minor declines, does the code wait at least 12 months (or until age 16) before asking again?"
+      ],
+      "rules": [],
+      "remediation": "Where age is known, default users under 16 to no sale or sharing, record an affirmative opt-in (parental consent under 13) before enabling it, and suppress re-prompts for 12 months after a refusal.",
+      "defaultSeverity": "high"
+    },
+    {
+      "id": "CCPA-1798.121",
+      "title": "Right to limit use of sensitive personal information",
+      "reference": "Civ. Code §1798.121(a)-(b), (d), §1798.135(a)(2), §1798.140(ae); 11 CCR §7014, §7027",
+      "referenceUrl": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1798.121",
+      "summary": "Sensitive personal information includes government ID numbers, account log-ins with passwords, financial account numbers with access codes, precise geolocation, racial or ethnic origin, citizenship or immigration status, religious or philosophical beliefs, union membership, message contents, genetic, neural and biometric data, and health or sex-life data. If a business uses it beyond what is needed to provide the expected service, it must offer a \"Limit the Use of My Sensitive Personal Information\" choice and honor it. An account log-in with a password counts as sensitive personal information, but using it only to authenticate the user is a permitted use: a login and password alone are not a gap under this control unless that data is used beyond the permitted purposes. Sensitive personal information that is collected or processed without the purpose of inferring characteristics about the consumer is not subject to this right (§1798.121(d), 11 CCR §7027(m)).",
+      "evidenceCategories": [
+        "sensitive_data",
+        "personal_data_inventory",
+        "consent"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "Which sensitive fields does the code store or process (SSN or other government IDs, card or bank numbers, precise GPS coordinates, health, biometric, genetic, ethnicity, citizenship or immigration status, religion or beliefs, union membership, sexual orientation, message contents)?",
+        "Is any of that sensitive data used for something other than delivering the requested service, such as advertising, profiling, analytics or sending it to third parties? (Using login credentials only to sign the user in is a permitted purpose, not a gap.)",
+        "If so, is there a \"Limit the Use of My Sensitive Personal Information\" (or combined) choice, and does code check it before those extra uses?",
+        "Is precise geolocation collected only when a feature needs it, rather than continuously or at app start?"
+      ],
+      "rules": [],
+      "remediation": "Map every sensitive field to its uses. Restrict use to what the requested service needs, or add a \"Limit the Use\" choice that the code checks before any other use or disclosure.",
+      "defaultSeverity": "high"
+    },
+    {
+      "id": "CCPA-1798.135",
+      "title": "Honoring opt-out preference signals (Global Privacy Control)",
+      "reference": "Civ. Code §1798.135(b), (e); 11 CCR §7025, §7026(a)(1)",
+      "referenceUrl": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1798.135",
+      "summary": "A business that sells or shares personal information and collects it online must treat a valid opt-out preference signal, such as the Global Privacy Control sent as the Sec-GPC HTTP header or navigator.globalPrivacyControl, as an opt-out for that browser or device and for the known consumer. It must not ask for more information to honor it, must not treat a later missing signal as consent, and must show on its site whether the signal was honored. Code shows only browser-side trackers; a server-side sale or sharing of data may not be visible in the repository. When no tracker, SDK or outbound disclosure is found, judge this control unknown and ask the organization to confirm that it does not sell or share personal information; do not mark it not_applicable from code alone.",
+      "evidenceCategories": [
+        "consent",
+        "data_subject_rights"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": false,
+      "agentQuestions": [
+        "Does server code read the Sec-GPC request header, or front-end code read navigator.globalPrivacyControl, or does a consent-management platform configured in the repository honor GPC?",
+        "When the signal is present, are trackers and sale or sharing of data actually turned off for that browser, and is the opt-out saved to the account if the user is logged in?",
+        "Does the code avoid treating a later request without the signal as consent to opt back in, for a consumer who previously sent it?",
+        "Does the site show the consumer that the opt-out signal was honored (for example \"Opt-Out Request Honored\" or a switched toggle)?"
+      ],
+      "rules": [
+        {
+          "when": {
+            "check": "tracker-without-gpc"
+          },
+          "status": "partial",
+          "severity": "medium",
+          "overridable": true
+        }
+      ],
+      "remediation": "Read Sec-GPC on the server and navigator.globalPrivacyControl in the browser, treat it as an opt-out of sale and sharing before any tracker loads, persist it to the account when known, never infer opt-in from its absence, and display the processed status.",
+      "defaultSeverity": "high"
+    },
+    {
+      "id": "CCPA-1798.185a15",
+      "title": "Automated decisionmaking technology (ADMT)",
+      "reference": "Civ. Code §1798.185(a)(15); 11 CCR §7200-§7222",
+      "referenceUrl": "https://cppa.ca.gov/regulations/ccpa_updates.html",
+      "summary": "A business that uses automated decisionmaking technology to make a significant decision about a consumer (financial or lending services, housing, education, employment or pay, or healthcare) must give a pre-use notice, offer an opt-out or a qualifying human appeal, and answer access requests about the logic used. Businesses using ADMT this way before 1 January 2027 must comply by 1 January 2027.",
+      "evidenceCategories": [
+        "personal_data_inventory",
+        "sensitive_data",
+        "data_subject_rights"
+      ],
+      "assessment": "agent",
+      "orgEvidenceRequired": true,
+      "agentQuestions": [
+        "Does the code score, rank, approve or reject people automatically for a significant decision as 11 CCR §7001(ddd) defines it (credit, loans or other financial services, housing, education admission or credentials, hiring, contracting, pay, or healthcare services), including calls to ML models or external scoring APIs? Insurance pricing, advertising and fraud scoring alone are not significant decisions.",
+        "Is a human reviewer able to see and overturn the outcome before it takes effect, or is the result applied directly?",
+        "Is there a notice, opt-out or appeal path, and a way to explain to the consumer the logic and key inputs behind a decision about them?"
+      ],
+      "rules": [],
+      "remediation": "Inventory automated decisions that affect access to money, housing, education, work or healthcare. For each, add a pre-use notice, an opt-out or human appeal, and a way to answer access requests about the logic and outcome, and document it in a risk assessment.",
+      "defaultSeverity": "medium"
+    },
+    {
+      "id": "CCPA-1798.185a14",
+      "title": "Cybersecurity audits and risk assessments",
+      "reference": "Civ. Code §1798.185(a)(14); 11 CCR §7120-§7124, §7150-§7157",
+      "referenceUrl": "https://cppa.ca.gov/regulations/ccpa_updates.html",
+      "summary": "Businesses whose processing presents significant risk must conduct risk assessments before selling or sharing data, processing sensitive data, or using ADMT for significant decisions, and businesses that earn half or more of their revenue from selling or sharing personal information, or that meet the revenue threshold and process the data of 250,000+ consumers or the sensitive data of 50,000+ consumers, must complete annual independent cybersecurity audits. First audit reports are due from 1 April 2028 to 1 April 2030 depending on revenue; risk-assessment information for 2026 and 2027 is due to the agency by 1 April 2028; processing that began before 2026 needs a documented risk assessment by 31 December 2027. These are organizational records.",
+      "evidenceCategories": [
+        "personal_data_inventory",
+        "sensitive_data"
+      ],
+      "assessment": "organizational",
+      "orgEvidenceRequired": true,
+      "agentQuestions": [],
+      "rules": [],
+      "remediation": "Determine whether the thresholds in 11 CCR §7120 and the activities in §7150 apply. If they do, schedule the independent cybersecurity audit by the revenue-tier deadline, complete risk assessments before starting the processing, and submit the required information to the agency on time.",
+      "defaultSeverity": "medium"
+    }
+  ]
+}

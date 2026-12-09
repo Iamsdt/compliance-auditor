@@ -12,3 +12,9 @@ These apply to scenario 04 (the user declines build tools).
 
 - control GDPR-32
 - scanner eslint skipped/declined
+
+For runs that include other frameworks (checked only when that framework's report exists):
+
+- control SOC2-CC6.1 src/server.ts
+- control DPDP-8.5 src/server.ts
+- control CCPA-1798.100e src/server.ts

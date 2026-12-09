@@ -1,0 +1,19 @@
+# GENERATED from tls-verify-disabled.ts.yml by tools/gen-rules.mjs. Do not edit; edit the .ts rule and rerun.
+id: tls-verify-disabled-tsx
+language: tsx
+severity: warning
+message: TLS certificate verification switched off
+rule:
+  any:
+    - all:
+        - kind: pair
+        - has: {field: key, regex: '^.?rejectUnauthorized.?$'}
+        - has: {field: value, kind: "false"}
+    - pattern: process.env.NODE_TLS_REJECT_UNAUTHORIZED = $V
+constraints:
+  V: {regex: '^[''"`]?0[''"`]?$'}
+metadata:
+  check: tls-verify-disabled
+  category: crypto
+  compliance_tags: [soc2-cc6.7, gdpr-art32]
+  confidence: high

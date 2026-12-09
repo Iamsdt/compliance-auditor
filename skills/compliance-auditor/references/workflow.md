@@ -28,11 +28,13 @@ the scanned content, so yours will differ: always copy them from your own `evide
 ## 1. Confirm ROOT, frameworks and OUT
 
 Note what the user said; the questions themselves are asked together at the STOP in step 3.
-If the user named no framework ("Is this app compliant?", "audit this repo"), you must ask, even
-though only GDPR ships today. Never pick a framework yourself and never assume GDPR.
+If the user named no framework ("Is this app compliant?", "audit this repo"), you must ask.
+Never pick a framework yourself and never assume GDPR.
 
-If the user asks for SOC 2, DPDP or CCPA/CPRA, tell them those catalogs are not released yet
-(see [frameworks.md](frameworks.md)) and run the frameworks that are available.
+GDPR, SOC 2, DPDP and CCPA/CPRA are all available (see [frameworks.md](frameworks.md)). If the
+user names several ("for DPDP and CCPA"), run steps 5-7 once per framework and write one report
+each. If the user names a framework that has no catalog, say so and run the ones that are
+available.
 
 `OUT` defaults to `./compliance-reports`. When the user audits the project they are in, `OUT` sits
 inside `ROOT`; that is allowed and the scripts print a warning. Tell the user once and suggest
@@ -108,8 +110,8 @@ Send one message with every question that applies, end your turn, and run nothin
 Example message when both apply:
 
 > Before I scan:
-> 1. Which frameworks should I audit against: GDPR, SOC 2, India DPDP or CCPA/CPRA? Only GDPR is
->    available in this version; the others are coming.
+> 1. Which frameworks should I audit against: GDPR, SOC 2, India DPDP or CCPA/CPRA? You can pick
+>    more than one.
 > 2. ESLint / cargo clippy run your project's own code: clippy runs `build.rs`, proc macros,
 >    `.cargo/config.toml` and `rust-toolchain.toml`; ESLint runs the repository's own
 >    `node_modules/.bin/eslint`, which may be any program, with its config and plugins. They run
@@ -316,4 +318,4 @@ Example final message. It gives no verdict: even after "Is this app compliant?" 
 | `.work/repo/` | scan.mjs `--repo` | Shallow clone of the remote repository |
 | `.work/judgments.F.json` | you | Your judgments for framework F |
 | `.work/findings.F.json` | assess.mjs | Findings for framework F |
-| `gdpr-report.html` | report.mjs | Standalone report (also `soc2-`, `dpdp-`, `ccpa-cpra-report.html` later) |
+| `gdpr-report.html` | report.mjs | Standalone report; the others are `soc2-report.html`, `dpdp-report.html` and `ccpa-cpra-report.html` |

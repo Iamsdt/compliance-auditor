@@ -43,15 +43,24 @@ test("skill frontmatter valid", () => {
   assert.ok(keys.description.length <= 1024, `description is ${keys.description.length} chars`);
   assert.match(keys.description, /Use when/);
   assert.equal(keys.license, "Apache-2.0");
-  assert.match(frontmatter, /^metadata:\n {2}version: "0\.1\.0"$/m);
+  assert.match(frontmatter, /^metadata:\n {2}version: "0\.2\.0"$/m);
 });
 
-test("I1: the v0.1.0 docs do not claim unshipped frameworks or scanners", () => {
-  const { frontmatter } = readSkill();
+test("I1: the v0.2.0 docs claim the four shipped frameworks and no unshipped scanners", () => {
+  const { frontmatter, body } = readSkill();
   const { description } = topLevelKeys(frontmatter);
-  // Only GDPR ships: the description names it as the audit and the others as planned.
-  assert.match(description, /^Audits a codebase against GDPR\b/);
-  assert.match(description, /SOC 2, India DPDP and California CCPA\/CPRA are planned/);
+  // All four catalogs ship: the description names them and does not overclaim.
+  assert.match(description, /^Audits a codebase against GDPR, SOC 2, India DPDP or California CCPA\/CPRA\b/);
+  assert.doesNotMatch(description, /planned|not yet available/);
+  assert.match(description, /not a legal opinion/);
+  assert.match(description, /not a SOC 2 report/);
+  assert.doesNotMatch(description, /\b(certif|guarantee|ensures? compliance|makes? .* compliant)/i);
+  // The framework question offers all four and does not say only GDPR is available.
+  assert.match(body, /Which frameworks should I audit against: GDPR, SOC 2, India DPDP or CCPA\/CPRA\?/);
+  assert.doesNotMatch(body, /only GDPR is\s+available|only `gdpr` ships/i);
+  for (const fw of ["gdpr", "soc2", "dpdp", "ccpa"]) {
+    assert.ok(fs.existsSync(path.join(SKILL_DIR, "assets", "catalogs", `${fw}.json`)), `${fw} catalog ships`);
+  }
   const readme = fs.readFileSync(path.join(ROOT, "README.md"), "utf8");
   assert.match(readme, /Under active development/, "keep the under-development banner");
   assert.doesNotMatch(readme, /not usable yet|Not installable yet/i);
@@ -59,12 +68,20 @@ test("I1: the v0.1.0 docs do not claim unshipped frameworks or scanners", () => 
   const prereq = readme.split("\n").find((l) => l.startsWith("**Prerequisites:**"));
   assert.ok(prereq, "README has a Prerequisites line");
   assert.doesNotMatch(prereq, /osv-scanner|cargo-audit|Bandit|pip-audit/);
-  // Every non-GDPR row of the frameworks table is marked planned.
-  for (const name of ["SOC 2", "India DPDP", "CCPA/CPRA"]) {
+  // Every row of the frameworks table is marked available.
+  for (const name of ["GDPR", "SOC 2", "India DPDP", "CCPA/CPRA"]) {
     const row = readme.split("\n").find((l) => l.startsWith(`| ${name} |`));
-    assert.ok(row && /planned/i.test(row), `${name} row is marked planned`);
+    assert.ok(row && /available/i.test(row) && !/planned/i.test(row), `${name} row is marked available`);
   }
+  assert.doesNotMatch(readme, /\balpha\b/i);
+  const frameworksMd = fs.readFileSync(path.join(SKILL_DIR, "references", "frameworks.md"), "utf8");
+  for (const fw of ["gdpr", "soc2", "dpdp", "ccpa"]) {
+    const row = frameworksMd.split("\n").find((l) => l.startsWith(`| \`${fw}\` |`));
+    assert.ok(row && /\*\*Available\*\*/.test(row), `frameworks.md row ${fw} is available`);
+  }
+  assert.doesNotMatch(frameworksMd, /Coming in a later release/);
   const workflow = fs.readFileSync(path.join(SKILL_DIR, "references", "workflow.md"), "utf8");
+  assert.doesNotMatch(workflow, /only GDPR ships|Only GDPR is\s+(>\s+)?available|not released yet/);
   assert.doesNotMatch(workflow, /only checked by\s+a built-in pattern scrub/);
   assert.doesNotMatch(workflow, /Tested on a Rust project/, "M7");
   // M10: Semgrep has no verified end-to-end run yet, so it is labelled experimental.
@@ -144,10 +161,13 @@ test("marketplace names match", () => {
   const entry = market.plugins[0];
   assert.equal(entry.name, "compliance-auditor");
   assert.equal(plugin.name, "compliance-auditor");
-  assert.equal(plugin.version, "0.1.0");
-  // M5: one version string for the skill, the plugin and the release tag (v0.1.0).
+  assert.equal(plugin.version, "0.2.0");
+  // M5: one version string for the skill, the plugin and the release tag (v0.2.0).
   const skillMd = fs.readFileSync(path.join(ROOT, "skills", "compliance-auditor", "SKILL.md"), "utf8");
-  assert.match(skillMd, /^  version: "0.1.0"$/m, "SKILL.md metadata.version matches plugin.json");
+  assert.match(skillMd, /^  version: "0.2.0"$/m, "SKILL.md metadata.version matches plugin.json");
+  const readme = fs.readFileSync(path.join(ROOT, "README.md"), "utf8");
+  assert.match(readme, /`@v0\.2\.0` to pin a version/, "README pin example matches the release");
+  assert.doesNotMatch(JSON.stringify(plugin) + JSON.stringify(market) + skillMd, /alpha/i);
   assert.equal(plugin.author?.name, "Iamsdt");
   assert.equal(plugin.license, "Apache-2.0");
   assert.equal(plugin.repository, "https://github.com/Iamsdt/compliance-auditor");

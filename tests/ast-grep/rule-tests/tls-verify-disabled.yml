@@ -1,0 +1,36 @@
+id: tls-verify-disabled-py
+valid:
+  - "requests.get(url, verify=True)"
+  - "requests.get(url, verify='/etc/ca.pem')"
+  - "verify = False"
+  - "ctx.check_hostname = True"
+invalid:
+  - "requests.get(url, verify=False)"
+  - "httpx.Client(verify=False)"
+  - "ctx = ssl._create_unverified_context()"
+  - "ctx.verify_mode = ssl.CERT_NONE"
+  - "ctx.check_hostname = False"
+---
+id: tls-verify-disabled-ts
+valid:
+  - "https.request({ host, rejectUnauthorized: true })"
+  - "const rejectUnauthorized = false;"
+  - "process.env.NODE_TLS_REJECT_UNAUTHORIZED = '1'"
+invalid:
+  - "new Pool({ ssl: { rejectUnauthorized: false } })"
+  - "https.request({ host, 'rejectUnauthorized': false })"
+  - "process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'"
+---
+id: tls-verify-disabled-tsx
+valid:
+  - "const agent = new https.Agent({ rejectUnauthorized: true });"
+invalid:
+  - "const agent = new https.Agent({ rejectUnauthorized: false });"
+---
+id: tls-verify-disabled-js
+valid:
+  - "const opts = { ssl: { rejectUnauthorized: true } };"
+  - "process.env.NODE_TLS_REJECT_UNAUTHORIZED = \"1\";"
+invalid:
+  - "const opts = { ssl: { rejectUnauthorized: false } };"
+  - "process.env.NODE_TLS_REJECT_UNAUTHORIZED = \"0\";"

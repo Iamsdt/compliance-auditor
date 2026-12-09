@@ -8,7 +8,7 @@
     {
       "name": "compliance-auditor",
       "source": "./",
-      "description": "Audits a codebase for GDPR (SOC 2, India DPDP and CCPA/CPRA to follow) and writes a standalone HTML report per framework, with file:line evidence for every pass."
+      "description": "Audits a codebase for GDPR, SOC 2 (code-level slice), India DPDP and CCPA/CPRA and writes a standalone HTML report per framework, with file:line evidence for every pass."
     }
   ]
 }

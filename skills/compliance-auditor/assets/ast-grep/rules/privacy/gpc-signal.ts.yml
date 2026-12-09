@@ -1,0 +1,14 @@
+id: gpc-signal-ts
+language: typescript
+severity: info
+message: Global Privacy Control signal read (evidence of opt-out preference signal handling)
+rule:
+  any:
+    - pattern: $O.globalPrivacyControl
+    - kind: string
+      regex: '(?i)^.sec-gpc.$'
+metadata:
+  check: gpc-signal
+  category: consent
+  compliance_tags: [ccpa-1798.135]
+  confidence: medium

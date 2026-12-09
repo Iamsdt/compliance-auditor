@@ -1,0 +1,18 @@
+id: opt-out-link-tsx
+valid:
+  - "const f = <footer><a href='/privacy'>Privacy Policy</a></footer>;"
+invalid:
+  - "const f = <footer><a href='/opt-out'>Do Not Sell or Share My Personal Information</a></footer>;"
+  - "const f = <a href='/choices'>Your Privacy Choices</a>;"
+---
+id: opt-out-link-ts
+valid:
+  - "const label = 'Sell your car';"
+invalid:
+  - "const label = 'Limit the Use of My Sensitive Personal Information';"
+---
+id: opt-out-link-js
+valid:
+  - "const t = `Privacy`;"
+invalid:
+  - "const t = `Your California Privacy Choices`;"

@@ -1,0 +1,15 @@
+id: gpc-signal-py
+language: python
+severity: info
+message: Global Privacy Control signal read (evidence of opt-out preference signal handling)
+rule:
+  any:
+    - kind: string
+      regex: '(?i)^.(sec-gpc|http_sec_gpc).$'
+    - kind: identifier
+      regex: '^sec_gpc$'
+metadata:
+  check: gpc-signal
+  category: consent
+  compliance_tags: [ccpa-1798.135]
+  confidence: medium
