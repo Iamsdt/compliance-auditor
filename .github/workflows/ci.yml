@@ -35,6 +35,46 @@ jobs:
             test "$code" -eq 2 || { echo "$s.mjs --bogus exited $code through a symlink"; exit 1; }
           done
 
+  # semgrep is optional and refines the pii-log check. Local semgrep-core builds crash on some
+  # kernels, so its real path into the evidence is exercised here.
+  semgrep:
+    runs-on: ubuntu-latest
+    env:
+      SEMGREP_VERSION: 1.188.0 # must match SEMGREP_VERSION in scripts/lib/tools.mjs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Pinned version matches the skill
+        run: grep -q "SEMGREP_VERSION = \"$SEMGREP_VERSION\"" skills/compliance-auditor/scripts/lib/tools.mjs
+      - run: pip install "semgrep==$SEMGREP_VERSION"
+      - run: semgrep --version
+      - name: semgrep finds the logged email in the FastAPI fixture
+        shell: bash
+        run: |
+          O="$RUNNER_TEMP/scan"
+          node skills/compliance-auditor/scripts/scan.mjs tests/fixtures/py_fastapi_app --out "$O"
+          node -e '
+            const fs = require("fs"), w = process.argv[1];
+            const run = JSON.parse(fs.readFileSync(w + "/runs.json", "utf8")).find((r) => r.name === "semgrep");
+            if (!run || run.status !== "ok") { console.error("semgrep run:", JSON.stringify(run)); process.exit(1); }
+            const ev = JSON.parse(fs.readFileSync(w + "/evidence.json", "utf8"));
+            const hit = ev.find((e) => e.tool === "semgrep" && e.ruleId === "pii-log"
+              && e.location && e.location.path === "app/main.py" && e.location.startLine === 21);
+            if (!hit) { console.error("no semgrep pii-log evidence at app/main.py:21"); process.exit(1); }
+          ' "$O/.work"
+      - name: Tests, with the semgrep tests not skipped
+        shell: bash
+        run: |
+          node --test --test-reporter=tap "tests/**/*.test.mjs" | tee "$RUNNER_TEMP/tap.txt"
+          if grep -Ei '# SKIP.*semgrep' "$RUNNER_TEMP/tap.txt"; then
+            echo "semgrep tests were skipped although semgrep is installed"; exit 1
+          fi
+
   # gitleaks is the recommended secret scanner and its path into the report must be exercised:
   # with it installed, the gitleaks tests must run, not skip.
   gitleaks:
