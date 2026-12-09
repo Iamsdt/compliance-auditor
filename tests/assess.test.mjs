@@ -688,9 +688,16 @@ test("I3: case-folded citations of tool output and vendored code are refused (ma
   assert.ok(folded.some((e) => /locations\[1\]/.test(e) && /report in the --out/.test(e)), folded.join("\n"));
   assert.ok(folded.some((e) => /locations\[2\]/.test(e) && /excluded/.test(e)), folded.join("\n"));
   assert.ok(!folded.some((e) => /locations\[3\]/.test(e)), folded.join("\n"));
-  // Case-sensitive (Linux) behaviour is unchanged: these really are different directories.
   const exact = validateJudgments(jf, catalog, root, [], { outDir: path.join(root, "out"), foldCase: false });
-  assert.ok(!exact.some((e) => /locations\[[01]\]/.test(e)), exact.join("\n"));
+  if (fs.existsSync(path.join(root, "out"))) {
+    // Case-insensitive disk (macOS): "out" is "Out", and the on-disk real path of --out
+    // catches the citations even without folding.
+    assert.ok(exact.some((e) => /locations\[0\]/.test(e) && /\.work folder/.test(e)), exact.join("\n"));
+    assert.ok(exact.some((e) => /locations\[1\]/.test(e) && /report in the --out/.test(e)), exact.join("\n"));
+  } else {
+    // Case-sensitive disk (Linux): these really are different directories, so nothing is refused.
+    assert.ok(!exact.some((e) => /locations\[[01]\]/.test(e)), exact.join("\n"));
+  }
 });
 
 test("I3: a symlink into .work is refused when OUT == ROOT", () => {

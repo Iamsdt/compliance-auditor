@@ -184,12 +184,36 @@ test("I1: evidence outside the fixture, missing, or past the end of file is reje
   }
 });
 
+// The link target is a file this test creates outside the fixture, not a system file:
+// /etc/hostname does not exist on macOS, so a link to it dangles and is refused as missing.
+function outsideFile() {
+  const file = path.join(tmp("ca-outside-"), "secret.py");
+  fs.writeFileSync(file, "x = 1\n");
+  return file;
+}
+
 test("I1: a symlink leaving the fixture is rejected", () => {
   const fixture = makeFixture();
-  fs.symlinkSync("/etc/hostname", path.join(fixture, "app", "link.py"));
+  fs.symlinkSync(outsideFile(), path.join(fixture, "app", "link.py"));
   const data = makeData();
   data.findings[0].evidence = [ev({ path: "app/link.py" })];
-  has(checkRun(makeOut(fixture, data), fixture), /leaves the fixture/);
+  const problems = checkRun(makeOut(fixture, data), fixture);
+  has(problems, /"app\/link\.py" leaves the fixture \(symlink\)/);
+  assert.ok(!problems.some((p) => /does not exist/.test(p)), problems.join("\n"));
+});
+
+test("I1: a fixture reached through a symlinked directory still checks containment (macOS /var)", () => {
+  // macOS tmpdir lives under /var, a symlink to /private/var. Reach the fixture through a
+  // symlinked parent so the given path and its real path differ, as they do there.
+  const fixture = makeFixture();
+  const alias = path.join(tmp("ca-alias-"), "fixture");
+  fs.symlinkSync(fixture, alias);
+  assert.notEqual(alias, fs.realpathSync(alias));
+  assert.deepEqual(checkRun(makeOut(alias, makeData()), alias), []);
+  fs.symlinkSync(outsideFile(), path.join(fixture, "app", "link.py"));
+  const data = makeData();
+  data.findings[0].evidence = [ev({ path: "app/link.py" })];
+  has(checkRun(makeOut(alias, data), alias), /"app\/link\.py" leaves the fixture \(symlink\)/);
 });
 
 test("I2: a wrong disclaimer is rejected", () => {

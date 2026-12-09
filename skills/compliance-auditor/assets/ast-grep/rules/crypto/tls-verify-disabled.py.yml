@@ -2,12 +2,22 @@ id: tls-verify-disabled-py
 language: python
 severity: warning
 message: TLS certificate verification switched off
-# Only HTTP-client TLS settings: `verify=False` passed to a requests / httpx / aiohttp / urllib3
-# call or to a method of a session or client object, `session.verify = False`, and the ssl module
-# switches. `verify=False` on other calls (jwt.decode, form.save, Signer.loads) is not a TLS
-# setting and must not match.
+# Only HTTP-client TLS settings. `verify=False` on other calls (jwt.decode, form.save,
+# Signer.loads) is not a TLS setting and must not match.
+# Covered: verify=False passed to requests./httpx./aiohttp./urllib3. calls; to methods of an
+# object named *session / *client; to methods of ANY variable assigned in an enclosing scope
+# (function or module, matched as "an ancestor contains the assignment") from requests.Session(),
+# requests.session(), httpx.Client(...) or httpx.AsyncClient(...), also `with ... as s`;
+# `<that variable>.verify = False`; bare Client(...) / AsyncClient(...) only when the file has
+# `from httpx import Client|AsyncClient`; urllib3 cert_reqs=CERT_NONE; aiohttp.TCPConnector
+# (verify_ssl|ssl)=False; ssl._create_unverified_context(); ctx.check_hostname = False;
+# ctx.verify_mode = ssl.CERT_NONE.
+# Limits: no data flow. A session that is built elsewhere (passed in, returned by a factory, a
+# bare `Client()` or an aliased import) is only caught through the *session / *client name.
+# `ssl=False` is only matched on aiohttp.TCPConnector, not on aiohttp request calls.
 rule:
   any:
+    # verify=False on a call to an HTTP library or to a session/client method
     - all:
         - kind: keyword_argument
         - has: {field: name, regex: '^verify$'}
@@ -18,12 +28,87 @@ rule:
               kind: call
               has:
                 field: function
-                regex: '^(requests|httpx|aiohttp|urllib3)\.|^(Client|AsyncClient)$|(?i)(session|client)\.(get|post|put|patch|delete|head|options|request|send|stream)$'
+                regex: '^(requests|httpx|aiohttp|urllib3)\.|(?i)(session|client)\.(get|post|put|patch|delete|head|options|request|send|stream)$'
+    # bare Client(...) / AsyncClient(...), only when imported from httpx in this file
+    - all:
+        - kind: keyword_argument
+        - has: {field: name, regex: '^verify$'}
+        - has: {field: value, kind: "false"}
+        - inside:
+            kind: argument_list
+            inside:
+              kind: call
+              has: {field: function, regex: '^(Client|AsyncClient)$'}
+        - inside:
+            kind: module
+            stopBy: end
+            has:
+              kind: import_from_statement
+              stopBy: end
+              regex: '(?s)^from\s+httpx\s+import\b.*\b(Client|AsyncClient)\b'
+    # verify=False on a method of a variable assigned from requests.Session() / httpx.Client()
+    - all:
+        - kind: keyword_argument
+        - has: {field: name, regex: '^verify$'}
+        - has: {field: value, kind: "false"}
+        - inside:
+            kind: argument_list
+            inside:
+              kind: call
+              has:
+                field: function
+                kind: attribute
+                has: {field: object, pattern: $S}
+        - inside:
+            stopBy: end
+            has:
+              stopBy: end
+              any:
+                - pattern: $S = requests.Session()
+                - pattern: $S = requests.session()
+                - pattern: $S = httpx.Client($$$)
+                - pattern: $S = httpx.AsyncClient($$$)
+                - pattern: "with requests.Session() as $S: $$$"
+                - pattern: "with httpx.Client($$$) as $S: $$$"
+                - pattern: "async with httpx.AsyncClient($$$) as $S: $$$"
+    # session.verify = False on a session-like name
     - all:
         - pattern: $S.verify = False
         - has:
             field: left
             has: {field: object, regex: '(?i)(session|client)$'}
+    # ... or on a variable assigned from requests.Session() / httpx.Client()
+    - all:
+        - pattern: $S.verify = False
+        - inside:
+            stopBy: end
+            has:
+              stopBy: end
+              any:
+                - pattern: $S = requests.Session()
+                - pattern: $S = requests.session()
+                - pattern: $S = httpx.Client($$$)
+                - pattern: $S = httpx.AsyncClient($$$)
+    # urllib3 cert_reqs=CERT_NONE
+    - all:
+        - kind: keyword_argument
+        - has: {field: name, regex: '^cert_reqs$'}
+        - has: {field: value, regex: '^[''"]CERT_NONE[''"]$|(^|\.)CERT_NONE$'}
+        - inside:
+            kind: argument_list
+            inside:
+              kind: call
+              has: {field: function, regex: '^urllib3\.|(^|\.)(PoolManager|ProxyManager|HTTPSConnectionPool)$'}
+    # aiohttp.TCPConnector(verify_ssl=False) / (ssl=False)
+    - all:
+        - kind: keyword_argument
+        - has: {field: name, regex: '^(verify_ssl|ssl)$'}
+        - has: {field: value, kind: "false"}
+        - inside:
+            kind: argument_list
+            inside:
+              kind: call
+              has: {field: function, regex: '(^|\.)TCPConnector$'}
     - pattern: ssl._create_unverified_context($$$)
     - pattern: $CTX.verify_mode = ssl.CERT_NONE
     - pattern: $CTX.check_hostname = False
