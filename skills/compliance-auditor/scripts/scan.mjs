@@ -1,6 +1,7 @@
 // Runs the scanners against a repository and writes the evidence for later steps.
 // Usage: node scan.mjs (PATH | --repo URL) --out DIR [--allow-build] [--offline] [--list]
-// Writes DIR/.work/profile.json, DIR/.work/evidence.json and DIR/.work/runs.json.
+// Writes DIR/.work/profile.json, DIR/.work/evidence.json and DIR/.work/runs.json, and removes
+// any DIR/.work/findings.*.json left from an earlier scan (they describe the old evidence).
 // Never writes into the audited repo; --allow-build tools run only with the user's consent.
 import fs from "node:fs";
 import os from "node:os";
@@ -18,6 +19,22 @@ const USAGE = "Usage: node scan.mjs (PATH | --repo URL) --out DIR [--allow-build
 const GRACE_MS = 5_000;
 
 class UsageError extends Error {}
+
+const FINDINGS_FILE = /^findings\.[a-z0-9]+\.json$/;
+
+// A rescan into an OUT that already holds findings for several frameworks would leave those
+// findings in place, and report.mjs would render them with the new profile and runs. Remove them
+// so every framework must be assessed again. Judgments files stay: they are the agent's work,
+// and assess.mjs validates them against the new evidence.
+export function removeStaleFindings(workDir) {
+  const removed = [];
+  for (const e of fs.readdirSync(workDir, { withFileTypes: true })) {
+    if (!e.isFile() || !FINDINGS_FILE.test(e.name)) continue;
+    fs.unlinkSync(path.join(workDir, e.name));
+    removed.push(e.name);
+  }
+  return removed.sort();
+}
 
 // Run every applicable scanner; never throws for a scanner problem. Each scanner's run detail
 // is passed through the secret scrub (stderr tails can quote source lines).
@@ -285,10 +302,12 @@ export async function main(argv) {
     root, profile, work: ensureSubdir(workDir, "scan"), allowBuild: opts.allowBuild, offline: opts.offline,
   });
   const write = (name, data) => writeFileSafe(workDir, name, JSON.stringify(data, null, 2) + "\n");
+  const stale = removeStaleFindings(workDir);
   write("profile.json", profile);
   write("evidence.json", evidence);
   write("runs.json", runs);
   say(summary({ profile, runs, evidence, workDir }));
+  if (stale.length) say(`Removed findings from the earlier scan: ${stale.join(", ")} (rerun assess.mjs for each framework)`);
   return 0;
 }
 

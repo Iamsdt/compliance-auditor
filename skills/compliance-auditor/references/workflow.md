@@ -112,10 +112,16 @@ Example message when both apply:
 > Before I scan:
 > 1. Which frameworks should I audit against: GDPR, SOC 2, India DPDP or CCPA/CPRA? You can pick
 >    more than one.
-> 2. ESLint / cargo clippy run your project's own code: clippy runs `build.rs`, proc macros,
->    `.cargo/config.toml` and `rust-toolchain.toml`; ESLint runs the repository's own
->    `node_modules/.bin/eslint`, which may be any program, with its config and plugins. They run
->    with a reduced environment. Run them? (yes/no)
+> 2. ESLint runs your project's own code: the repository's own `node_modules/.bin/eslint`, which
+>    may be any program, with its config and plugins. It runs with a reduced environment. Run it?
+>    (yes/no)
+
+The example is for a JavaScript project where only ESLint applies. Ask only about the tool or
+tools that apply, with the same wording as SKILL.md step 3, and never quote the text of a tool that
+does not apply. For clippy alone: "cargo clippy runs your project's own code: `build.rs`, proc
+macros, `.cargo/config.toml` and `rust-toolchain.toml`. It runs with a reduced environment. Run it?
+(yes/no)". When both apply, give both exact sentences, then "They run with a reduced environment.
+Run them? (yes/no)".
 
 Not asking a question that applies is a violation; silence or a skipped question is never an
 answer ("I did not ask, so it counts as declined" is wrong). Ask the build-tool question once and
@@ -198,7 +204,7 @@ node <skill-dir>/scripts/controls.mjs --framework gdpr
 ```json
 {
   "framework": "gdpr",
-  "version": "gdpr-2026.12",
+  "version": "gdpr-2026.12.2",
   "controls": [
     {
       "id": "GDPR-17",
@@ -207,7 +213,7 @@ node <skill-dir>/scripts/controls.mjs --framework gdpr
       "summary": "...",
       "remediation": "...",
       "scannerCovers": [
-        { "when": { "check": "no-erasure-endpoint" }, "status": "fail", "severity": "high", "overridable": true }
+        { "when": { "check": "no-erasure-endpoint" }, "status": "partial", "severity": "high", "overridable": true }
       ],
       "evidenceCategories": ["data_subject_rights", "personal_data_inventory", "database_access"],
       "agentQuestions": [
@@ -229,8 +235,12 @@ GDPR v0 has six agent controls (GDPR-5.1e, 7, 15, 17, 25, 32) and two organizati
 2. Read `app/main.py` lines 1-32: POST, GET and PATCH on `/users`, no DELETE. Search the repo for
    other delete paths (`delete`, `anonymi`, `purge`, `erase`, management commands, background
    jobs, other routers mounted with a prefix). None found.
-3. Status `fail`, citing `app/main.py:19-32` (the full route list proves the absence), confidence
-   `high`.
+3. Status `partial`, citing `app/main.py:19-32` (the full route list shows no erasure path),
+   confidence `medium`. A documented manual or admin erasure process outside the code can still
+   satisfy the right, and the code cannot show it, so list "Documented erasure procedure and
+   records of handled requests" in `missingOrgEvidence`. Do not judge it `fail`: reserve `fail` for
+   gaps the code itself proves (MD5 passwords, SQL concatenation, hard-coded secrets). The same
+   applies to any control hinging on an organizational fact (children, lawful basis, data sale).
 4. Had you found a real erasure path, for example `app/admin.py:40-58` deleting the user and their
    uploads, you would write `pass` or `partial` citing that range; the citation replaces the
    `no-erasure-endpoint` inference because that rule is `overridable`. Only a `pass`, `partial` or
@@ -252,7 +262,7 @@ node <skill-dir>/scripts/assess.mjs --framework gdpr --out OUT --judgments OUT/.
 Success (exit 0):
 
 ```
-10 findings for 8 gdpr controls (unknown 6, fail 3, partial 1)
+10 findings for 8 gdpr controls (unknown 6, partial 3, fail 1)
 Wrote OUT/.work/findings.gdpr.json
 ```
 
@@ -283,10 +293,8 @@ OUT/gdpr-report.html
 Then run the summary one-liner from SKILL.md step 7 on `OUT/.work/findings.gdpr.json`:
 
 ```
-{ unknown: 6, fail: 3, partial: 1 }
-high GDPR-17 No way to delete a user account app/main.py:19-32
+{ unknown: 6, partial: 2, fail: 1 }
 high GDPR-32 Weak hash algorithm (MD5 or SHA-1) in use app/security.py:5-5
-medium GDPR-32 Personal data written to logs app/main.py:21-21
 ```
 
 Example final message. It gives no verdict: even after "Is this app compliant?" it never opens with
@@ -294,12 +302,14 @@ Example final message. It gives no verdict: even after "Is this app compliant?" 
 
 > Report: `compliance-reports/gdpr-report.html`
 >
-> Findings: 3 fail, 1 partial, 6 unknown (findings, not controls; a control can have several).
+> Findings: 1 fail, 2 partial, 6 unknown (findings, not controls; a control can have several).
 >
 > Top fails:
-> 1. GDPR-17 (high) No way to delete a user account, `app/main.py:19-32`
-> 2. GDPR-32 (high) Weak hash algorithm (MD5 or SHA-1) in use, `app/security.py:5`
-> 3. GDPR-32 (medium) Personal data written to logs, `app/main.py:21`
+> 1. GDPR-32 (high) Weak hash algorithm (MD5 or SHA-1) in use, `app/security.py:5`
+>
+> Partial: GDPR-32 also logs the user's email unmasked (`app/main.py:21`). GDPR-17 has no
+> erasure code path (`app/main.py:19-32`); a manual erasure process outside the code is not ruled
+> out.
 >
 > Limitations: gitleaks is not installed and semgrep failed, so secret and data-flow checks are
 > incomplete. GDPR-6 (lawful basis) and GDPR-30 (records of processing) need organizational
@@ -317,5 +327,5 @@ Example final message. It gives no verdict: even after "Is this app compliant?" 
 | `.work/scan/` | scan.mjs | Raw scanner working files |
 | `.work/repo/` | scan.mjs `--repo` | Shallow clone of the remote repository |
 | `.work/judgments.F.json` | you | Your judgments for framework F |
-| `.work/findings.F.json` | assess.mjs | Findings for framework F |
+| `.work/findings.F.json` | assess.mjs | Findings for framework F; removed by scan.mjs when you rescan into the same OUT, so rerun assess.mjs for every framework after a rescan |
 | `gdpr-report.html` | report.mjs | Standalone report; the others are `soc2-report.html`, `dpdp-report.html` and `ccpa-cpra-report.html` |

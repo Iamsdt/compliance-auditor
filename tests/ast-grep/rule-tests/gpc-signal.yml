@@ -2,6 +2,7 @@ id: gpc-signal-ts
 valid:
   - "const dnt = req.headers['dnt'];"
   - "const gpc = 'sec-gpc-enabled';"
+  - "app.use(cors({ allowedHeaders: ['Content-Type', 'Sec-GPC'] }));"
 invalid:
   - "const gpc = req.headers['sec-gpc'] === '1';"
   - "if (req.get('Sec-GPC')) optOut();"
@@ -16,6 +17,7 @@ invalid:
 id: gpc-signal-js
 valid:
   - "const v = req.headers['x-gpc'];"
+  - "const allow = [\"Content-Type\", \"Sec-GPC\"];"
 invalid:
   - "const v = req.header(\"Sec-GPC\");"
 ---
@@ -23,6 +25,8 @@ id: gpc-signal-py
 valid:
   - "dnt = request.headers.get('DNT')"
   - "gpc_enabled = settings.GPC"
+  - "cors_headers = ['Content-Type', 'Sec-GPC']"
+  - "CORS_ALLOW_HEADERS = ('content-type', 'sec-gpc')"
 invalid:
   - "gpc = request.headers.get('Sec-GPC')"
   - "gpc = request.META.get('HTTP_SEC_GPC')"

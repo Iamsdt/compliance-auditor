@@ -38,7 +38,7 @@ function ruleChecks() {
 test("gdpr catalog loads", () => {
   const c = loadCatalog("gdpr");
   assert.equal(c.framework, "gdpr");
-  assert.equal(c.version, "gdpr-2026.12.1");
+  assert.equal(c.version, "gdpr-2026.12.2");
   assert.equal(c.controls.length, 8);
   assert.equal(new Set(c.controls.map((x) => x.id)).size, 8);
   assert.equal(c.controls.find((x) => x.id === "GDPR-6").assessment, "organizational");
@@ -110,9 +110,16 @@ test("GDPR-17 erasure inference is partial and a manual erasure process is named
   assert.match(c.summary, /needs organizational evidence/);
   assert.ok(c.agentQuestions.some((q) => /documented manual process.*missingOrgEvidence/.test(q)));
   assert.ok(c.agentQuestions.length <= 5);
-  // GDPR-32 pii-log stays fail (Art. 5(1)(c) and 25).
+  // GDPR-32 pii-log is a name-based heuristic, not a code-proven gap: partial and not overridable, as in DPDP, CCPA and SOC 2.
   const c32 = loadCatalog("gdpr").controls.find((x) => x.id === "GDPR-32");
-  assert.equal(c32.rules.find((r) => r.when.check === "pii-log").status, "fail");
+  assert.deepEqual(c32.rules.find((r) => r.when.check === "pii-log"),
+    { when: { check: "pii-log" }, status: "partial", severity: "medium" });
+  // the code-proven gaps in the same control stay non-overridable fails
+  for (const k of ["weak-hash", "sql-concat"]) {
+    const r = c32.rules.find((x) => x.when.check === k);
+    assert.equal(r.status, "fail", k);
+    assert.ok(!r.overridable, k);
+  }
 });
 
 test("rules may not have status pass", () => {
@@ -146,6 +153,12 @@ test("scopeNote is an optional non-empty string of bounded length", () => {
   for (const bad of ["", 3, null, ["x"], { text: "x" }, "x".repeat(MAX_SCOPE_NOTE + 1)]) {
     const errs = validateCatalog({ ...minimal(), scopeNote: bad });
     assert.ok(errs.some((e) => e.startsWith("$.scopeNote")), JSON.stringify(bad));
+  }
+  // The cap leaves room to edit the shipped notes (SOC 2's was 597 of a former 600).
+  assert.equal(MAX_SCOPE_NOTE, 800);
+  for (const fw of listFrameworks()) {
+    const note = loadCatalog(fw).scopeNote ?? "";
+    assert.ok(note.length <= MAX_SCOPE_NOTE - 150, `${fw} scopeNote is ${note.length} chars; leave headroom`);
   }
   // Other unknown top-level keys are still rejected.
   assert.ok(validateCatalog({ ...minimal(), scopenote: "x" }).some((e) => e.includes("scopenote")));

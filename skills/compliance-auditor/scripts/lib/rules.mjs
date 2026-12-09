@@ -23,6 +23,28 @@ const CHECK_TITLES = Object.freeze({
   "dependencies": "Dependencies with known vulnerabilities",
 });
 
+// Supporting evidence for absence checks. An absence inference has no location of its own, so
+// its finding would cite no file:line. Each derived check below is paired with the scanner items
+// it was inferred from (the routes searched for an erasure endpoint, the trackers that make GPC
+// handling relevant); those are attached to the finding as context, never as violations, and the
+// finding's confidence still comes from the inference alone. `listLabel` is the prefix under which
+// the inference message lists the same items; it is cut from the explanation when context is
+// attached, so the items are not listed twice.
+// A fixed mapping rather than a catalog `contextChecks` key: both derived checks are produced by
+// the ast-grep adapter (deriveAbsence), not by catalogs, so the pairing belongs with the code.
+const CONTEXT_CHECKS = Object.freeze({
+  "no-erasure-endpoint": Object.freeze({
+    source: "route-inventory",
+    heading: "Routes searched (listed as context, not violations):",
+    listLabel: "Routes:",
+  }),
+  "tracker-without-gpc": Object.freeze({
+    source: "tracker-sdk",
+    heading: "Trackers found (listed as context, not violations):",
+    listLabel: "Trackers:",
+  }),
+});
+
 const CONFIDENCE_RANK = { low: 0, medium: 1, high: 2 };
 const MAX_LISTED = 20;
 
@@ -42,7 +64,11 @@ export function matchRules(control, evidence) {
   const out = [];
   for (const rule of control.rules) {
     const items = evidence.filter((ev) => ruleMatches(rule, ev));
-    if (items.length) out.push({ rule, key: ruleKey(rule), items });
+    if (!items.length) continue;
+    const spec = rule.when.check === undefined ? undefined : CONTEXT_CHECKS[rule.when.check];
+    const all = spec ? evidence.filter((ev) => ev.ruleId === spec.source) : [];
+    const context = all.slice(0, MAX_LISTED);
+    out.push({ rule, key: ruleKey(rule), items, context, contextMore: all.length - context.length });
   }
   return out;
 }
@@ -51,15 +77,26 @@ export function highestConfidence(items) {
   return items.reduce((best, ev) => (CONFIDENCE_RANK[ev.confidence] > CONFIDENCE_RANK[best] ? ev.confidence : best), "low");
 }
 
-export function describeMatches(rule, items) {
+const located = (ev, text) => `- ${ev.location ? `${ev.location.path}:${ev.location.startLine}: ` : ""}${text}`;
+
+export function describeMatches(rule, items, context = [], contextMore = 0) {
   const label = ruleKey(rule);
-  const lines = items.slice(0, MAX_LISTED).map((ev) => {
-    const where = ev.location ? `${ev.location.path}:${ev.location.startLine}: ` : "";
-    return `- ${where}${ev.message}`;
-  });
+  const spec = rule.when.check === undefined ? undefined : CONTEXT_CHECKS[rule.when.check];
+  const withContext = Boolean(spec && context.length);
+  const text = (ev) => {
+    const msg = String(ev.message);
+    if (!withContext) return msg;
+    const at = msg.lastIndexOf(` ${spec.listLabel} `);
+    return at >= 0 ? `${msg.slice(0, at)} ${spec.listLabel} see below.` : msg;
+  };
+  const lines = items.slice(0, MAX_LISTED).map((ev) => located(ev, text(ev)));
   const more = items.length > MAX_LISTED ? [`- and ${items.length - MAX_LISTED} more`] : [];
   const head = `${items.length} scanner match${items.length === 1 ? "" : "es"} for ${label}:`;
-  return [head, ...lines, ...more].join("\n");
+  const ctx = withContext
+    ? ["", spec.heading, ...context.map((ev) => located(ev, ev.message)),
+      ...(contextMore > 0 ? [`- and ${contextMore} more`] : [])]
+    : [];
+  return [head, ...lines, ...more, ...ctx].join("\n");
 }
 
 export function isGap(run) {

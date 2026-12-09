@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-import { runScanners, main as scanMain } from "../skills/compliance-auditor/scripts/scan.mjs";
+import { runScanners, removeStaleFindings, main as scanMain } from "../skills/compliance-auditor/scripts/scan.mjs";
 import { runTool } from "../skills/compliance-auditor/scripts/lib/proc.mjs";
 import { AST_GREP_VERSION } from "../skills/compliance-auditor/scripts/lib/tools.mjs";
 import { SCANNERS } from "../skills/compliance-auditor/scripts/lib/scanners/index.mjs";
@@ -853,9 +853,25 @@ test("default scan is read only", { skip: NO_AST_GREP, timeout: 600_000 }, () =>
   }
 });
 
+test("removeStaleFindings removes only findings.F.json files", () => {
+  const work = tmp("work-");
+  try {
+    for (const f of ["findings.gdpr.json", "findings.soc2.json", "judgments.gdpr.json", "evidence.json", "findings.txt"]) {
+      fs.writeFileSync(path.join(work, f), "{}");
+    }
+    fs.mkdirSync(path.join(work, "findings.dir.json"));
+    assert.deepEqual(removeStaleFindings(work), ["findings.gdpr.json", "findings.soc2.json"]);
+    assert.deepEqual(fs.readdirSync(work).sort(), ["evidence.json", "findings.dir.json", "findings.txt", "judgments.gdpr.json"]);
+  } finally { rm(work); }
+});
+
 test("scan writes valid profile, evidence and runs", { skip: NO_AST_GREP }, () => {
   const out = tmp("out-");
   try {
+    // findings from an earlier scan are removed; the agent's judgments stay
+    fs.mkdirSync(path.join(out, ".work"));
+    fs.writeFileSync(path.join(out, ".work", "findings.dpdp.json"), "[]");
+    fs.writeFileSync(path.join(out, ".work", "judgments.dpdp.json"), "{}");
     const r = spawnSync(process.execPath, [scanScript, fx("py_fastapi_app"), "--out", out, "--offline"], { encoding: "utf8", timeout: 300_000 });
     assert.equal(r.status, 0, r.stderr);
     const read = (f) => JSON.parse(fs.readFileSync(path.join(out, ".work", f), "utf8"));
@@ -868,6 +884,9 @@ test("scan writes valid profile, evidence and runs", { skip: NO_AST_GREP }, () =
     for (const x of runs) assert.deepEqual(validateScannerRun(x), []);
     assert.equal(runs.find((x) => x.name === "ast-grep").status, "ok");
     assert.match(r.stdout, /ast-grep/);
+    assert.ok(!fs.existsSync(path.join(out, ".work", "findings.dpdp.json")));
+    assert.ok(fs.existsSync(path.join(out, ".work", "judgments.dpdp.json")));
+    assert.match(r.stdout, /Removed findings from the earlier scan: findings\.dpdp\.json/);
   } finally { rm(out); }
 });
 

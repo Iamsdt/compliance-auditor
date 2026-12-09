@@ -6,8 +6,10 @@
 // agent under test never sees the answer key.
 // --frameworks LIST (comma-separated ids, e.g. dpdp,ccpa): OUT_DIR must hold a report for each
 // listed framework and none for any other.
-// A "- control ID" line whose framework (the ID prefix, e.g. CCPA- -> ccpa) has no report in
-// OUT_DIR is skipped with a note: one EXPECTED.md serves scenarios that run different frameworks.
+// One EXPECTED.md serves scenarios that run different frameworks: with --frameworks, a
+// "- control ID" line whose framework (the ID prefix, e.g. CCPA- -> ccpa) is not in LIST is
+// skipped with a note. Without --frameworks no line is skipped, so every listed control needs a
+// report that holds it (a run that wrote the wrong framework fails).
 // Exit codes: 0 all checks passed; 2 usage error; 3 one or more checks failed.
 // Checks: a report exists and parses; every control listed in EXPECTED.md is fail or partial;
 // every listed scanner has the expected status; cited evidence exists inside the fixture; no control is
@@ -237,8 +239,10 @@ export function checkRun(outDir, fixtureDir, expectedPath = null, { frameworks =
   for (const { id, file } of expected.controls) {
     const holders = reports.filter((r) => r.data.controls?.some((c) => c.id === id));
     const fw = frameworkOfControl(id);
-    if (!holders.length && fw && !reports.some((r) => r.name === FRAMEWORK_REPORTS[fw])) {
-      notes.push(`skipped expected control ${id}: no ${FRAMEWORK_REPORTS[fw]} in this run`);
+    // Skip only a framework the caller left out on purpose. Without --frameworks, a missing
+    // report fails, so a run that wrote the wrong framework cannot pass.
+    if (!holders.length && fw && frameworks && !frameworks.includes(fw)) {
+      notes.push(`skipped expected control ${id}: framework ${fw} not in --frameworks`);
       continue;
     }
     if (!holders.length) { problems.push(`expected control ${id} not found in any report`); continue; }

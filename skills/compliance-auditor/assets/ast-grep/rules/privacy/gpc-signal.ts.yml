@@ -5,8 +5,11 @@ message: Global Privacy Control signal read (evidence of opt-out preference sign
 rule:
   any:
     - pattern: $O.globalPrivacyControl
+    # A header-name string, but not one listed in an array (a CORS allow-list names the
+    # header without reading it).
     - kind: string
       regex: '(?i)^.sec-gpc.$'
+      not: {inside: {kind: array}}
 metadata:
   check: gpc-signal
   category: consent

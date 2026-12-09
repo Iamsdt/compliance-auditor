@@ -43,14 +43,15 @@ function dedupeLocations(locs) {
   });
 }
 
-function scannerFinding(framework, control, { rule, key, items }) {
+function scannerFinding(framework, control, { rule, key, items, context = [], contextMore = 0 }) {
+  const cited = [...items, ...context];
   return {
     id: `F-${control.id}-rule-${key}`,
     framework, controlId: control.id, title: ruleTitle(rule, control),
     severity: rule.severity, status: rule.status,
-    evidence: dedupeLocations(items.filter((ev) => ev.location).map((ev) => ({ ...ev.location }))),
-    evidenceIds: items.map((ev) => ev.id),
-    explanation: describeMatches(rule, items),
+    evidence: dedupeLocations(cited.filter((ev) => ev.location).map((ev) => ({ ...ev.location }))),
+    evidenceIds: cited.map((ev) => ev.id),
+    explanation: describeMatches(rule, items, context, contextMore),
     recommendation: control.remediation,
     confidence: highestConfidence(items),
     provenance: "scanner",

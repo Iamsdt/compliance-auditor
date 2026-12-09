@@ -1,7 +1,7 @@
 {
   "framework": "gdpr",
   "title": "General Data Protection Regulation (EU) 2016/679",
-  "version": "gdpr-2026.12.1",
+  "version": "gdpr-2026.12.2",
   "controls": [
     {
       "id": "GDPR-5.1e",
@@ -217,7 +217,7 @@
           "when": {
             "check": "pii-log"
           },
-          "status": "fail",
+          "status": "partial",
           "severity": "medium"
         }
       ],

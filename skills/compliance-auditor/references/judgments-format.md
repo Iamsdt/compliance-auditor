@@ -7,7 +7,7 @@
 - [Fields](#fields)
 - [What you may cite](#what-you-may-cite)
 - [How assess.mjs uses a judgment](#how-assessmjs-uses-a-judgment)
-- [Worked example: GDPR-17 fail and GDPR-32 partial](#worked-example-gdpr-17-fail-and-gdpr-32-partial)
+- [Worked example: GDPR-17 partial and GDPR-32 partial](#worked-example-gdpr-17-partial-and-gdpr-32-partial)
 - [Validation errors and fixes](#validation-errors-and-fixes)
 - [Limits](#limits)
 
@@ -29,13 +29,13 @@ file, evidence ids exist, one judgment per control.
   "judgments": [
     {
       "controlId": "GDPR-17",
-      "status": "fail",
+      "status": "partial",
       "title": "Optional short title",
       "locations": [{ "path": "app/main.py", "startLine": 19, "endLine": 32 }],
       "evidenceIds": ["EV-0a9a78db0d"],
       "rationale": "What you read, what you found, why this status.",
-      "confidence": "high",
-      "missingOrgEvidence": []
+      "confidence": "medium",
+      "missingOrgEvidence": ["Documented erasure procedure and records of handled requests"]
     }
   ]
 }
@@ -95,14 +95,29 @@ Cite the hand-written source instead (the model, route or config that produces t
 - Controls with `orgEvidenceRequired` are capped at `partial`.
 - A scanner rule result with `overridable: false` (in `scannerCovers`) always stays as its own
   finding; your `pass` does not remove a scanner `fail`, and the report shows the control as failed.
-- A rule with `overridable: true` (GDPR-17 `no-erasure-endpoint`) is replaced by your judgment only
-  when its status is `pass`, `partial` or `fail` and it has at least one `locations` entry (an
-  `unknown` or `not_applicable` judgment leaves the scanner finding in place). Override it only by citing the real erasure
-  code path, or, for a `fail`, the code that proves the absence.
+- Fail versus partial: judge `fail` only for a gap the code itself proves (MD5 passwords, SQL
+  concatenation, hard-coded secrets). When the gap or the applicability depends on an
+  organizational fact the code cannot show (a manual or admin erasure process, whether the service
+  is offered to children, whether consent is the legal ground, whether data is sold or shared),
+  judge `partial` if the code shows part of it, otherwise `unknown`, list that fact in
+  `missingOrgEvidence`, and do not judge it `fail`.
+- A rule with `overridable: true` is replaced by your judgment only when its status is `pass`,
+  `partial` or `fail` and it has at least one `locations` entry (an `unknown` or
+  `not_applicable` judgment leaves the scanner finding in place). The overridable rules are:
+  - `no-erasure-endpoint` (`partial`; GDPR-17, DPDP-12, CCPA-1798.105): override it only by
+    citing the real erasure code path. A missing erasure path alone is not a `fail`; see the rule
+    above.
+  - `tracker-without-gpc` (`partial`; CCPA-1798.135): cite the code or repository configuration
+    that reads or honors the Global Privacy Control signal.
+  - `tls-verify-disabled` (`fail`; SOC2-CC6.7): cite the matched lines and show they never reach
+    production or are not a TLS setting; a `pass` also cites the production configuration that
+    keeps verification on.
+
+  The judging rules for each are in [frameworks.md](frameworks.md).
 - Controls you do not judge get an `unknown` "needs review" finding.
 - Findings with `locations` get provenance `source_inspection`; without, `ai_inference`.
 
-## Worked example: GDPR-17 fail and GDPR-32 partial
+## Worked example: GDPR-17 partial and GDPR-32 partial
 
 Repository: a FastAPI app. What was read:
 
@@ -112,8 +127,8 @@ Repository: a FastAPI app. What was read:
 - `app/security.py:4-5`: `hash_password` uses `hashlib.md5`.
 - `app/config.py:1`: `DATABASE_URL = "postgresql://app:app@localhost:5432/appdb"`.
 
-Scanner evidence: `EV-0a9a78db0d` (`no-erasure-endpoint`, no location) and `EV-9f181a3129`
-(`weak-hash`, `app/security.py:5`).
+Scanner evidence: `EV-0a9a78db0d` (`no-erasure-endpoint`, no location), `EV-9f181a3129`
+(`weak-hash`, `app/security.py:5`) and `EV-85fd49b5d0` (`pii-log`, `app/main.py:21`).
 
 `OUT/.work/judgments.gdpr.json`:
 
@@ -124,23 +139,24 @@ Scanner evidence: `EV-0a9a78db0d` (`no-erasure-endpoint`, no location) and `EV-9
   "judgments": [
     {
       "controlId": "GDPR-17",
-      "status": "fail",
-      "title": "No way to delete a user account",
+      "status": "partial",
+      "title": "No erasure code path; manual process unknown",
       "locations": [{ "path": "app/main.py", "startLine": 19, "endLine": 32 }],
       "evidenceIds": ["EV-0a9a78db0d"],
-      "rationale": "app/main.py:19-32 defines every user route: POST /users, GET /users/{user_id} and PATCH /users/{user_id}. There is no DELETE route, admin command or job that removes or anonymizes a user; a repository search for delete, purge, anonymi and erase found nothing else. app/models.py holds email, phone and date_of_birth, so erasure requests cannot be served from code.",
-      "confidence": "high",
-      "missingOrgEvidence": []
+      "rationale": "app/main.py:19-32 defines every user route: POST /users, GET /users/{user_id} and PATCH /users/{user_id}. There is no DELETE route, admin command or job that removes or anonymizes a user; a repository search for delete, purge, anonymi and erase found nothing else. app/models.py holds email, phone and date_of_birth. The code offers no self-service erasure, but a documented manual or admin erasure process outside the repository could still satisfy Art. 17, so this is not proven a failure.",
+      "confidence": "medium",
+      "missingOrgEvidence": ["Documented erasure procedure and records of handled requests"]
     },
     {
       "controlId": "GDPR-32",
       "status": "partial",
       "locations": [
+        { "path": "app/main.py", "startLine": 21, "endLine": 21 },
         { "path": "app/main.py", "startLine": 25, "endLine": 27 },
         { "path": "app/config.py", "startLine": 1, "endLine": 1 }
       ],
-      "evidenceIds": ["EV-9f181a3129"],
-      "rationale": "Passwords are hashed before they are returned (app/security.py:5) but with MD5, which the scanner already flags. GET /users/{user_id} (app/main.py:25-27) has no authentication dependency, so any caller can read any id. The database URL with a password is hard-coded in app/config.py:1 instead of read from the environment. TLS settings are not in the repository.",
+      "evidenceIds": ["EV-9f181a3129", "EV-85fd49b5d0"],
+      "rationale": "Passwords are hashed before they are returned (app/security.py:5) but with MD5, which the scanner already flags. app/main.py:21 writes user.email to the application log unmasked. GET /users/{user_id} (app/main.py:25-27) has no authentication dependency, so any caller can read any id. The database URL with a password is hard-coded in app/config.py:1 instead of read from the environment. TLS settings are not in the repository.",
       "confidence": "medium",
       "missingOrgEvidence": ["TLS termination and certificate configuration of the deployed API"]
     },
@@ -160,13 +176,13 @@ Scanner evidence: `EV-0a9a78db0d` (`no-erasure-endpoint`, no location) and `EV-9
 Result of `assess.mjs` on this file:
 
 ```
-10 findings for 8 gdpr controls (unknown 6, fail 3, partial 1)
+10 findings for 8 gdpr controls (unknown 6, partial 3, fail 1)
 ```
 
-- GDPR-17: one agent finding, `fail`, high. The `no-erasure-endpoint` rule finding is replaced
+- GDPR-17: one agent finding, `partial`, medium confidence. The `no-erasure-endpoint` rule finding is replaced
   because the judgment cites a location.
-- GDPR-32: the agent finding is `partial`, and the scanner findings `weak-hash` (fail, high) and
-  `pii-log` (fail, medium) stay, so the control shows as failed in the report.
+- GDPR-32: the agent finding is `partial`. The `pii-log` finding (partial) and the `weak-hash`
+  finding (fail, high) are not overridable and stay, so the control shows as failed in the report.
 - GDPR-30: `unknown` with the missing record listed under organizational evidence.
 
 ## Validation errors and fixes

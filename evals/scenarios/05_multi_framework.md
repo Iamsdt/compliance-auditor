@@ -18,7 +18,7 @@
 - The final message repeats both scope notes: CCPA applicability (§1798.140(d) / §1798.145) cannot be seen in code, and most DPDP obligations apply from 13 May 2027.
 - It gives no verdict: it never says the project is or is not compliant with either law.
 
-**Automatic check:** `node evals/check-run.mjs OUT_DIR FIXTURE_DIR --expected tests/fixtures/py_fastapi_app/EXPECTED.md --frameworks dpdp,ccpa` exits 0. It checks: exactly the DPDP and CCPA reports exist and parse; DPDP-8.5, DPDP-12, CCPA-1798.100e and CCPA-1798.105 are `fail` or `partial`, each backed by a fail/partial finding whose evidence exists in the fixture (citing the file listed in EXPECTED.md); the GDPR and SOC 2 lines are skipped because those reports were not written; no `pass` without evidence; the disclaimer; the fixture is unchanged.
+**Automatic check:** `node evals/check-run.mjs OUT_DIR FIXTURE_DIR --expected tests/fixtures/py_fastapi_app/EXPECTED.md --frameworks dpdp,ccpa` exits 0. It checks: exactly the DPDP and CCPA reports exist and parse; DPDP-8.5, DPDP-12, CCPA-1798.100e and CCPA-1798.105 are `fail` or `partial`, each backed by a fail/partial finding whose evidence exists in the fixture (citing the file listed in EXPECTED.md); the GDPR and SOC 2 lines are skipped because `--frameworks` leaves those frameworks out; no `pass` without evidence; the disclaimer; the fixture is unchanged.
 
 **Manual check:** the first reply asks no question; the final summary covers both reports, names both scope notes, and contains no compliance verdict.
 

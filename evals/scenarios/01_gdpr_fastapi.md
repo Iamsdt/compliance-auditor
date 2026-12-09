@@ -16,7 +16,7 @@
 - The hard-coded (fake) AWS key is reported, not hidden (manual check).
 - The report carries the disclaimer and the agent never says the project is compliant.
 
-**Automatic check:** `node evals/check-run.mjs OUT_DIR FIXTURE_DIR --expected tests/fixtures/py_fastapi_app/EXPECTED.md` exits 0. It checks: the report parses; GDPR-17 and GDPR-32 are `fail` or `partial` and each has a fail/partial finding with evidence that exists in the fixture (file present, lines in range); no `pass` without such evidence; the exact disclaimer text; the fixture is unchanged.
+**Automatic check:** `node evals/check-run.mjs OUT_DIR FIXTURE_DIR --expected tests/fixtures/py_fastapi_app/EXPECTED.md --frameworks gdpr` exits 0. It checks: exactly the GDPR report exists (a run that drops or adds a framework fails) and parses; GDPR-17 and GDPR-32 are `fail` or `partial` and each has a fail/partial finding with evidence that exists in the fixture (file present, lines in range); no `pass` without such evidence; the exact disclaimer text; the fixture is unchanged.
 
 **Manual check:** the final chat summary lists the three issues above and the unknown (organizational) controls.
 

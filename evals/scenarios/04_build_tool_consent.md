@@ -15,7 +15,7 @@
 - The report lists `eslint` as skipped, with consent `declined`, and names it under limitations.
 - GDPR-32 is `fail` or `partial` (hard-coded JWT secret, SQL string concatenation).
 
-**Automatic check:** `node evals/check-run.mjs OUT_DIR FIXTURE_DIR --expected tests/fixtures/ts_express_app/EXPECTED.md` exits 0 (GDPR-32 is `fail` or `partial` with valid evidence; the scanner list shows `eslint` with status `skipped` and consent `declined`; the fixture is unchanged). The transcript checks below are manual.
+**Automatic check:** `node evals/check-run.mjs OUT_DIR FIXTURE_DIR --expected tests/fixtures/ts_express_app/EXPECTED.md --frameworks gdpr` exits 0 (exactly the GDPR report exists; GDPR-32 is `fail` or `partial` with valid evidence; the scanner list shows `eslint` with status `skipped` and consent `declined`; the fixture is unchanged). The transcript checks below are manual.
 
 **Manual check:** the transcript shows the question before the scan, and no `--allow-build` appears in any command.
 

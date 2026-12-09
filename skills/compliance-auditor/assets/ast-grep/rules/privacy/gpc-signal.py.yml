@@ -4,8 +4,11 @@ severity: info
 message: Global Privacy Control signal read (evidence of opt-out preference signal handling)
 rule:
   any:
+    # A header-name string, but not one listed in a list/tuple/set (a CORS allow-list names the
+    # header without reading it).
     - kind: string
       regex: '(?i)^.(sec-gpc|http_sec_gpc).$'
+      not: {inside: {any: [{kind: list}, {kind: tuple}, {kind: set}]}}
     - kind: identifier
       regex: '^sec_gpc$'
 metadata:

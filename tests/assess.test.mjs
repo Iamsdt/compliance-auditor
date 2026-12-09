@@ -258,6 +258,132 @@ test("no-erasure-endpoint: a cited erasure path overrides it, an uncited manual 
   }
 });
 
+const route = (i) => ({
+  id: `EV-route${String(i).padStart(4, "0")}`, tool: "ast-grep", ruleId: "route-inventory", category: "data_subject_rights",
+  location: { path: "app/users.py", startLine: i + 1, endLine: i + 1 },
+  message: `HTTP route GET /r${i}`, snippet: null, severity: "info", confidence: "medium", provenance: "scanner",
+});
+
+test("no-erasure-endpoint finding cites the routes searched, capped, never as violations", () => {
+  const root = tmpRepo();
+  const routes = Array.from({ length: 25 }, (_, i) => route(i));
+  const f = byControl(run(root, null, { evidence: [noErasure, ...routes] }), "GDPR-17");
+  assert.equal(f.length, 1);
+  assert.equal(f[0].status, "partial");
+  assert.equal(f[0].provenance, "scanner");
+  assert.equal(f[0].evidence.length, 20);
+  assert.deepEqual(f[0].evidence[0], { path: "app/users.py", startLine: 1, endLine: 1 });
+  assert.deepEqual(f[0].evidenceIds, [noErasure.id, ...routes.slice(0, 20).map((r) => r.id)]);
+  assert.match(f[0].explanation, /Routes searched \(listed as context, not violations\)/);
+  assert.match(f[0].explanation, /app\/users\.py:1: HTTP route GET \/r0/);
+  assert.doesNotMatch(f[0].explanation, /GET \/r20/);
+  assert.deepEqual(validateFinding(f[0]), []);
+});
+
+test("no-erasure-endpoint with zero routes has no locations; routes alone never make a finding or pass", () => {
+  const root = tmpRepo();
+  const f = byControl(run(root, null, { evidence: [noErasure] }), "GDPR-17");
+  assert.deepEqual(f[0].evidence, []);
+  assert.deepEqual(f[0].evidenceIds, [noErasure.id]);
+  assert.doesNotMatch(f[0].explanation, /Routes searched/);
+  const only = run(root, null, { evidence: [route(1), route(2)] });
+  assert.deepEqual(byControl(only, "GDPR-17").map((x) => x.status), ["unknown"]);
+  assert.deepEqual(byControl(only, "GDPR-17")[0].evidence, []);
+});
+
+test("routes attach to other rules never, and a judgment citing file:line still overrides", () => {
+  const root = tmpRepo();
+  const ev = [noErasure, route(1), route(2)];
+  const j = judgment({ controlId: "GDPR-17", locations: [{ path: "app/users.py", startLine: 10, endLine: 12 }] });
+  const g = byControl(run(root, file([j]), { evidence: ev }), "GDPR-17");
+  assert.deepEqual(g.map((x) => x.status), ["pass"]);
+  assert.deepEqual(g[0].evidenceIds, []);
+  // a pass judgment with no location is still capped, routes in the scan do not help it
+  const uncited = byControl(run(root, file([judgment({ controlId: "GDPR-17", status: "pass", locations: [] })]), { evidence: ev }), "GDPR-17");
+  assert.ok(!uncited.some((x) => x.status === "pass"));
+  // weak-hash findings carry no route context
+  const wh = run(root, null, { evidence: [md5, route(1)] }).find((x) => x.id.endsWith("-rule-weak-hash"));
+  assert.deepEqual(wh.evidence, [md5.location]);
+});
+
+// tracker-without-gpc is the second absence inference with no location of its own.
+const noGpc = {
+  id: "EV-nogpc0000", tool: "ast-grep", ruleId: "tracker-without-gpc", category: "consent",
+  location: null,
+  message: "Heuristic inference: 2 advertising/analytics SDK or tag reference(s) found, but no code reads the Sec-GPC header or navigator.globalPrivacyControl. Trackers: app/users.py:1; app/users.py:2",
+  snippet: null, severity: "medium", confidence: "low", provenance: "scanner",
+};
+const tracker = (i) => ({
+  id: `EV-trk${String(i).padStart(5, "0")}`, tool: "ast-grep", ruleId: "tracker-sdk", category: "consent",
+  location: { path: "app/users.py", startLine: i + 1, endLine: i + 1 },
+  message: "Advertising, analytics or session-replay SDK or tag", snippet: null, severity: "info", confidence: "high", provenance: "scanner",
+});
+const runCcpa = (root, judgments, evidence) =>
+  assess({ catalog: loadCatalog("ccpa"), scan: { evidence, runs: RUNS }, judgments, root });
+
+test("tracker-without-gpc finding cites the trackers found, capped, never as violations", () => {
+  const root = tmpRepo();
+  const trackers = Array.from({ length: 23 }, (_, i) => tracker(i));
+  const f = byControl(runCcpa(root, null, [noGpc, ...trackers]), "CCPA-1798.135");
+  assert.equal(f.length, 1);
+  assert.equal(f[0].status, "partial");
+  assert.equal(f[0].confidence, "low", "confidence comes from the inference, not the high-confidence trackers");
+  assert.equal(f[0].evidence.length, 20);
+  assert.deepEqual(f[0].evidence[0], { path: "app/users.py", startLine: 1, endLine: 1 });
+  assert.deepEqual(f[0].evidenceIds, [noGpc.id, ...trackers.slice(0, 20).map((t) => t.id)]);
+  assert.match(f[0].explanation, /Trackers found \(listed as context, not violations\)/);
+  assert.doesNotMatch(f[0].explanation, /Routes searched/);
+  assert.match(f[0].explanation, /- and 3 more$/);
+  // the inference's own tracker list is not repeated above the context list
+  assert.match(f[0].explanation, /Trackers: see below\./);
+  assert.doesNotMatch(f[0].explanation, /Trackers: app\/users\.py:1;/);
+  assert.deepEqual(validateFinding(f[0]), []);
+});
+
+test("tracker-without-gpc with no tracker items has no locations; trackers alone never make a pass", () => {
+  const root = tmpRepo();
+  const f = byControl(runCcpa(root, null, [noGpc]), "CCPA-1798.135");
+  assert.deepEqual(f[0].evidence, []);
+  assert.deepEqual(f[0].evidenceIds, [noGpc.id]);
+  assert.doesNotMatch(f[0].explanation, /Trackers found/);
+  assert.match(f[0].explanation, /Trackers: app\/users\.py:1; app\/users\.py:2/, "message kept whole without context");
+  const only = byControl(runCcpa(root, null, [tracker(1)]), "CCPA-1798.135");
+  assert.ok(!only.some((x) => x.status === "pass"));
+  assert.ok(!only.some((x) => x.id.endsWith("-rule-tracker-without-gpc")));
+});
+
+test("erasure context is not listed twice: the inference's route list is cut when routes are attached", () => {
+  const root = tmpRepo();
+  const f = byControl(run(root, null, { evidence: [noErasure, route(2), route(6)] }), "GDPR-17");
+  assert.match(f[0].explanation, /Routes: see below\./);
+  assert.doesNotMatch(f[0].explanation, /GET \/users; /);
+  assert.equal(f[0].explanation.match(/GET \/r2/g).length, 1);
+});
+
+const piiLog = {
+  id: "EV-piilog000", tool: "ast-grep", ruleId: "pii-log", category: "logging_errors",
+  location: { path: "app/users.py", startLine: 5, endLine: 5 },
+  message: "Personal data field passed to a logger", snippet: "logger.info(user.email)",
+  severity: "medium", confidence: "medium", provenance: "scanner",
+};
+
+test("GDPR-32 pii-log is partial (name heuristic, not a code-proven gap) and not overridable; weak-hash still fails", () => {
+  const root = tmpRepo();
+  const alone = byControl(run(root, null, { evidence: [piiLog] }), "GDPR-32");
+  assert.deepEqual(alone.map((x) => x.status), ["partial"]);
+  assert.deepEqual(alone[0].evidence, [piiLog.location]);
+  // a judgment citing file:line does not replace the pii-log finding: the rule is not overridable
+  const j = judgment({ controlId: "GDPR-32", status: "partial", rationale: "app/users.py:5 logs a template name, not an address." });
+  const over = byControl(run(root, file([j]), { evidence: [piiLog, md5] }), "GDPR-32");
+  assert.ok(over.some((x) => x.id.endsWith("-rule-pii-log") && x.status === "partial"));
+  // weak-hash is not overridable: it stays and the control is still failed
+  assert.ok(over.some((x) => x.id.endsWith("-rule-weak-hash") && x.status === "fail"));
+  assert.equal(controlStatus(over, "GDPR-32"), "fail");
+  // without a location the judgment does not replace it
+  const uncited = byControl(run(root, file([judgment({ controlId: "GDPR-32", status: "partial", locations: [] })]), { evidence: [piiLog] }), "GDPR-32");
+  assert.ok(uncited.some((x) => x.id.endsWith("-rule-pii-log")));
+});
+
 test("an overridable fail rule (SOC2-CC6.7 tls-verify-disabled) is replaced only with a citation", () => {
   const root = tmpRepo();
   const cat = loadCatalog("soc2");

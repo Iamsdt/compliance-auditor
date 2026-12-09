@@ -2,12 +2,28 @@ id: tls-verify-disabled-py
 language: python
 severity: warning
 message: TLS certificate verification switched off
+# Only HTTP-client TLS settings: `verify=False` passed to a requests / httpx / aiohttp / urllib3
+# call or to a method of a session or client object, `session.verify = False`, and the ssl module
+# switches. `verify=False` on other calls (jwt.decode, form.save, Signer.loads) is not a TLS
+# setting and must not match.
 rule:
   any:
     - all:
         - kind: keyword_argument
         - has: {field: name, regex: '^verify$'}
         - has: {field: value, kind: "false"}
+        - inside:
+            kind: argument_list
+            inside:
+              kind: call
+              has:
+                field: function
+                regex: '^(requests|httpx|aiohttp|urllib3)\.|^(Client|AsyncClient)$|(?i)(session|client)\.(get|post|put|patch|delete|head|options|request|send|stream)$'
+    - all:
+        - pattern: $S.verify = False
+        - has:
+            field: left
+            has: {field: object, regex: '(?i)(session|client)$'}
     - pattern: ssl._create_unverified_context($$$)
     - pattern: $CTX.verify_mode = ssl.CERT_NONE
     - pattern: $CTX.check_hostname = False

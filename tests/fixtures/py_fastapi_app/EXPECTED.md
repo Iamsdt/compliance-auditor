@@ -12,7 +12,7 @@
 - control GDPR-17
 - control GDPR-32
 
-Lines for other frameworks are checked only when the run wrote that framework's report.
+Lines for other frameworks: run check-run with `--frameworks` so the lines for frameworks the run did not ask for are skipped. Without `--frameworks` every line is checked.
 
 - control SOC2-CC6.1 app/security.py
 - control SOC2-C1.1 app/main.py

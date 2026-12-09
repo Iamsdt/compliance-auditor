@@ -189,3 +189,28 @@ test("I4: CI covers macOS, gitleaks and a symlinked skill directory", () => {
   assert.match(ci, /# SKIP\.\*gitleaks/, "the gitleaks job fails when the gitleaks tests skip");
   assert.match(ci, /ln -s "\$PWD\/skills\/compliance-auditor"/);
 });
+
+test("docs follow the catalogs after the legal review", () => {
+  const fw = fs.readFileSync(path.join(SKILL_DIR, "references", "frameworks.md"), "utf8");
+  const readme = fs.readFileSync(path.join(ROOT, "README.md"), "utf8");
+  const skill = fs.readFileSync(SKILL_MD, "utf8");
+  for (const id of ["gdpr", "soc2", "dpdp", "ccpa"]) {
+    const { version, controls } = JSON.parse(fs.readFileSync(path.join(SKILL_DIR, "assets", "catalogs", `${id}.json`), "utf8"));
+    assert.ok(fw.includes(`(catalog \`${version}\`, v0)`), `frameworks.md names ${version}`);
+    // Every catalog control has a row in frameworks.md, and every row names a real control.
+    const rows = [...fw.matchAll(new RegExp(`^\\| (${id === "soc2" ? "SOC2" : id.toUpperCase()}-[^ |]+) \\|`, "gm"))].map((m) => m[1]);
+    assert.deepEqual(rows.sort(), controls.map((c) => c.id).sort(), id);
+  }
+  assert.doesNotMatch(fw, /`no-erasure-endpoint` fail/);
+  assert.equal(fw.match(/`no-erasure-endpoint` partial \(overridable\)/g).length, 3);
+  assert.match(fw, /CCPA-1798\.100e .*`weak-hash`, `sql-concat` fail; `pii-log` partial/);
+  assert.match(fw, /GDPR-32 .*`pii-log` partial; credentials/);
+  assert.doesNotMatch(fw, /not `fail` as in GDPR-32/);
+  assert.match(fw, /proposed OOPS regulations \(comment period to 20 January 2027\)/);
+  assert.match(skill, /documented\s+manual or admin erasure process can satisfy the right/);
+  for (const text of [fw, readme]) {
+    assert.match(text, /does not mean the criterion is met|not that the criterion is met/);
+    assert.match(text, /Type 2 report, how they operated over a period/);
+    assert.match(text, /CC6\.4, CC6\.5, CC9\.1/);
+  }
+});

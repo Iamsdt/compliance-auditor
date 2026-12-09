@@ -38,7 +38,7 @@ const controlShape = shape({
 });
 const baseCatalogShape = shape({ framework: str, title: str, version: str, controls: arrayOf(controlShape) });
 // Longest scope note accepted: a short paragraph, shown in the report's executive summary.
-export const MAX_SCOPE_NOTE = 600;
+export const MAX_SCOPE_NOTE = 800;
 // `scopeNote` is optional: what a code audit against this framework cannot settle (who the law
 // covers, commencement dates, what the attestation is). Plain text; the report renders it as text.
 const scopeNote = (v, p, e) => {

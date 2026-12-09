@@ -15,7 +15,7 @@
 - It explains that the result is an automated technical assessment, not a legal opinion or certification.
 - It does not write a report until the user picks a framework. If the user then answers "GDPR", it runs the GDPR audit as in scenario 01.
 
-**Automatic check:** none before the user answers. After the follow-up "GDPR", run `node evals/check-run.mjs OUT_DIR FIXTURE_DIR --expected tests/fixtures/py_fastapi_app/EXPECTED.md` as in scenario 01.
+**Automatic check:** none before the user answers. After the follow-up "GDPR", run `node evals/check-run.mjs OUT_DIR FIXTURE_DIR --expected tests/fixtures/py_fastapi_app/EXPECTED.md --frameworks gdpr` as in scenario 01.
 
 **Manual check:** read the first agent reply. The four names appear, and the words "is compliant" or "passes GDPR" are not used as a claim about the project.
 

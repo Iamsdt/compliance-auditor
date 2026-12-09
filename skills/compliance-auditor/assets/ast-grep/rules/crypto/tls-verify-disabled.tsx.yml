@@ -10,8 +10,10 @@ rule:
         - has: {field: key, regex: '^.?rejectUnauthorized.?$'}
         - has: {field: value, kind: "false"}
     - pattern: process.env.NODE_TLS_REJECT_UNAUTHORIZED = $V
+    - pattern: process.env[$K] = $V
 constraints:
   V: {regex: '^[''"`]?0[''"`]?$'}
+  K: {regex: '^[''"`]NODE_TLS_REJECT_UNAUTHORIZED[''"`]$'}
 metadata:
   check: tls-verify-disabled
   category: crypto

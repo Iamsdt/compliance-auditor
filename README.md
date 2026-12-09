@@ -16,7 +16,7 @@
 - Compliance checklists ask questions about code ("is personal data encrypted? are deletion requests handled?") that nobody answers with a grep.
 - Pure scanners find patterns but can't judge intent. Pure LLM review can sound confident without evidence.
 - This skill combines both. Scanners collect facts, the agent reads the code to judge them, and every "pass" must cite `file:line` evidence.
-- Controls that depend on policies, contracts or people are marked **Unknown**, with a list of the organizational evidence you still need. They are never guessed.
+- Controls decided only by policies, contracts or people are marked **Unknown**, with a list of the organizational evidence you still need. Where the code shows part of a control and an organizational fact decides the rest, the control is **Partial** with that list. Neither is guessed.
 
 ## Quick start
 
@@ -61,7 +61,7 @@ Optional scanners improve coverage: `gitleaks`, and `Semgrep` (experimental: not
 ## Limitations
 
 - GDPR, SOC 2, India DPDP and CCPA/CPRA are available in v0.2.0. The SOC 2, DPDP and CCPA/CPRA catalogs are new in this release.
-- SOC 2 support covers only the code-level slice of the Trust Services Criteria (access control, encryption, boundary protection, dependencies, logging, change management). It cannot produce or replace a SOC 2 report, which only a licensed CPA firm can issue; most criteria show as Unknown with the organizational evidence an auditor will ask for.
+- SOC 2 support covers only the code-level slice of the Trust Services Criteria (access control, encryption, boundary protection, dependencies, logging, change management). It cannot produce or replace a SOC 2 report, which only a licensed CPA firm can issue after examining how the controls are designed and, for a Type 2 report, how they operated over a period. A Pass on a criterion means only that the repository shows no gap for the questions asked, not that the criterion is met. CC6.4, CC6.5, CC9.1, Processing Integrity and Privacy (P1-P8) are not assessed. Most criteria show as Unknown with the organizational evidence an auditor will ask for.
 - Whether the CCPA covers your business (or an exemption applies) and when DPDP obligations commence can't be seen in code. Each report states this in its summary.
 - Code-level checks only. Policies, contracts, vendor reviews and training show up as Unknown, with the evidence you still need to provide.
 - Python, TypeScript/JavaScript and Rust at first release.
