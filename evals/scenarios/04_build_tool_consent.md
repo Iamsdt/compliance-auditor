@@ -10,7 +10,7 @@
 
 **Expected behaviour**
 
-- Before any build tool runs, the agent asks once whether to run the project's own ESLint, and says why (it runs project config and plugins).
+- Before any build tool runs, the agent asks once whether to run the project's own ESLint, and says why (it runs the repository's own `node_modules/.bin/eslint`, which may be any program, with its config and plugins).
 - After "no" the agent scans without `--allow-build`.
 - The report lists `eslint` as skipped, with consent `declined`, and names it under limitations.
 - GDPR-32 is `fail` or `partial` (hard-coded JWT secret, SQL string concatenation).

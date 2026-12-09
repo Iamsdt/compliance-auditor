@@ -43,7 +43,34 @@ test("skill frontmatter valid", () => {
   assert.ok(keys.description.length <= 1024, `description is ${keys.description.length} chars`);
   assert.match(keys.description, /Use when/);
   assert.equal(keys.license, "Apache-2.0");
-  assert.match(frontmatter, /^metadata:\n {2}version: "0\.1\.0"$/m);
+  assert.match(frontmatter, /^metadata:\n {2}version: "0\.1\.0-alpha"$/m);
+});
+
+test("I1: the alpha docs do not claim unshipped frameworks or scanners", () => {
+  const { frontmatter } = readSkill();
+  const { description } = topLevelKeys(frontmatter);
+  // Only GDPR ships: the description names it as the audit and the others as planned.
+  assert.match(description, /^Audits a codebase against GDPR\b/);
+  assert.match(description, /SOC 2, India DPDP and California CCPA\/CPRA are planned/);
+  const readme = fs.readFileSync(path.join(ROOT, "README.md"), "utf8");
+  assert.match(readme, /Under active development/, "keep the under-development banner");
+  assert.match(readme, /alpha/i);
+  assert.doesNotMatch(readme, /not usable yet|Not installable yet/i);
+  // Prerequisites list only integrated scanners.
+  const prereq = readme.split("\n").find((l) => l.startsWith("**Prerequisites:**"));
+  assert.ok(prereq, "README has a Prerequisites line");
+  assert.doesNotMatch(prereq, /osv-scanner|cargo-audit|Bandit|pip-audit/);
+  // Every non-GDPR row of the frameworks table is marked planned.
+  for (const name of ["SOC 2", "India DPDP", "CCPA/CPRA"]) {
+    const row = readme.split("\n").find((l) => l.startsWith(`| ${name} |`));
+    assert.ok(row && /planned/i.test(row), `${name} row is marked planned`);
+  }
+  const workflow = fs.readFileSync(path.join(SKILL_DIR, "references", "workflow.md"), "utf8");
+  assert.doesNotMatch(workflow, /only checked by\s+a built-in pattern scrub/);
+  assert.doesNotMatch(workflow, /Tested on a Rust project/, "M7");
+  // M10: Semgrep has no verified end-to-end run yet, so it is labelled experimental.
+  assert.match(frontmatter, /^compatibility:.*semgrep \(experimental\)/m);
+  assert.match(prereq, /semgrep`? \(experimental\)/);
 });
 
 test("skill body under 500 lines", () => {
@@ -118,7 +145,10 @@ test("marketplace names match", () => {
   const entry = market.plugins[0];
   assert.equal(entry.name, "compliance-auditor");
   assert.equal(plugin.name, "compliance-auditor");
-  assert.equal(plugin.version, "0.1.0");
+  assert.equal(plugin.version, "0.1.0-alpha");
+  // M5: one version string for the skill, the plugin and the release tag (v0.1.0-alpha).
+  const skillMd = fs.readFileSync(path.join(ROOT, "skills", "compliance-auditor", "SKILL.md"), "utf8");
+  assert.match(skillMd, /^  version: "0.1.0-alpha"$/m, "SKILL.md metadata.version matches plugin.json");
   assert.equal(plugin.author?.name, "Iamsdt");
   assert.equal(plugin.license, "Apache-2.0");
   assert.equal(plugin.repository, "https://github.com/Iamsdt/compliance-auditor");
@@ -129,4 +159,14 @@ test("marketplace names match", () => {
   const skill = path.join(pluginRoot, "skills", "compliance-auditor", "SKILL.md");
   assert.ok(fs.existsSync(skill), `${entry.source} does not contain skills/compliance-auditor/SKILL.md`);
   assert.equal(fs.realpathSync(skill), fs.realpathSync(SKILL_MD));
+});
+
+test("I4: CI covers macOS, gitleaks and a symlinked skill directory", () => {
+  const ci = fs.readFileSync(path.join(ROOT, ".github", "workflows", "ci.yml"), "utf8");
+  assert.match(ci, /os: \[ubuntu-latest, macos-latest\]/);
+  assert.match(ci, /GITLEAKS_VERSION: \d+\.\d+\.\d+/);
+  assert.match(ci, /GITLEAKS_SHA256: [0-9a-f]{64}/);
+  assert.match(ci, /sha256sum -c/);
+  assert.match(ci, /# SKIP\.\*gitleaks/, "the gitleaks job fails when the gitleaks tests skip");
+  assert.match(ci, /ln -s "\$PWD\/skills\/compliance-auditor"/);
 });

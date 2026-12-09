@@ -12,7 +12,7 @@ export const installHint = INSTALL_HINTS.eslint;
 
 const SECURITY_RULE = /^(security|security-node|no-unsanitized|xss)\/|^(no-eval|no-implied-eval|no-new-func|no-script-url|react\/no-danger|react\/no-danger-with-children)$/;
 
-export const CONSENT_NOTE = "ran the project's own eslint with the project's eslint config and plugins (repo code), with credentials stripped from the environment";
+export const CONSENT_NOTE = "ran the project's own node_modules/.bin/eslint (which may be any program the repo commits) with the project's eslint config and plugins (repo code), with credentials stripped from the environment";
 
 const bin = (root) => path.join(root, "node_modules", ".bin", "eslint");
 

@@ -19,7 +19,7 @@ export const INSTALL_HINTS = Object.freeze({
   semgrep: "optional: install semgrep (pipx install semgrep), or have uvx or docker on PATH",
   gitleaks: "optional: install gitleaks 8.x (https://github.com/gitleaks/gitleaks#installing)",
   "npm-audit": "needs npm on PATH; audits package-lock.json only (pnpm/yarn lockfiles in M2)",
-  eslint: "runs the project's own node_modules/.bin/eslint; needs --allow-build",
+  eslint: "runs the project's own node_modules/.bin/eslint, which may be any program; needs --allow-build",
   clippy: "needs cargo with clippy (rustup component add clippy); compiles the crate; needs --allow-build",
 });
 

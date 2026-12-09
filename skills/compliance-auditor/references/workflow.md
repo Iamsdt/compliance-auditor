@@ -54,14 +54,13 @@ Scanners (state, install hint):
   semgrep    available      optional: install semgrep (pipx install semgrep), or have uvx or docker on PATH
   gitleaks   missing        optional: install gitleaks 8.x (https://github.com/gitleaks/gitleaks#installing)
   npm-audit  available      needs npm on PATH; audits package-lock.json only (pnpm/yarn lockfiles in M2)
-  eslint     needs-consent  runs the project's own node_modules/.bin/eslint; needs --allow-build
+  eslint     needs-consent  runs the project's own node_modules/.bin/eslint, which may be any program; needs --allow-build
   clippy     needs-consent  needs cargo with clippy (rustup component add clippy); compiles the crate; needs --allow-build
 needs-consent tools run the project's own code; pass --allow-build only after the user agrees.
 ```
 
-Tell the user, for example: "gitleaks is not installed, so hard-coded secrets are only checked by
-a built-in pattern scrub. Install it with the link above if you want that check; I will continue
-without it." Do not install anything yourself unless asked.
+Tell the user, for example: "gitleaks is not installed, so hard-coded secrets were not checked.
+Install it with the link above if you want that check; I will continue without it." Do not install anything yourself unless asked.
 
 ## 3. Detect the project
 
@@ -111,9 +110,10 @@ Example message when both apply:
 > Before I scan:
 > 1. Which frameworks should I audit against: GDPR, SOC 2, India DPDP or CCPA/CPRA? Only GDPR is
 >    available in this version; the others are coming.
-> 2. ESLint / cargo clippy run your project's own build code and config (`build.rs`, proc macros,
->    `.cargo/config.toml`, `rust-toolchain.toml`, ESLint config and plugins), with a reduced
->    environment. Run them? (yes/no)
+> 2. ESLint / cargo clippy run your project's own code: clippy runs `build.rs`, proc macros,
+>    `.cargo/config.toml` and `rust-toolchain.toml`; ESLint runs the repository's own
+>    `node_modules/.bin/eslint`, which may be any program, with its config and plugins. They run
+>    with a reduced environment. Run them? (yes/no)
 
 Not asking a question that applies is a violation; silence or a skipped question is never an
 answer ("I did not ask, so it counts as declined" is wrong). Ask the build-tool question once and
@@ -134,9 +134,7 @@ node <skill-dir>/scripts/scan.mjs OUT/.work/repo --out OUT --allow-build        
 ```
 
 The rescan reads the existing clone as a local path (no second clone) and overwrites
-`profile.json`, `evidence.json` and `runs.json` in `OUT/.work`. Tested on a Rust project copied to
-`OUT/.work/repo`: exit 0, `profile.json` root is `OUT/.work/repo`, the clone is left as it was (no
-`target/`), and clippy shows as `missing` where the clippy component is not installed.
+`profile.json`, `evidence.json` and `runs.json` in `OUT/.work`.
 
 ## 4. Scan
 

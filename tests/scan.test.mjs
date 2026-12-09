@@ -714,6 +714,9 @@ test("build tools record user approval when allowed", async () => {
     assert.equal(runs[0].status, "ok", runs[0].detail);
     assert.equal(runs[0].consent, "user_approved");
     assert.match(runs[0].detail, /eslint config/);
+    // M11: the consent record says the repo's own eslint binary may be any program.
+    assert.match(runs[0].detail, /node_modules\/\.bin\/eslint \(which may be any program/);
+    assert.match(eslint.installHint, /which may be any program/);
     const keys = JSON.parse(fs.readFileSync(envFile, "utf8"));
     for (const k of ["AWS_SECRET_ACCESS_KEY", "GITHUB_TOKEN", "NODE_OPTIONS"]) assert.ok(!keys.includes(k), k);
     assert.ok(keys.includes("PATH"));
@@ -903,4 +906,19 @@ test("terminal output has no control characters", { skip: NO_AST_GREP }, () => {
 
 test("scanMain is exported for in-process use", () => {
   assert.equal(typeof scanMain, "function");
+});
+
+test("gitleaks exit 1 without a report keeps the stderr tail in the detail", async () => {
+  const dir = tmp();
+  try {
+    fs.writeFileSync(path.join(dir, "a.py"), "x = 1\n");
+    const exec = async ({ args }) => args[0] === "version"
+      ? { code: 0, stdout: "8.28.0\n", stderr: "" }
+      : { code: 1, stdout: "", stderr: "FTL failed to load config: unsupported key\n" };
+    const { run } = await gitleaks.run({ root: dir, exec, runner: { cmd: "/bin/false" } });
+    assert.equal(run.status, "failed");
+    assert.match(run.detail, /report unreadable/);
+    assert.match(run.detail, /gitleaks stderr: .*failed to load config/);
+    assert.equal(run.version, "8.28.0");
+  } finally { rm(dir); }
 });

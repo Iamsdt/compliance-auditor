@@ -111,3 +111,24 @@ test("BOM package.json is parsed", () => {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("M8: unreadable files and directories are skipped, not fatal", { skip: process.getuid?.() === 0 && "root can read mode-000 files" }, () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "detect-"));
+  const locked = [path.join(dir, "secret.py"), path.join(dir, "package.json"), path.join(dir, "private")];
+  try {
+    fs.writeFileSync(path.join(dir, "app.py"), "print(1)\n");
+    fs.writeFileSync(locked[0], "x = 1\n");
+    fs.writeFileSync(locked[1], '{"dependencies":{"express":"^4"}}');
+    fs.mkdirSync(locked[2]);
+    fs.writeFileSync(path.join(locked[2], "inner.py"), "y = 2\n");
+    for (const p of locked) fs.chmodSync(p, 0o000);
+    const p = detectProject(dir);
+    assert.deepEqual(validateProfile(p), []);
+    assert.equal(p.linesByLanguage.python, 1, "only the readable file is counted");
+    const out = execFileSync("node", [script, dir], { encoding: "utf8" });
+    assert.equal(JSON.parse(out).linesByLanguage.python, 1);
+  } finally {
+    for (const p of locked) fs.chmodSync(p, 0o700);
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

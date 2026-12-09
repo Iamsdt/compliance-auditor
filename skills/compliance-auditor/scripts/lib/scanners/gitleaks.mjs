@@ -142,7 +142,9 @@ export async function run({ root, timeoutMs = 600_000, exec = runTool, runner })
       try {
         evidence = normalizeGitleaks(JSON.parse(fs.readFileSync(report, "utf8")), { root: link });
       } catch (err) {
-        return done("failed", `gitleaks report unreadable: ${err.message}`, [], version);
+        // gitleaks also exits 1 on a fatal error (it then writes no report): say why.
+        const why = r.stderr?.trim() ? `; gitleaks stderr: ${tail(r.stderr)}` : "";
+        return done("failed", `gitleaks report unreadable: ${err.message}${why}`, [], version);
       }
       const notes = [`${evidence.length} possible secrets (values redacted)`, ...suppressionNotes(abs)];
       return done("ok", notes.join("; "), evidence, version);

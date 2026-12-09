@@ -5,9 +5,11 @@ on:
   pull_request:
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
+        os: [ubuntu-latest, macos-latest]
         node: [22, 24]
     steps:
       - uses: actions/checkout@v4
@@ -17,3 +19,48 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npx --yes skills add . --list
+      # The default `npx skills add` install symlinks the skill directory. Run the scripts
+      # through a symlink, as an installed agent would.
+      - name: Scripts work through a symlinked skill directory
+        shell: bash
+        run: |
+          T="$(mktemp -d)"
+          ln -s "$PWD/skills/compliance-auditor" "$T/compliance-auditor"
+          S="$T/compliance-auditor/scripts"
+          node "$S/controls.mjs" --framework gdpr | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{if(JSON.parse(s).framework!=="gdpr")process.exit(1)})'
+          node "$S/detect.mjs" tests/fixtures/py_fastapi_app | grep '"python"' >/dev/null
+          node "$S/scan.mjs" --list | grep ast-grep >/dev/null
+          for s in detect scan assess report controls; do
+            set +e; node "$S/$s.mjs" --bogus 2>/dev/null; code=$?; set -e
+            test "$code" -eq 2 || { echo "$s.mjs --bogus exited $code through a symlink"; exit 1; }
+          done
+
+  # gitleaks is the recommended secret scanner and its path into the report must be exercised:
+  # with it installed, the gitleaks tests must run, not skip.
+  gitleaks:
+    runs-on: ubuntu-latest
+    env:
+      GITLEAKS_VERSION: 8.28.0 # pinned 2026-12-09
+      GITLEAKS_SHA256: a65b5253807a68ac0cafa4414031fd740aeb55f54fb7e55f386acb52e6a840eb
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned gitleaks
+        shell: bash
+        run: |
+          f="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o "$RUNNER_TEMP/$f" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$f"
+          echo "$GITLEAKS_SHA256  $RUNNER_TEMP/$f" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/bin"
+          tar -xzf "$RUNNER_TEMP/$f" -C "$RUNNER_TEMP/bin" gitleaks
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - run: gitleaks version
+      - name: Tests, with the gitleaks tests not skipped
+        shell: bash
+        run: |
+          node --test --test-reporter=tap "tests/**/*.test.mjs" | tee "$RUNNER_TEMP/tap.txt"
+          if grep -Ei '# SKIP.*gitleaks' "$RUNNER_TEMP/tap.txt"; then
+            echo "gitleaks tests were skipped although gitleaks is installed"; exit 1
+          fi

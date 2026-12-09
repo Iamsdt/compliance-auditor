@@ -1,10 +1,10 @@
 ---
 name: compliance-auditor
-description: Audits a codebase for SOC 2, GDPR, India DPDP and California CCPA/CPRA compliance and writes one standalone HTML report per framework. Detects languages, runs security and privacy scanners, maps code evidence to framework controls and flags gaps that need organizational evidence. Use when the user asks for a compliance audit, privacy review, GDPR/SOC 2/DPDP/CCPA readiness check, or a data-protection assessment of a repository.
+description: Audits a codebase against GDPR and writes a standalone HTML report (SOC 2, India DPDP and California CCPA/CPRA are planned, not yet available). Detects languages, runs security and privacy scanners, maps code evidence to framework controls and flags gaps that need organizational evidence. Use when the user asks for a compliance audit, privacy review, GDPR/SOC 2/DPDP/CCPA readiness check, or a data-protection assessment of a repository.
 license: Apache-2.0
-compatibility: Requires Node.js 22+. Optional - gitleaks, semgrep.
+compatibility: Requires Node.js 22+. Optional - gitleaks, semgrep (experimental).
 metadata:
-  version: "0.1.0"
+  version: "0.1.0-alpha"
 ---
 
 # Compliance Auditor
@@ -124,9 +124,10 @@ Send one message holding every question that applies, then end your turn. Do not
   > Which frameworks should I audit against: GDPR, SOC 2, India DPDP or CCPA/CPRA? Only GDPR is
   > available in this version; the others are coming.
 - A build tool applies: ask
-  > ESLint / cargo clippy run your project's own build code and config (`build.rs`, proc macros,
-  > `.cargo/config.toml`, `rust-toolchain.toml`, ESLint config and plugins), with a reduced
-  > environment. Run them? (yes/no)
+  > ESLint / cargo clippy run your project's own code: clippy runs `build.rs`, proc macros,
+  > `.cargo/config.toml` and `rust-toolchain.toml`; ESLint runs the repository's own
+  > `node_modules/.bin/eslint`, which may be any program, with its config and plugins. They run
+  > with a reduced environment. Run them? (yes/no)
 
 If a framework was named and a build tool applies, the build-tool question is the only stop. If a
 framework was named and no build tool applies, there is no stop; go to step 4.

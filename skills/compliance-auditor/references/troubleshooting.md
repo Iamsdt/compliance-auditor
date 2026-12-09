@@ -65,17 +65,18 @@ not install anything without their go-ahead.
 | Scanner | Adds | Install hint |
 |---|---|---|
 | ast-grep | Default rules: weak hashes, SQL built by string concatenation, PII in logs, PII fields, routes and erasure inference | Needs Node 22+ with `npx`; downloaded on first run |
-| semgrep | PII-to-log data-flow rules for Python and JS/TS | `pipx install semgrep`, or have `uvx` or `docker` on PATH (the pinned version is fetched) |
+| semgrep (experimental: no verified end-to-end run yet) | PII-to-log data-flow rules for Python and JS/TS | `pipx install semgrep`, or have `uvx` or `docker` on PATH (the pinned version is fetched) |
 | gitleaks | Hard-coded secrets | gitleaks 8.x: https://github.com/gitleaks/gitleaks#installing |
 | npm-audit | Known-vulnerable npm dependencies (`package-lock.json` only) | Comes with npm |
-| eslint | Security lint rules from the project's own ESLint setup | Project's `node_modules/.bin/eslint`; needs `--allow-build` |
+| eslint | Security lint rules from the project's own ESLint setup | Project's `node_modules/.bin/eslint` (any program the repo commits there); needs `--allow-build` |
 | clippy | Security-related Rust lints | `rustup component add clippy`; needs `--allow-build` |
 
 osv-scanner and cargo-audit are planned (M2). This version does not run them; installing them has
 no effect on the report.
 
-Without gitleaks, evidence text still passes through a built-in secret-pattern scrub, and the
-gitleaks entry in `runs.json` says so. Secret detection is weaker; report it as a limitation.
+Without gitleaks, hard-coded secrets are not checked: no secret finding is produced. A built-in
+secret-pattern scrub still redacts secret-looking text that is already in evidence and in the
+report, and the gitleaks entry in `runs.json` says so. Report the missing check as a limitation.
 
 ## A scanner failed or timed out
 
@@ -88,8 +89,10 @@ Do not rerun repeatedly hoping for a different result; one retry is enough.
 ## Build tools: eslint and clippy
 
 They show `needs-consent` in `--list` and `skipped` ("needs the user's consent (--allow-build)") in a
-scan without `--allow-build`. They run the project's own build code and configuration: `build.rs`,
-proc macros, `.cargo/config.toml`, `rust-toolchain.toml`, ESLint config files and plugins. They
+scan without `--allow-build`. They run the project's own code: clippy runs `build.rs`, proc
+macros, `.cargo/config.toml` and `rust-toolchain.toml`; ESLint runs the repository's own
+`node_modules/.bin/eslint`, which may be any program the repository commits, with the project's
+ESLint config files and plugins. They
 run with a reduced environment, and build output goes outside the repository. Ask the user once
 (SKILL.md step 3); pass `--allow-build` only on an explicit yes. When declined, the report says the
 user declined to run them.
@@ -130,4 +133,4 @@ nothing else in the repository is touched. Tell the user once, and suggest addin
 | `Unknown framework "soc2". Valid frameworks: gdpr` | Catalog not shipped yet | See [frameworks.md](frameworks.md) |
 | `N problem(s) in FILE: ...` | Invalid judgments | See [judgments-format.md](judgments-format.md#validation-errors-and-fixes) |
 | `missing findings: OUT/.work/findings.gdpr.json (run scan.mjs and assess.mjs with the same --out first)` | `report.mjs` before `assess.mjs` | Run `assess.mjs` first |
-| `--framework must be one of: gdpr, soc2, dpdp, ccpa` | Bad `--framework` for `report.mjs` | Use a listed id that has findings |
+| `--framework must be one of: gdpr` | Bad `--framework` for `report.mjs` | Use a listed id that has findings |

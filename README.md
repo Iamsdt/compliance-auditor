@@ -1,13 +1,13 @@
-# Compliance Auditor: GDPR, SOC 2, DPDP and CCPA/CPRA Code Audit Skill for AI Coding Agents
+# Compliance Auditor: GDPR Code Audit Skill for AI Coding Agents (SOC 2, DPDP and CCPA/CPRA planned)
 
-> Open Agent Skill that audits your codebase for GDPR, SOC 2, India DPDP and California CCPA/CPRA, and writes one standalone HTML report per framework.
+> Open Agent Skill that audits your codebase for GDPR and writes a standalone HTML report. SOC 2, India DPDP and California CCPA/CPRA are planned.
 
 ![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)
 ![Agent Skill](https://img.shields.io/badge/Agent%20Skill-agentskills.io-6f42c1)
 ![Status: in development](https://img.shields.io/badge/status-in%20development-orange)
 
-> 🚧 **Under active development. First release (GDPR) coming soon. Star/watch to follow.**
-> The skill is not usable yet. The install commands and behavior below describe the planned first release.
+> 🚧 **Under active development. Alpha release: v0.1.0-alpha. Star/watch to follow.**
+> GDPR only. Linux and macOS only. Expect false positives and false negatives; have an engineer confirm every finding.
 
 `compliance-auditor` is an open [Agent Skill](https://agentskills.io) for compliance checking in code. You install it into your AI coding agent (Claude Code, OpenAI Codex, Gemini CLI, Cursor and others). Then you ask for an audit. The agent detects your languages and frameworks, runs scanners (read-only; your project's own build tools, ESLint and cargo clippy, run only with your consent), reads the code for controls that scanners can't decide, maps the evidence to framework controls, and writes the reports into `compliance-reports/`.
 
@@ -20,7 +20,7 @@
 
 ## Quick start
 
-Requires Node.js 22+. (Planned for the first release. Not installable yet.)
+Requires Node.js 22+.
 
 ```bash
 npx skills add Iamsdt/compliance-auditor
@@ -34,7 +34,7 @@ npx skills add Iamsdt/compliance-auditor -a codex
 npx skills add Iamsdt/compliance-auditor -a cursor
 ```
 
-Options: `-a <agent>` to target one agent, `-g` to install globally, `@v0.1.0` to pin a version.
+Options: `-a <agent>` to target one agent, `-g` to install globally, `@v0.1.0-alpha` to pin a version.
 
 **Claude Code plugin:**
 
@@ -48,34 +48,35 @@ Options: `-a <agent>` to target one agent, `-g` to install globally, `@v0.1.0` t
 Example prompts:
 
 ```text
-Audit this project for GDPR and SOC 2
-Check this repo against India DPDP and CCPA/CPRA
+Audit this project for GDPR
+Check this repo for GDPR data-protection gaps
 Run a GDPR compliance audit and list what evidence is still missing
 ```
 
-Optional scanners improve coverage: `gitleaks`, `Semgrep` (`osv-scanner` and `cargo-audit` are planned). The default rule engine is [ast-grep](https://ast-grep.github.io), run through `npx`, so no Python is needed.
+Optional scanners improve coverage: `gitleaks`, and `Semgrep` (experimental: not yet verified end to end). `osv-scanner` and `cargo-audit` are planned. The default rule engine is [ast-grep](https://ast-grep.github.io), run through `npx`, so no Python is needed.
 
-**Prerequisites:** Node.js 22 or newer. Optional scanners: `gitleaks`, `osv-scanner`, `semgrep`, `cargo-audit` (Bandit and pip-audit are used through an existing runner). Nothing else to install.
+**Prerequisites:** Node.js 22 or newer. Optional scanners: `gitleaks`, `semgrep` (experimental). npm audit runs when npm and a `package-lock.json` are present. Nothing else to install.
 
 ## Limitations
 
-- Only GDPR is available in the first release. SOC 2, DPDP and CCPA/CPRA follow.
+- Only GDPR is available in this alpha. SOC 2, DPDP and CCPA/CPRA are planned.
 - Code-level checks only. Policies, contracts, vendor reviews and training show up as Unknown, with the evidence you still need to provide.
 - Python, TypeScript/JavaScript and Rust at first release.
 - Scanners can miss issues or report false positives, and the agent's reading can be wrong. Have an engineer confirm findings.
-- Linux and macOS are the tested platforms. Windows is checked later.
+- Linux and macOS only. Windows is not supported in this alpha (the scripts exit with a message; WSL works).
+- Semgrep support is experimental: it has not yet produced a verified end-to-end run, so treat its results (or its absence) with care.
 - The control catalogs are a community draft and have not had a legal review.
 
 ## Supported frameworks
 
 | Framework | Scope | Report file |
 |---|---|---|
-| GDPR | EU General Data Protection Regulation (first release) | `gdpr-report.html` |
-| SOC 2 | Trust Services Criteria | `soc2-report.html` |
-| India DPDP | Digital Personal Data Protection Act 2023 + Rules 2025 | `dpdp-report.html` |
-| CCPA/CPRA | California Consumer Privacy Act as amended | `ccpa-cpra-report.html` |
+| GDPR | EU General Data Protection Regulation (available in the alpha) | `gdpr-report.html` |
+| SOC 2 | Trust Services Criteria (planned) | `soc2-report.html` |
+| India DPDP | Digital Personal Data Protection Act 2023 + Rules 2025 (planned) | `dpdp-report.html` |
+| CCPA/CPRA | California Consumer Privacy Act as amended (planned) | `ccpa-cpra-report.html` |
 
-GDPR ships first. The others follow.
+Only GDPR ships in v0.1.0-alpha. The others are planned.
 
 **Languages at first release:** Python, TypeScript/JavaScript, Rust. Go, Java, PHP and C/C++ are planned.
 
@@ -94,7 +95,7 @@ Works with agents supported by the [`skills` CLI](https://github.com/vercel-labs
 ## How it works
 
 1. **Detect** languages, frameworks and data stores in the repo.
-2. **Scan** with read-only tools (ast-grep rules, plus gitleaks and Semgrep if installed; osv-scanner and cargo-audit are planned).
+2. **Scan** with read-only tools (ast-grep rules, npm audit, plus gitleaks and Semgrep (experimental) if installed; osv-scanner and cargo-audit are planned).
 3. **Read** the code for controls scanners can't decide, such as consent flows, deletion paths and access checks.
 4. **Map** each piece of evidence to a framework control.
 5. **Report** one standalone HTML file per framework in `compliance-reports/`.
@@ -130,7 +131,7 @@ Each report is a single self-contained HTML file that works offline. It includes
 
 ## Roadmap
 
-- [ ] GDPR MVP (first release)
+- [x] GDPR alpha (v0.1.0-alpha)
 - [ ] All four frameworks: SOC 2, GDPR, DPDP, CCPA/CPRA
 - [ ] More languages: Go, Java, PHP, C/C++
 - [ ] CI GitHub Action
@@ -155,7 +156,7 @@ Claude Code, OpenAI Codex, Gemini CLI, Google Antigravity, Cursor, OpenCode and 
 
 ### Is it ready to use?
 
-Not yet. It is in early development. Star or watch the repo to follow the first release.
+It is an alpha: GDPR only, on Linux and macOS. It works, but expect false positives and false negatives, and have an engineer confirm the findings. Star or watch the repo to follow the next releases.
 
 ## Contributing
 
@@ -167,4 +168,4 @@ This is an automated technical assessment. It is not legal advice and not a cert
 
 ## License
 
-Apache-2.0 (license file to be added). Author: [@Iamsdt](https://github.com/Iamsdt).
+Apache-2.0 (see [LICENSE](LICENSE)). Author: [@Iamsdt](https://github.com/Iamsdt).
