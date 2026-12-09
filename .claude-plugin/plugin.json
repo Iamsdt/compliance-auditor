@@ -1,6 +1,6 @@
 {
   "name": "compliance-auditor",
-  "version": "0.1.0-alpha",
+  "version": "0.1.0",
   "description": "Audits a codebase for GDPR (SOC 2, India DPDP and CCPA/CPRA to follow) and writes a standalone HTML report per framework, with file:line evidence for every pass.",
   "author": { "name": "Iamsdt", "url": "https://github.com/Iamsdt" },
   "homepage": "https://github.com/Iamsdt/compliance-auditor",

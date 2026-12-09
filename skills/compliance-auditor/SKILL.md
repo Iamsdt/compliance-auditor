@@ -4,7 +4,7 @@ description: Audits a codebase against GDPR and writes a standalone HTML report 
 license: Apache-2.0
 compatibility: Requires Node.js 22+. Optional - gitleaks, semgrep (experimental).
 metadata:
-  version: "0.1.0-alpha"
+  version: "0.1.0"
 ---
 
 # Compliance Auditor

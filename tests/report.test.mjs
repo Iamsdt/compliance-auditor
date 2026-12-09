@@ -237,7 +237,7 @@ test("report contains provenance", () => {
 
 test("collectProvenance reads skill version and versions", () => {
   const p0 = collectProvenance({ runs: runs(), catalog: catalog() });
-  assert.equal(p0.skillVersion, "0.1.0-alpha");
+  assert.equal(p0.skillVersion, "0.1.0");
   assert.equal(p0.catalogVersion, "gdpr-2026.12");
   assert.equal(typeof p0.rulesetVersion, "string");
   assert.equal(p0.buildToolsRan, true);

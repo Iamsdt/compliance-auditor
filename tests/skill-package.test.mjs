@@ -43,10 +43,10 @@ test("skill frontmatter valid", () => {
   assert.ok(keys.description.length <= 1024, `description is ${keys.description.length} chars`);
   assert.match(keys.description, /Use when/);
   assert.equal(keys.license, "Apache-2.0");
-  assert.match(frontmatter, /^metadata:\n {2}version: "0\.1\.0-alpha"$/m);
+  assert.match(frontmatter, /^metadata:\n {2}version: "0\.1\.0"$/m);
 });
 
-test("I1: the alpha docs do not claim unshipped frameworks or scanners", () => {
+test("I1: the v0.1.0 docs do not claim unshipped frameworks or scanners", () => {
   const { frontmatter } = readSkill();
   const { description } = topLevelKeys(frontmatter);
   // Only GDPR ships: the description names it as the audit and the others as planned.
@@ -54,7 +54,6 @@ test("I1: the alpha docs do not claim unshipped frameworks or scanners", () => {
   assert.match(description, /SOC 2, India DPDP and California CCPA\/CPRA are planned/);
   const readme = fs.readFileSync(path.join(ROOT, "README.md"), "utf8");
   assert.match(readme, /Under active development/, "keep the under-development banner");
-  assert.match(readme, /alpha/i);
   assert.doesNotMatch(readme, /not usable yet|Not installable yet/i);
   // Prerequisites list only integrated scanners.
   const prereq = readme.split("\n").find((l) => l.startsWith("**Prerequisites:**"));
@@ -145,10 +144,10 @@ test("marketplace names match", () => {
   const entry = market.plugins[0];
   assert.equal(entry.name, "compliance-auditor");
   assert.equal(plugin.name, "compliance-auditor");
-  assert.equal(plugin.version, "0.1.0-alpha");
-  // M5: one version string for the skill, the plugin and the release tag (v0.1.0-alpha).
+  assert.equal(plugin.version, "0.1.0");
+  // M5: one version string for the skill, the plugin and the release tag (v0.1.0).
   const skillMd = fs.readFileSync(path.join(ROOT, "skills", "compliance-auditor", "SKILL.md"), "utf8");
-  assert.match(skillMd, /^  version: "0.1.0-alpha"$/m, "SKILL.md metadata.version matches plugin.json");
+  assert.match(skillMd, /^  version: "0.1.0"$/m, "SKILL.md metadata.version matches plugin.json");
   assert.equal(plugin.author?.name, "Iamsdt");
   assert.equal(plugin.license, "Apache-2.0");
   assert.equal(plugin.repository, "https://github.com/Iamsdt/compliance-auditor");

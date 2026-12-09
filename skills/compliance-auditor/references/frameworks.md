@@ -1,6 +1,6 @@
 # Frameworks
 
-| Id | Framework | Status in 0.1.0-alpha | Report file |
+| Id | Framework | Status in 0.1.0 | Report file |
 |---|---|---|---|
 | `gdpr` | EU General Data Protection Regulation (2016/679) | **Available** (catalog `gdpr-2026.12`, v0) | `gdpr-report.html` |
 | `soc2` | SOC 2 Trust Services Criteria | Coming in a later release | `soc2-report.html` |
